@@ -12,6 +12,7 @@ interface MobileBottomBarProps {
 
 const ITEMS: { id: TabId; label: string }[] = [
   { id: "homescreen", label: "Home" },
+  { id: "today", label: "Today" },
   { id: "budget", label: "Budget" },
   { id: "workouts", label: "Gym" },
   { id: "japan", label: "Japan" },

@@ -4,6 +4,7 @@ import {
   Dumbbell,
   LayoutGrid,
   MapPin,
+  Sun,
   Wallet,
   type LucideProps,
 } from "lucide-react";
@@ -11,6 +12,7 @@ import type { TabId } from "../types/workstation";
 
 const ICONS: Record<TabId, React.ComponentType<LucideProps>> = {
   homescreen: LayoutGrid,
+  today: Sun,
   planner: CalendarDays,
   budget: Wallet,
   workouts: Dumbbell,

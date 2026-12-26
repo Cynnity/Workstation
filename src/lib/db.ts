@@ -82,7 +82,7 @@ export const PREF_KEYS = {
   layoutVersion: "ui.layoutSeedVersion",
 } as const;
 
-const CURRENT_LAYOUT_SEED_VERSION = 3;
+const CURRENT_LAYOUT_SEED_VERSION = 4;
 
 /** Ensures built-in Focus Modes and initial preference keys exist on first boot. */
 export async function ensureSeedData(): Promise<void> {
@@ -100,10 +100,12 @@ export async function ensureSeedData(): Promise<void> {
     !layoutVersion ||
     Number(layoutVersion.value) < CURRENT_LAYOUT_SEED_VERSION
   ) {
-    // Soft-upgrade existing built-in modes to include the Streak widget and Japan Trip tab
+    // Bring existing Focus Modes up to date with newer tabs and widgets
+    const from = Number(layoutVersion?.value ?? 0);
     const modes = await db.focusModes.toArray();
     const updated = modes.map((mode) => {
-      const nextLayout = mode.layout.some((w) => w.type === "streak-heatmap")
+      // Steps already applied stay out, or a removed widget would come back
+      const nextLayout = from >= 3 || mode.layout.some((w) => w.type === "streak-heatmap")
         ? mode.layout
         : [
             ...mode.layout,
@@ -114,6 +116,7 @@ export async function ensureSeedData(): Promise<void> {
             },
           ];
       const shouldShowJapan =
+        from < 3 &&
         (mode.id === "default" || mode.id === "chill") &&
         !mode.visibleTabs.includes("japan");
       const nextTabs = shouldShowJapan
@@ -121,7 +124,9 @@ export async function ensureSeedData(): Promise<void> {
         : mode.visibleTabs;
       return {
         ...mode,
-        visibleTabs: nextTabs,
+        visibleTabs: nextTabs.includes("today")
+          ? nextTabs
+          : ["homescreen" as const, "today" as const, ...nextTabs.filter((t) => t !== "homescreen")],
         layout: nextLayout,
       };
     });

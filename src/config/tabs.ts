@@ -2,6 +2,7 @@ import type { TabDefinition, TabId } from "../types/workstation";
 
 export const TAB_ORDER: TabId[] = [
   "homescreen",
+  "today",
   "planner",
   "budget",
   "workouts",
@@ -19,6 +20,16 @@ export const TABS: Record<TabId, TabDefinition> = {
     bannerStyle:
       "radial-gradient(ellipse 90% 80% at 18% 20%, rgba(217, 155, 67, 0.34), transparent 62%), radial-gradient(ellipse 70% 90% at 84% 12%, rgba(120, 74, 38, 0.38), transparent 65%), linear-gradient(135deg, #251b12 0%, #1d1713 42%, #181412 72%, #141414 100%)",
     bannerTexture: "grid",
+  },
+  today: {
+    id: "today",
+    label: "Today",
+    subtitle: "Tasks, money, training & what's next",
+    accent: "#e59a6f",
+    accentSoft: "rgba(229, 154, 111, 0.16)",
+    bannerStyle:
+      "radial-gradient(ellipse 88% 78% at 20% 22%, rgba(229, 154, 111, 0.34), transparent 62%), radial-gradient(ellipse 72% 88% at 84% 16%, rgba(118, 62, 74, 0.42), transparent 65%), linear-gradient(135deg, #271a15 0%, #1e1716 46%, #171414 76%, #141414 100%)",
+    bannerTexture: "dots",
   },
   planner: {
     id: "planner",

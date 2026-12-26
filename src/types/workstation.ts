@@ -1,5 +1,6 @@
 export type TabId =
   | "homescreen"
+  | "today"
   | "planner"
   | "budget"
   | "workouts"

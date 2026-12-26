@@ -67,6 +67,11 @@ const JapanTripView = lazy(() =>
     default: m.JapanTripView,
   })),
 );
+const TodayView = lazy(() =>
+  import("@/components/today/TodayView").then((m) => ({
+    default: m.TodayView,
+  })),
+);
 const ModuleWorkspace = lazy(() =>
   import("@/components/workspace/ModuleWorkspace").then((m) => ({
     default: m.ModuleWorkspace,
@@ -231,10 +236,11 @@ function Workstation() {
 
   const [openTaskId, setOpenTaskId] = useState<string | null>(null);
   const clearOpenTask = useCallback(() => setOpenTaskId(null), []);
-  useReminders(records.byCollection.planner, dataReady, (id) => {
+  function openTask(id: string) {
     handleSelectTab("planner");
     setOpenTaskId(id);
-  });
+  }
+  useReminders(records.byCollection.planner, dataReady, openTask);
 
   /** The converter hangs off the banner, so bring the banner into view first */
   function openCurrency() {
@@ -431,6 +437,31 @@ function Workstation() {
                   onResetLayout={() => void handleResetLayout()}
                 />
               </motion.div>
+            ) : activeTab === "today" ? (
+              <TodayView
+                key="today"
+                tasks={records.byCollection.planner}
+                journal={records.byCollection.journal}
+                budget={budget.state}
+                metrics={budget.currentMonthMetrics}
+                workouts={workouts.state}
+                trip={japanTrip.state}
+                activity={activityMap}
+                onToggleTask={(task) => {
+                  const finished = task.status === "Done";
+                  records.updateItem("planner", task.id, {
+                    status: finished ? "To Do" : "Done",
+                  });
+                  if (!finished) void bumpActivity(1, false);
+                }}
+                onOpenTask={openTask}
+                onQuickAdd={() => setCommandOpen(true)}
+                onStartWorkout={(template) => {
+                  workouts.startTemplate(template);
+                  handleSelectTab("workouts");
+                }}
+                onOpenTab={handleSelectTab}
+              />
             ) : activeTab === "budget" ? (
               <BudgetView
                 key="budget"
