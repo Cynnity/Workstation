@@ -29,6 +29,29 @@ export interface Wish {
   gotOn?: string;
 }
 
+/** What the public page is made from. Only this is ever shared. */
+export interface MeProfile {
+  name: string;
+  bio: string;
+  emoji: string;
+  /** Position in `LOOKS` */
+  look: number;
+  discord: string;
+  /** Usernames by the keys of `SOCIALS` */
+  socials: Record<string, string>;
+  podiumTitle: string;
+  podium: string[];
+  /** Links from the Hub that are shown too */
+  linkIds: string[];
+}
+
+export interface WifiNetwork {
+  id: string;
+  name: string;
+  /** Empty for open networks */
+  password: string;
+}
+
 /** The user's own start page, in `data/hub.json`. */
 export interface HubState {
   version: 1;
@@ -36,4 +59,6 @@ export interface HubState {
   links: HubLink[];
   classes: HubClass[];
   wishes: Wish[];
+  me?: MeProfile | null;
+  wifi?: WifiNetwork[];
 }

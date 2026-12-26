@@ -53,6 +53,9 @@ npm.cmd run tauri build  # Build standalone .exe / .msi installer
    - **Today** (`src/components/today/`, `src/lib/today.ts`): tasks, what's left to spend, suggested workout, trip countdown and the weekly recap.
 
    - **My Hub** (`src/components/hub/`, `src/lib/hub.ts`, `data/hub.json`): links by section with a search box, class schedule, wish list (can become a savings goal) and a final grade calculator. Link tiles are letters, so no site or icon service is contacted. No passwords are stored here on purpose; Bitwarden is a suggested link.
+   - **My page** (`me/index.html`, `src/me/`, `src/lib/me.ts`): the public page people get. It has no React and no access to the workspace; its content travels in the link after `#`, so nothing is uploaded and the site can't see it. `toPage` is the only thing that decides what gets out. The order in `encodePage`, the keys of `SOCIALS` and the order of `LOOKS` are a format: old links must keep working. Optionally `public/me/me.json` with `{ "page": "<text after #>" }` gives the bare `/me/` address a page.
+   - **Guest Wi-Fi**: stored in `data/hub.json` and shown as a QR code only inside the app. Never add it to `toPage`.
+   - **Updates** (`src/lib/appUpdate.ts`): the service worker takes over by itself, then a toast offers Reload. The version shown under Sync is the date of the last commit, so the daily price build isn't announced as a new version.
    - **Canvas** (`src/lib/canvasImport.ts`): the user picks the `.ics` file of their Canvas calendar feed, because Canvas doesn't let other sites fetch it. Tasks get an id from the event's UID, so importing again updates dates and never duplicates.
 
 2. **Budget (Rocket Money–style)** (`src/components/budget/`, `src/hooks/useBudgetState.ts`, `src/lib/budget.ts`)

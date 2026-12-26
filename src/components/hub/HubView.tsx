@@ -7,6 +7,8 @@ import { CanvasSection } from "./CanvasSection";
 import { ClassesSection } from "./ClassesSection";
 import { FinalGrade } from "./FinalGrade";
 import { LinksSection } from "./LinksSection";
+import { MeSection } from "./MeSection";
+import { WifiSection } from "./WifiSection";
 import { WishSection } from "./WishSection";
 
 const COLUMN = { shown: { transition: { staggerChildren: 0.05 } } };
@@ -18,6 +20,7 @@ export function HubView({
   hub,
   tasks,
   goals,
+  ideas,
   onImportDue,
   onOpenTask,
   onSaveFor,
@@ -25,6 +28,8 @@ export function HubView({
   hub: Hub;
   tasks: WorkspaceItem[];
   goals: SavingsGoal[];
+  /** Titles to suggest for the podium */
+  ideas: string[];
   onImportDue: (due: DueItem[]) => { added: number; changed: number };
   onOpenTask: (id: string) => void;
   onSaveFor: (goal: Omit<SavingsGoal, "id" | "saved">) => void;
@@ -45,6 +50,8 @@ export function HubView({
         <ClassesSection hub={hub} />
         <CanvasSection tasks={tasks} onImport={onImportDue} onOpenTask={onOpenTask} />
         <FinalGrade />
+        <MeSection hub={hub} ideas={ideas} />
+        <WifiSection hub={hub} />
       </motion.div>
     </motion.div>
   );

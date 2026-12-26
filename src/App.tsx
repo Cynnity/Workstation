@@ -16,6 +16,7 @@ import { ACCENT_PRESETS } from "@/config/widgets";
 import { completeDropboxPkceIfPresent } from "@/lib/dropbox";
 import { COMMAND_KEY_LABEL } from "@/lib/platform";
 import { getCurrentTripStatus } from "@/lib/today";
+import { watchForUpdates } from "@/lib/appUpdate";
 import { useTheme } from "@/hooks/useTheme";
 import { searchAll, type Found } from "@/lib/searchAll";
 import type { Habit } from "@/types/life";
@@ -327,6 +328,18 @@ function Workstation() {
       setActiveTab("japan");
     }
   }, [dataReady, japanTrip.state.days, activeFocusMode, setActiveTab]);
+
+  useEffect(
+    () =>
+      watchForUpdates(() =>
+        showToast({
+          key: "update",
+          message: "New version ready",
+          action: { label: "Reload", run: () => window.location.reload() },
+        }),
+      ),
+    [showToast],
+  );
 
   // An installed app can stay open for days, so refresh when it comes back
   useEffect(() => {
@@ -694,6 +707,7 @@ function Workstation() {
                   hub={hub}
                   tasks={records.byCollection.planner}
                   goals={budget.state.goals ?? []}
+                  ideas={anime.shows.map((s) => s.title)}
                   onImportDue={records.importDueItems}
                   onOpenTask={openTask}
                   onSaveFor={budget.addGoal}

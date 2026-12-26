@@ -5,12 +5,12 @@ import { usePersistedState } from "@/hooks/usePersistedState";
 import { moveLink } from "@/lib/hub";
 import { makeId } from "@/lib/id";
 import { removeById } from "@/lib/removeById";
-import type { HubClass, HubLink, HubState, Wish } from "@/types/hub";
+import type { HubClass, HubLink, HubState, MeProfile, WifiNetwork, Wish } from "@/types/hub";
 
-type ListName = "links" | "classes" | "wishes";
+type ListName = "links" | "classes" | "wishes" | "wifi";
 type Entry = { id: string };
 
-/** The user's links, classes and wish list. */
+/** The user's links, classes, wish list, public page and guest Wi-Fi. */
 export function useHub() {
   const { state, settled, update } = usePersistedState<HubState>({
     fileName: "hub.json",
@@ -25,7 +25,7 @@ export function useHub() {
     const save = <T extends Entry>(list: ListName, prefix: string) =>
       (details: Omit<T, "id">, id?: string) =>
         update((prev) => {
-          const entries = prev[list] as Entry[];
+          const entries = (prev[list] ?? []) as Entry[];
           return {
             ...prev,
             [list]: id
@@ -36,12 +36,12 @@ export function useHub() {
     const remove = (list: ListName, id: string) =>
       update((prev) => {
         const { removed, rest, restore } = removeById(
-          prev[list] as (Entry & { title?: string; name?: string })[],
+          (prev[list] ?? []) as (Entry & { title?: string; name?: string })[],
           id,
         );
         if (removed) {
           undo(removed.title ?? removed.name ?? "", () =>
-            update((now) => ({ ...now, [list]: restore(now[list] as Entry[]) })),
+            update((now) => ({ ...now, [list]: restore((now[list] ?? []) as Entry[]) })),
           );
         }
         return { ...prev, [list]: rest };
@@ -50,6 +50,8 @@ export function useHub() {
       saveLink: save<HubLink>("links", "link"),
       saveClass: save<HubClass>("classes", "class"),
       saveWish: save<Wish>("wishes", "wish"),
+      saveWifi: save<WifiNetwork>("wifi", "wifi"),
+      saveMe: (me: MeProfile | null) => update((prev) => ({ ...prev, me })),
       remove,
     };
   }, [update, undo]);

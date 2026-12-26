@@ -4,9 +4,20 @@ import tailwindcss from "@tailwindcss/vite";
 import { VitePWA } from "vite-plugin-pwa";
 import { fileURLToPath, URL } from "node:url";
 // @ts-expect-error type error without @types/node package
+import { execSync } from "node:child_process";
+// @ts-expect-error type error without @types/node package
 import process from "node:process";
 
 const host = process.env.TAURI_DEV_HOST;
+
+/** From the last commit, not the build: prices are rebuilt daily without a new version. */
+function versionDate(): string {
+  try {
+    return String(execSync("git log -1 --format=%cI")).trim();
+  } catch {
+    return "";
+  }
+}
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => {
   const isGitHubPages =
@@ -17,6 +28,7 @@ export default defineConfig(({ mode }) => {
 
   return {
     base,
+    define: { __VERSION_DATE__: JSON.stringify(versionDate()) },
     resolve: {
       alias: {
         "@": fileURLToPath(new URL("./src", import.meta.url)),
@@ -27,7 +39,8 @@ export default defineConfig(({ mode }) => {
       tailwindcss(),
       VitePWA({
         registerType: "autoUpdate",
-        injectRegister: "auto",
+        // main.tsx does it, so visitors of the public page don't download the app
+        injectRegister: null,
         includeAssets: ["favicon.svg", "apple-touch-icon.png"],
         manifest: {
           name: "Workstation",
@@ -89,10 +102,24 @@ export default defineConfig(({ mode }) => {
           enabled: false,
         },
       }),
+      {
+        // Adding the public page to a Home Screen shouldn't install the app
+        name: "public-page-without-manifest",
+        enforce: "post",
+        transformIndexHtml: {
+          order: "post",
+          handler: (html, { path }) =>
+            path.includes("/me/") ? html.replace(/<link rel="manifest"[^>]*>/, "") : html,
+        },
+      },
     ],
 
     build: {
       rolldownOptions: {
+        input: {
+          main: fileURLToPath(new URL("./index.html", import.meta.url)),
+          me: fileURLToPath(new URL("./me/index.html", import.meta.url)),
+        },
         output: {
           // Libraries change far less often than app code, so cache them apart
           codeSplitting: {

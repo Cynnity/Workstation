@@ -9,6 +9,7 @@ import {
   Upload,
 } from "lucide-react";
 import { useConfirm } from "@/components/ConfirmDialog";
+import { checkForUpdate } from "@/lib/appUpdate";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -183,6 +184,18 @@ export function SyncSettingsDialog({
     } finally {
       setBusy(false);
     }
+  }
+
+  async function handleCheckUpdate() {
+    setStatusMsg("Checking…");
+    const result = await checkForUpdate();
+    setStatusMsg(
+      result === "latest"
+        ? "You have the latest version."
+        : result === "downloading"
+          ? "A new version is downloading. A Reload button appears when it’s ready."
+          : "Couldn’t check for updates here. Check your connection.",
+    );
   }
 
   return (
@@ -417,6 +430,23 @@ export function SyncSettingsDialog({
               </div>
             </>
           )}
+
+          <div className="flex items-center justify-between gap-3 border-t border-line/[0.08] pt-3">
+            <span className="text-ink-soft">
+              {__VERSION_DATE__
+                ? `Version from ${new Date(__VERSION_DATE__).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}`
+                : "Workstation"}
+            </span>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() => void handleCheckUpdate()}
+              className="border-line/[0.12] bg-line/[0.04]"
+            >
+              Check for updates
+            </Button>
+          </div>
 
           {statusMsg && (
             <div
