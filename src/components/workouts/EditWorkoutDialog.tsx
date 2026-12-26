@@ -18,8 +18,8 @@ import type {
 } from "@/types/workouts";
 
 const FIELD =
-  "w-full min-w-0 rounded-md border border-white/[0.09] bg-canvas px-2.5 py-1.5 text-[13px] text-[#ececea] focus:border-white/[0.25] focus:outline-none";
-const LABEL = "mb-1 block text-[11px] font-medium text-[#a1a19e]";
+  "w-full min-w-0 rounded-md border border-line/[0.09] bg-canvas px-2.5 py-1.5 text-[13px] text-ink focus:border-line/[0.25] focus:outline-none";
+const LABEL = "mb-1 block text-[11px] font-medium text-ink-soft";
 
 interface EditWorkoutDialogProps {
   workout: CompletedWorkout | null;
@@ -36,10 +36,10 @@ export function EditWorkoutDialog({
 }: EditWorkoutDialogProps) {
   return (
     <Dialog open={workout !== null} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-h-[90dvh] overflow-y-auto border-white/[0.1] bg-sidebar text-[#ececea] sm:max-w-md">
+      <DialogContent className="max-h-[90dvh] overflow-y-auto border-line/[0.1] bg-sidebar text-ink sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Edit workout</DialogTitle>
-          <DialogDescription className="text-[#a1a19e]">
+          <DialogDescription className="text-ink-soft">
             Totals, records and ranks update to match.
           </DialogDescription>
         </DialogHeader>
@@ -143,7 +143,7 @@ function WorkoutForm({
         return (
           <fieldset
             key={ex.id}
-            className="rounded-xl border border-white/[0.08] p-3"
+            className="rounded-xl border border-line/[0.08] p-3"
           >
             <div className="mb-2 flex items-center justify-between gap-2">
               <h3 className="truncate text-[13px] font-semibold">{label}</h3>
@@ -153,7 +153,7 @@ function WorkoutForm({
                   setExercises((prev) => prev.filter((x) => x.id !== ex.id))
                 }
                 aria-label={`Remove ${label}`}
-                className="rounded p-1.5 text-ink-muted hover:bg-red-500/15 hover:text-red-300"
+                className="rounded p-1.5 text-ink-muted hover:bg-red-500/15 hover:text-danger"
               >
                 <Trash2 className="h-3.5 w-3.5" />
               </button>
@@ -199,7 +199,7 @@ function WorkoutForm({
                       )
                     }
                     aria-label={`${label}, delete set ${idx + 1}`}
-                    className="flex h-8 items-center justify-center rounded hover:bg-red-500/15 hover:text-red-300"
+                    className="flex h-8 items-center justify-center rounded hover:bg-red-500/15 hover:text-danger"
                   >
                     <X className="h-3 w-3" />
                   </button>
@@ -222,7 +222,7 @@ function WorkoutForm({
                   ];
                 })
               }
-              className="mt-2 inline-flex h-8 items-center gap-1 rounded-lg px-2 text-[11px] font-medium text-[#a1a19e] hover:bg-white/[0.07] hover:text-[#ececea]"
+              className="mt-2 inline-flex h-8 items-center gap-1 rounded-lg px-2 text-[11px] font-medium text-ink-soft hover:bg-line/[0.07] hover:text-ink"
             >
               <Plus className="h-3 w-3" />
               Add set
@@ -237,7 +237,7 @@ function WorkoutForm({
         </Button>
         <Button
           type="submit"
-          className="border-transparent text-[#141414]"
+          className="border-transparent text-on-accent"
           style={{ backgroundColor: "var(--ws-accent)" }}
         >
           Save workout

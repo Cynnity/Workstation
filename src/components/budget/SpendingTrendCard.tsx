@@ -65,10 +65,10 @@ export function SpendingTrendCard({
 
   return (
     <section
-      className="rounded-2xl border border-white/[0.08] p-5"
+      className="rounded-2xl border border-line/[0.08] p-5"
       style={{ backgroundColor: "var(--bg-card)" }}
     >
-      <h2 className="text-[14px] font-semibold tracking-tight text-[#ececea]">
+      <h2 className="text-[14px] font-semibold tracking-tight text-ink">
         Spending by month
       </h2>
       <p className="text-[11px] text-ink-muted">
@@ -103,7 +103,7 @@ export function SpendingTrendCard({
               <div
                 key={top}
                 aria-hidden="true"
-                className="absolute inset-x-0 h-px bg-white/[0.08]"
+                className="absolute inset-x-0 h-px bg-line/[0.08]"
                 style={{ top: `${top}%` }}
               />
             ))}
@@ -134,7 +134,7 @@ export function SpendingTrendCard({
                   />
                   {active && !showTip && m.total > 0 && (
                     <span
-                      className="absolute mb-1 text-[11px] font-semibold text-[#ececea]"
+                      className="absolute mb-1 text-[11px] font-semibold text-ink"
                       style={{ bottom: height }}
                     >
                       {formatCurrency(m.total)}
@@ -142,7 +142,7 @@ export function SpendingTrendCard({
                   )}
                   {showTip && (
                     <span
-                      className={`pointer-events-none absolute z-10 mb-1 rounded-lg border border-white/[0.14] bg-[#2a2a2c] px-2 py-1 text-left whitespace-nowrap shadow-lg ${
+                      className={`pointer-events-none absolute z-10 mb-1 rounded-lg border border-line/[0.14] bg-raised px-2 py-1 text-left whitespace-nowrap shadow-lg ${
                         i === 0
                           ? "left-0"
                           : i === MONTHS - 1
@@ -151,10 +151,10 @@ export function SpendingTrendCard({
                       }`}
                       style={{ bottom: `min(${height}, 70%)` }}
                     >
-                      <span className="block text-[12px] font-semibold text-[#ececea]">
+                      <span className="block text-[12px] font-semibold text-ink">
                         {formatCurrency(m.total)}
                       </span>
-                      <span className="block text-[10px] text-[#a1a19e]">
+                      <span className="block text-[10px] text-ink-soft">
                         {m.topCategory
                           ? `Most on ${m.topCategory}`
                           : "Nothing logged"}
@@ -171,7 +171,7 @@ export function SpendingTrendCard({
                 key={m.monthKey}
                 className={`flex-1 text-center text-[11px] ${
                   m.monthKey === selectedMonth
-                    ? "font-medium text-[#ececea]"
+                    ? "font-medium text-ink"
                     : "text-ink-muted"
                 }`}
               >
@@ -182,8 +182,8 @@ export function SpendingTrendCard({
         </div>
       </div>
 
-      <details className="mt-3 text-[11px] text-[#a1a19e]">
-        <summary className="cursor-pointer py-1 hover:text-[#ececea]">
+      <details className="mt-3 text-[11px] text-ink-soft">
+        <summary className="cursor-pointer py-1 hover:text-ink">
           Show as table
         </summary>
         <table className="w-full text-left tabular-nums">
@@ -196,10 +196,10 @@ export function SpendingTrendCard({
           </thead>
           <tbody>
             {[...months].reverse().map((m) => (
-              <tr key={m.monthKey} className="border-t border-white/[0.06]">
+              <tr key={m.monthKey} className="border-t border-line/[0.06]">
                 <td className="py-1">{formatMonthLabel(m.monthKey)}</td>
                 <td className="py-1">{m.topCategory ?? "–"}</td>
-                <td className="py-1 text-right text-[#ececea]">
+                <td className="py-1 text-right text-ink">
                   {formatCurrency(m.total, true)}
                 </td>
               </tr>

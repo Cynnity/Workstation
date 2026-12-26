@@ -111,7 +111,7 @@ export function ModuleWorkspace({
         <div className="flex flex-wrap items-center gap-2">
           {/* Calendar | Gallery | Table pill switcher */}
           <div
-            className="inline-flex items-center gap-0.5 rounded-full border border-white/[0.08] p-1"
+            className="inline-flex items-center gap-0.5 rounded-full border border-line/[0.08] p-1"
             style={{ backgroundColor: "var(--bg-sidebar)" }}
             role="group"
             aria-label="Workspace view mode"
@@ -127,8 +127,8 @@ export function ModuleWorkspace({
                   onClick={() => setView(v.id)}
                   className={`relative inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[12px] font-medium transition-colors ${
                     active
-                      ? "text-[#ececea]"
-                      : "text-[#a1a19e] hover:text-[#ececea]"
+                      ? "text-ink"
+                      : "text-ink-soft hover:text-ink"
                   }`}
                 >
                   {active && (
@@ -139,7 +139,7 @@ export function ModuleWorkspace({
                         stiffness: 420,
                         damping: 32,
                       }}
-                      className="absolute inset-0 rounded-full border border-white/[0.1] bg-white/[0.08]"
+                      className="absolute inset-0 rounded-full border border-line/[0.1] bg-line/[0.08]"
                     />
                   )}
                   <Icon className="relative z-10 h-3.5 w-3.5" />
@@ -150,7 +150,7 @@ export function ModuleWorkspace({
           </div>
 
           <span
-            className="hidden items-center gap-1.5 rounded-full border border-white/[0.08] px-2.5 py-1 font-mono text-[10px] text-[#a1a19e] sm:inline-flex"
+            className="hidden items-center gap-1.5 rounded-full border border-line/[0.08] px-2.5 py-1 font-mono text-[10px] text-ink-soft sm:inline-flex"
             style={{ backgroundColor: "var(--bg-sidebar)" }}
           >
             <Braces
@@ -170,13 +170,13 @@ export function ModuleWorkspace({
               onChange={(e) => setQuery(e.target.value)}
               placeholder={`Filter ${schema.label.toLowerCase()}…`}
               aria-label={`Filter ${schema.label.toLowerCase()}`}
-              className="h-8 w-full rounded-lg border border-white/[0.09] bg-white/[0.03] pr-2.5 pl-8 text-[12px] text-[#ececea] placeholder:text-ink-muted focus:border-white/[0.2] focus:outline-none sm:w-44"
+              className="h-8 w-full rounded-lg border border-line/[0.09] bg-line/[0.03] pr-2.5 pl-8 text-[12px] text-ink placeholder:text-ink-muted focus:border-line/[0.2] focus:outline-none sm:w-44"
             />
           </div>
           <Button
             size="sm"
             onClick={() => handleCreate()}
-            className="h-8 gap-1.5 border-transparent text-[#141414] hover:opacity-90"
+            className="h-8 gap-1.5 border-transparent text-on-accent hover:opacity-90"
             style={{ backgroundColor: "var(--ws-accent)" }}
           >
             <Plus className="h-3.5 w-3.5" />
@@ -193,8 +193,8 @@ export function ModuleWorkspace({
           aria-pressed={activeTag === null}
           className={`rounded-full border px-2.5 py-0.5 text-[11px] font-medium transition-colors ${
             activeTag === null
-              ? "border-transparent text-[#141414]"
-              : "border-white/[0.08] bg-white/[0.03] text-[#a1a19e] hover:text-[#ececea]"
+              ? "border-transparent text-on-accent"
+              : "border-line/[0.08] bg-line/[0.03] text-ink-soft hover:text-ink"
           }`}
           style={
             activeTag === null
@@ -214,8 +214,8 @@ export function ModuleWorkspace({
               aria-pressed={active}
               className={`rounded-full border px-2.5 py-0.5 text-[11px] font-medium transition-colors ${
                 active
-                  ? "border-white/25 bg-white/[0.1] text-[#ececea]"
-                  : "border-white/[0.08] bg-white/[0.025] text-[#a1a19e] hover:text-[#ececea]"
+                  ? "border-line/25 bg-line/[0.1] text-ink"
+                  : "border-line/[0.08] bg-line/[0.025] text-ink-soft hover:text-ink"
               }`}
             >
               {tag}

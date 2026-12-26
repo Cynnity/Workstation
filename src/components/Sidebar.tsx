@@ -21,11 +21,11 @@ const SYNC_BADGES: Record<
   SyncStatus["phase"],
   { label: string; className: string }
 > = {
-  off: { label: "On device", className: "bg-white/[0.06] text-[#a1a19e]" },
-  idle: { label: "Synced", className: "bg-emerald-500/10 text-emerald-400" },
-  syncing: { label: "Syncing", className: "bg-emerald-500/10 text-emerald-400" },
-  offline: { label: "Offline", className: "bg-amber-500/10 text-amber-300" },
-  error: { label: "Check sync", className: "bg-red-500/10 text-red-300" },
+  off: { label: "On device", className: "bg-line/[0.06] text-ink-soft" },
+  idle: { label: "Synced", className: "bg-emerald-500/10 text-good" },
+  syncing: { label: "Syncing", className: "bg-emerald-500/10 text-good" },
+  offline: { label: "Offline", className: "bg-amber-500/10 text-warn" },
+  error: { label: "Check sync", className: "bg-red-500/10 text-danger" },
 };
 
 interface SidebarProps {
@@ -83,17 +83,17 @@ function SidebarInner({
     >
       {/* Brand / Header */}
       <div
-        className={`flex h-14 items-center border-b border-white/[0.08] px-3 ${
+        className={`flex h-14 items-center border-b border-line/[0.08] px-3 ${
           compact ? "justify-center" : "justify-between"
         }`}
       >
         {!compact && (
           <div className="flex min-w-0 items-center gap-2.5 px-1">
             <div
-              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-white/[0.1]"
+              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-line/[0.1]"
               style={{
                 backgroundColor: "var(--bg-card)",
-                boxShadow: "inset 0 1px 0 rgba(255,255,255,0.06)",
+                boxShadow: "inset 0 1px 0 rgb(var(--line-rgb) / 0.06)",
               }}
             >
               <span
@@ -102,7 +102,7 @@ function SidebarInner({
               />
             </div>
             <div className="min-w-0">
-              <div className="truncate text-[13px] font-semibold tracking-tight text-[#ececea]">
+              <div className="truncate text-[13px] font-semibold tracking-tight text-ink">
                 Workstation
               </div>
               <div className="truncate text-[10px] tracking-wide text-ink-muted uppercase">
@@ -117,7 +117,7 @@ function SidebarInner({
             type="button"
             onClick={onCloseMobile}
             aria-label="Close navigation"
-            className="flex h-8 w-8 items-center justify-center rounded-lg text-[#a1a19e] transition-colors hover:bg-white/[0.06] hover:text-[#ececea]"
+            className="flex h-8 w-8 items-center justify-center rounded-lg text-ink-soft transition-colors hover:bg-line/[0.06] hover:text-ink"
           >
             <X className="h-4 w-4" />
           </button>
@@ -127,7 +127,7 @@ function SidebarInner({
             onClick={onToggleCollapse}
             aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
             title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-            className="flex h-8 w-8 items-center justify-center rounded-lg text-[#a1a19e] transition-colors hover:bg-white/[0.06] hover:text-[#ececea]"
+            className="flex h-8 w-8 items-center justify-center rounded-lg text-ink-soft transition-colors hover:bg-line/[0.06] hover:text-ink"
           >
             {collapsed ? (
               <PanelLeftOpen className="h-4 w-4" />
@@ -146,7 +146,7 @@ function SidebarInner({
             onClick={onOpenCommand}
             aria-label="Open command palette"
             title={`Command Palette (${COMMAND_KEY_LABEL})`}
-            className="flex h-9 w-full items-center justify-center rounded-lg border border-white/[0.08] text-[#a1a19e] transition-colors hover:border-white/[0.15] hover:text-[#ececea]"
+            className="flex h-9 w-full items-center justify-center rounded-lg border border-line/[0.08] text-ink-soft transition-colors hover:border-line/[0.15] hover:text-ink"
             style={{ backgroundColor: "var(--bg-card)" }}
           >
             <Search className="h-3.5 w-3.5" />
@@ -158,14 +158,14 @@ function SidebarInner({
               onOpenCommand();
               if (isMobile) onCloseMobile();
             }}
-            className="flex w-full items-center justify-between gap-2 rounded-lg border border-white/[0.08] px-2.5 py-2 text-[12px] text-[#a1a19e] transition-colors hover:border-white/[0.15] hover:text-[#ececea]"
+            className="flex w-full items-center justify-between gap-2 rounded-lg border border-line/[0.08] px-2.5 py-2 text-[12px] text-ink-soft transition-colors hover:border-line/[0.15] hover:text-ink"
             style={{ backgroundColor: "var(--bg-card)" }}
           >
             <span className="flex items-center gap-2 truncate">
               <Search className="h-3.5 w-3.5 shrink-0 text-ink-muted" />
               <span>Command…</span>
             </span>
-            <kbd className="shrink-0 rounded border border-white/[0.1] bg-white/[0.04] px-1.5 py-0.5 font-mono text-[10px] text-[#a1a19e]">
+            <kbd className="shrink-0 rounded border border-line/[0.1] bg-line/[0.04] px-1.5 py-0.5 font-mono text-[10px] text-ink-soft">
               {COMMAND_KEY_LABEL}
             </kbd>
           </button>
@@ -176,7 +176,7 @@ function SidebarInner({
       <div className="px-3 pt-2.5 pb-1">
         {compact ? (
           <div
-            className="flex h-9 w-full items-center justify-center rounded-lg border border-white/[0.08]"
+            className="flex h-9 w-full items-center justify-center rounded-lg border border-line/[0.08]"
             style={{ backgroundColor: "var(--bg-card)" }}
             title={`Focus Mode: ${activeFocusMode.label}`}
           >
@@ -186,20 +186,20 @@ function SidebarInner({
             />
           </div>
         ) : (
-          <div className="flex items-center justify-between rounded-lg border border-white/[0.08] bg-white/[0.025] px-2.5 py-2">
+          <div className="flex items-center justify-between rounded-lg border border-line/[0.08] bg-line/[0.025] px-2.5 py-2">
             <div className="flex min-w-0 items-center gap-2">
               <Sparkles
                 className="h-3.5 w-3.5 shrink-0 transition-colors duration-300"
                 style={{ color: activeFocusMode.accent }}
               />
-              <span className="truncate text-[11px] font-medium text-[#ececea]">
+              <span className="truncate text-[11px] font-medium text-ink">
                 {activeFocusMode.label} Mode
               </span>
             </div>
             {hiddenCount > 0 && (
               <Badge
                 variant="outline"
-                className="h-4 border-white/[0.08] bg-white/[0.04] px-1.5 text-[10px] font-normal text-[#a1a19e]"
+                className="h-4 border-line/[0.08] bg-line/[0.04] px-1.5 text-[10px] font-normal text-ink-soft"
                 title={`${hiddenCount} tabs hidden in this mode`}
               >
                 {hiddenCount} hidden
@@ -250,8 +250,8 @@ function SidebarInner({
                         : "gap-2.5 px-2.5 py-2"
                     } ${
                       isActive
-                        ? "text-[#ececea]"
-                        : "text-[#a1a19e] hover:text-[#ececea]"
+                        ? "text-ink"
+                        : "text-ink-soft hover:text-ink"
                     }`}
                   >
                     {isActive && (
@@ -262,14 +262,14 @@ function SidebarInner({
                             : "sidebar-active-pill"
                         }
                         transition={SPRING}
-                        className="absolute inset-0 rounded-lg border border-white/[0.09] bg-white/[0.06]"
+                        className="absolute inset-0 rounded-lg border border-line/[0.09] bg-line/[0.06]"
                         style={{
-                          boxShadow: "inset 0 1px 0 rgba(255,255,255,0.05)",
+                          boxShadow: "inset 0 1px 0 rgb(var(--line-rgb) / 0.05)",
                         }}
                       />
                     )}
                     {!isActive && (
-                      <span className="absolute inset-0 rounded-lg bg-white/0 transition-colors group-hover:bg-white/[0.04]" />
+                      <span className="absolute inset-0 rounded-lg bg-line/0 transition-colors group-hover:bg-line/[0.04]" />
                     )}
 
                     <TabIcon
@@ -303,21 +303,21 @@ function SidebarInner({
         {!compact && hiddenCount > 0 && (
           <p className="mt-4 px-2 text-[11px] leading-relaxed text-ink-muted">
             Some tabs are filtered in{" "}
-            <span className="text-[#a1a19e]">{activeFocusMode.label}</span>{" "}
+            <span className="text-ink-soft">{activeFocusMode.label}</span>{" "}
             mode. Use{" "}
-            <span className="font-mono text-[#a1a19e]">{COMMAND_KEY_LABEL}</span> to
+            <span className="font-mono text-ink-soft">{COMMAND_KEY_LABEL}</span> to
             jump anywhere.
           </p>
         )}
       </nav>
 
       {/* Bottom local-first storage status (clickable -> Sync Hub) */}
-      <div className="border-t border-white/[0.08] p-3">
+      <div className="border-t border-line/[0.08] p-3">
         {compact ? (
           <button
             type="button"
             onClick={onOpenSync}
-            className="flex h-9 w-full items-center justify-center rounded-lg border border-white/[0.08] text-[#a1a19e] transition-colors hover:border-white/[0.18] hover:text-[#ececea]"
+            className="flex h-9 w-full items-center justify-center rounded-lg border border-line/[0.08] text-ink-soft transition-colors hover:border-line/[0.18] hover:text-ink"
             style={{ backgroundColor: "var(--bg-card)" }}
             title={`${sync.message} Open Sync & Data Hub`}
             aria-label={`Sync settings. ${sync.message}`}
@@ -331,13 +331,13 @@ function SidebarInner({
               onOpenSync();
               if (isMobile) onCloseMobile();
             }}
-            className="w-full rounded-lg border border-white/[0.08] px-2.5 py-2 text-left transition-colors hover:border-white/[0.18]"
+            className="w-full rounded-lg border border-line/[0.08] px-2.5 py-2 text-left transition-colors hover:border-line/[0.18]"
             style={{ backgroundColor: "var(--bg-card)" }}
             title="Open Sync, APIs & Backup Hub"
           >
             <div className="flex items-center justify-between gap-2">
-              <div className="flex min-w-0 items-center gap-1.5 text-[11px] font-medium text-[#ececea]">
-                <Database className="h-3 w-3 shrink-0 text-[#a1a19e]" />
+              <div className="flex min-w-0 items-center gap-1.5 text-[11px] font-medium text-ink">
+                <Database className="h-3 w-3 shrink-0 text-ink-soft" />
                 <span className="truncate">Your data</span>
               </div>
               <span
@@ -389,7 +389,7 @@ export function Sidebar({
         initial={false}
         animate={{ width: collapsed ? 68 : 244 }}
         transition={SPRING}
-        className="hidden shrink-0 border-r border-white/[0.08] md:block"
+        className="hidden shrink-0 border-r border-line/[0.08] md:block"
       >
         <SidebarInner
           activeTab={activeTab}
@@ -429,7 +429,7 @@ export function Sidebar({
               animate={{ x: 0 }}
               exit={{ x: -272 }}
               transition={SPRING}
-              className="relative z-10 h-full w-[264px] border-r border-white/[0.08] bg-sidebar pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] shadow-2xl outline-none"
+              className="relative z-10 h-full w-[264px] border-r border-line/[0.08] bg-sidebar pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] shadow-2xl outline-none"
             >
               <SidebarInner
                 activeTab={activeTab}

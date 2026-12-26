@@ -83,7 +83,7 @@ export function PlateCalculatorDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="border-white/[0.1] bg-sidebar text-[#ececea] sm:max-w-md">
+      <DialogContent className="border-line/[0.1] bg-sidebar text-ink sm:max-w-md">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-lg">
             <Disc3
@@ -92,7 +92,7 @@ export function PlateCalculatorDialog({
             />
             Barbell Plate Calculator
           </DialogTitle>
-          <DialogDescription className="text-[#a1a19e]">
+          <DialogDescription className="text-ink-soft">
             Standard {barWeight} {unit} Olympic bar · plates shown per side.
           </DialogDescription>
         </DialogHeader>
@@ -104,7 +104,7 @@ export function PlateCalculatorDialog({
               onClick={() =>
                 setTarget((w) => Math.max(barWeight, w - (unit === "kg" ? 2.5 : 5)))
               }
-              className="h-10 rounded-lg border border-white/[0.1] bg-card px-3 font-mono text-sm text-[#ececea] hover:bg-white/[0.08]"
+              className="h-10 rounded-lg border border-line/[0.1] bg-card px-3 font-mono text-sm text-ink hover:bg-line/[0.08]"
             >
               -{unit === "kg" ? "2.5" : "5"}
             </button>
@@ -114,12 +114,12 @@ export function PlateCalculatorDialog({
               value={target}
               onValueChange={setTarget}
               aria-label={`Target weight in ${unit}`}
-              className="h-10 min-w-0 flex-1 rounded-lg border border-white/[0.1] bg-canvas px-3 text-center font-mono text-lg font-semibold text-[#ececea] outline-none"
+              className="h-10 min-w-0 flex-1 rounded-lg border border-line/[0.1] bg-canvas px-3 text-center font-mono text-lg font-semibold text-ink outline-none"
             />
             <button
               type="button"
               onClick={() => setTarget((w) => w + (unit === "kg" ? 2.5 : 5))}
-              className="h-10 rounded-lg border border-white/[0.1] bg-card px-3 font-mono text-sm text-[#ececea] hover:bg-white/[0.08]"
+              className="h-10 rounded-lg border border-line/[0.1] bg-card px-3 font-mono text-sm text-ink hover:bg-line/[0.08]"
             >
               +{unit === "kg" ? "2.5" : "5"}
             </button>
@@ -127,7 +127,7 @@ export function PlateCalculatorDialog({
 
           {/* Visual Barbell Sleeve */}
           <div
-            className="flex h-28 items-center justify-center rounded-xl border border-white/[0.08] px-4"
+            className="flex h-28 items-center justify-center rounded-xl border border-line/[0.08] px-4"
             style={{ backgroundColor: "var(--bg-canvas)" }}
           >
             <div className="flex items-center">
@@ -146,7 +146,7 @@ export function PlateCalculatorDialog({
                     <div
                       key={idx}
                       title={`${p.wt} ${unit}`}
-                      className="flex w-4 items-center justify-center rounded-[3px] border border-black/40 font-mono text-[8px] font-bold text-[#141414] shadow"
+                      className="flex w-4 items-center justify-center rounded-[3px] border border-black/40 font-mono text-[8px] font-bold text-on-accent shadow"
                       style={{ height: `${p.h}px`, backgroundColor: p.color }}
                     >
                       <span className="-rotate-90 whitespace-nowrap">
@@ -170,20 +170,20 @@ export function PlateCalculatorDialog({
                 counts.map(([wt, qty]) => (
                   <span
                     key={wt}
-                    className="rounded-md border border-white/[0.09] bg-card px-2 py-0.5 font-mono text-[11px] text-[#ececea]"
+                    className="rounded-md border border-line/[0.09] bg-card px-2 py-0.5 font-mono text-[11px] text-ink"
                   >
                     {qty}× {wt} {unit}
                   </span>
                 ))
               )}
             </div>
-            <span className="font-mono text-[11px] text-[#a1a19e]">
-              Total: <strong className="text-[#ececea]">{achieved}</strong> {unit}
+            <span className="font-mono text-[11px] text-ink-soft">
+              Total: <strong className="text-ink">{achieved}</strong> {unit}
             </span>
           </div>
 
           {remainder > 0 && (
-            <p className="text-[11px] text-amber-400">
+            <p className="text-[11px] text-warn">
               Closest loadable weight is {achieved} {unit} (off by {remainder}{" "}
               {unit}).
             </p>
@@ -196,7 +196,7 @@ export function PlateCalculatorDialog({
                 onApplyWeight(achieved);
                 onOpenChange(false);
               }}
-              className="w-full rounded-lg py-2 text-[12px] font-semibold text-[#141414] transition-opacity hover:opacity-90"
+              className="w-full rounded-lg py-2 text-[12px] font-semibold text-on-accent transition-opacity hover:opacity-90"
               style={{ backgroundColor: "var(--ws-accent)" }}
             >
               Apply {achieved} {unit} to set

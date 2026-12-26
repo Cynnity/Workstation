@@ -133,25 +133,25 @@ export function BudgetView({
       {/* Month Switcher + FX Converter + Storage Pill */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div
-          className="inline-flex items-center gap-1 rounded-full border border-white/[0.08] p-1"
+          className="inline-flex items-center gap-1 rounded-full border border-line/[0.08] p-1"
           style={{ backgroundColor: "var(--bg-sidebar)" }}
         >
           <button
             type="button"
             onClick={onPrevMonth}
             aria-label="Previous month"
-            className="flex h-7 w-7 items-center justify-center rounded-full text-[#a1a19e] transition-colors hover:bg-white/[0.07] hover:text-[#ececea]"
+            className="flex h-7 w-7 items-center justify-center rounded-full text-ink-soft transition-colors hover:bg-line/[0.07] hover:text-ink"
           >
             <ChevronLeft className="h-4 w-4" />
           </button>
-          <span className="min-w-[136px] px-2 text-center text-[13px] font-medium text-[#ececea]">
+          <span className="min-w-[136px] px-2 text-center text-[13px] font-medium text-ink">
             {formatMonthLabel(selectedMonth)}
           </span>
           <button
             type="button"
             onClick={onNextMonth}
             aria-label="Next month"
-            className="flex h-7 w-7 items-center justify-center rounded-full text-[#a1a19e] transition-colors hover:bg-white/[0.07] hover:text-[#ececea]"
+            className="flex h-7 w-7 items-center justify-center rounded-full text-ink-soft transition-colors hover:bg-line/[0.07] hover:text-ink"
           >
             <ChevronRight className="h-4 w-4" />
           </button>
@@ -163,7 +163,7 @@ export function BudgetView({
               variant="outline"
               size="sm"
               onClick={onGoToCurrentMonth}
-              className="border-white/[0.1] bg-white/[0.04] text-[12px] text-[#ececea]"
+              className="border-line/[0.1] bg-line/[0.04] text-[12px] text-ink"
             >
               Jump to current month
             </Button>
@@ -171,7 +171,7 @@ export function BudgetView({
           <button
             type="button"
             onClick={onOpenCurrency}
-            className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.08] px-2.5 py-1 text-[11px] font-medium text-[#ececea] transition-colors hover:border-white/[0.18] hover:bg-white/[0.06]"
+            className="inline-flex items-center gap-1.5 rounded-full border border-line/[0.08] px-2.5 py-1 text-[11px] font-medium text-ink transition-colors hover:border-line/[0.18] hover:bg-line/[0.06]"
             style={{ backgroundColor: "var(--bg-sidebar)" }}
             title="Convert travel currency & log to Budget"
           >
@@ -182,7 +182,7 @@ export function BudgetView({
             FX Converter
           </button>
           <span
-            className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.08] px-2.5 py-1 font-mono text-[10px] text-[#a1a19e]"
+            className="inline-flex items-center gap-1.5 rounded-full border border-line/[0.08] px-2.5 py-1 font-mono text-[10px] text-ink-soft"
             style={{ backgroundColor: "var(--bg-sidebar)" }}
             title="Persisted to Dexie IndexedDB and queued for data/budget.json"
           >
@@ -213,15 +213,15 @@ export function BudgetView({
 
           {/* Recent Expenses Log */}
           <section
-            className="rounded-2xl border border-white/[0.08] p-5"
+            className="rounded-2xl border border-line/[0.08] p-5"
             style={{ backgroundColor: "var(--bg-card)" }}
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <h2 className="text-[14px] font-semibold tracking-tight text-[#ececea]">
+                <h2 className="text-[14px] font-semibold tracking-tight text-ink">
                   Expenses
                 </h2>
-                <span className="rounded-full border border-white/[0.08] bg-white/[0.04] px-2 py-0.5 font-mono text-[10px] text-[#a1a19e]">
+                <span className="rounded-full border border-line/[0.08] bg-line/[0.04] px-2 py-0.5 font-mono text-[10px] text-ink-soft">
                   {visibleExpenses.length}
                 </span>
                 {filterCat && (
@@ -229,7 +229,7 @@ export function BudgetView({
                     type="button"
                     onClick={() => setFilterCategoryId(null)}
                     aria-label={`Clear ${filterCat.name} filter`}
-                    className="inline-flex items-center gap-1 rounded-full bg-white/[0.07] px-2 py-0.5 text-[10px] text-[#ececea] hover:bg-white/[0.12]"
+                    className="inline-flex items-center gap-1 rounded-full bg-line/[0.07] px-2 py-0.5 text-[10px] text-ink hover:bg-line/[0.12]"
                   >
                     <span
                       className="h-1.5 w-1.5 rounded-full"
@@ -245,7 +245,7 @@ export function BudgetView({
                 <button
                   type="button"
                   onClick={() => setImportOpen(true)}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-white/[0.1] px-2.5 py-1 text-[11px] font-medium text-[#ececea] transition-colors hover:border-white/[0.2] hover:bg-white/[0.05]"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-line/[0.1] px-2.5 py-1 text-[11px] font-medium text-ink transition-colors hover:border-line/[0.2] hover:bg-line/[0.05]"
                 >
                   <FileUp className="h-3 w-3" />
                   Import CSV
@@ -254,7 +254,7 @@ export function BudgetView({
                   <button
                     type="button"
                     onClick={() => void handleClearMonth()}
-                    className="text-[11px] text-ink-muted transition-colors hover:text-red-300"
+                    className="text-[11px] text-ink-muted transition-colors hover:text-danger"
                   >
                     Clear month
                   </button>
@@ -264,9 +264,9 @@ export function BudgetView({
 
             <div className="mt-3.5 space-y-1.5">
               {visibleExpenses.length === 0 ? (
-                <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-white/[0.1] px-4 py-8 text-center">
+                <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-line/[0.1] px-4 py-8 text-center">
                   <ReceiptText className="mb-2 h-5 w-5 text-ink-muted" />
-                  <p className="text-[12px] text-[#a1a19e]">
+                  <p className="text-[12px] text-ink-soft">
                     {filterCat
                       ? `No expenses in ${filterCat.name} for ${formatMonthLabel(selectedMonth)}.`
                       : `No expenses logged for ${formatMonthLabel(selectedMonth)} yet.`}
@@ -284,17 +284,17 @@ export function BudgetView({
                         animate={{ opacity: 1, y: 0 }}
                         exit={{ opacity: 0, x: -12 }}
                         transition={{ duration: 0.16 }}
-                        className="group flex items-center justify-between gap-3 rounded-xl border border-white/[0.06] bg-white/[0.02] px-3 py-2.5 transition-colors hover:border-white/[0.11]"
+                        className="group flex items-center justify-between gap-3 rounded-xl border border-line/[0.06] bg-line/[0.02] px-3 py-2.5 transition-colors hover:border-line/[0.11]"
                       >
                         <div className="flex min-w-0 items-center gap-2.5">
                           <span
                             className="h-2.5 w-2.5 shrink-0 rounded-full"
                             style={{
-                              backgroundColor: cat?.color ?? "#a1a19e",
+                              backgroundColor: cat?.color ?? "var(--text-secondary)",
                             }}
                           />
                           <div className="min-w-0">
-                            <div className="truncate text-[13px] font-medium text-[#ececea]">
+                            <div className="truncate text-[13px] font-medium text-ink">
                               {exp.merchant}
                             </div>
                             <div className="truncate text-[10px] text-ink-muted">
@@ -304,14 +304,14 @@ export function BudgetView({
                         </div>
 
                         <div className="flex shrink-0 items-center gap-2">
-                          <span className="font-mono text-[13px] font-medium text-[#ececea]">
+                          <span className="font-mono text-[13px] font-medium text-ink">
                             -{formatCurrency(exp.amount, true)}
                           </span>
                           <button
                             type="button"
                             onClick={() => onDeleteExpense(exp.id)}
                             aria-label={`Delete ${exp.merchant}`}
-                            className="rounded p-1.5 text-ink-muted reveal-on-hover transition-all hover:bg-red-500/15 hover:text-red-300"
+                            className="rounded p-1.5 text-ink-muted reveal-on-hover transition-all hover:bg-red-500/15 hover:text-danger"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
                           </button>

@@ -62,11 +62,11 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
         <DialogContent
           role="alertdialog"
           showCloseButton={false}
-          className="border-white/[0.1] bg-sidebar text-[#ececea] sm:max-w-sm"
+          className="border-line/[0.1] bg-sidebar text-ink sm:max-w-sm"
         >
           <DialogHeader>
             <DialogTitle>{options?.title}</DialogTitle>
-            <DialogDescription className="text-[#a1a19e]">
+            <DialogDescription className="text-ink-soft">
               {options?.description}
             </DialogDescription>
           </DialogHeader>
@@ -75,7 +75,7 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
             <Button
               variant="outline"
               onClick={() => settle(false)}
-              className="border-white/[0.12] bg-white/[0.04]"
+              className="border-line/[0.12] bg-line/[0.04]"
             >
               Cancel
             </Button>

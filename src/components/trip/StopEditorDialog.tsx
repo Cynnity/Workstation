@@ -39,10 +39,10 @@ export function StopEditorDialog({
 }: StopEditorDialogProps) {
   return (
     <Dialog open={target !== null} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-h-[90dvh] overflow-y-auto border-white/[0.1] bg-sidebar text-[#ececea] sm:max-w-md">
+      <DialogContent className="max-h-[90dvh] overflow-y-auto border-line/[0.1] bg-sidebar text-ink sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Edit stop</DialogTitle>
-          <DialogDescription className="text-[#a1a19e]">
+          <DialogDescription className="text-ink-soft">
             Change the details, fix the pin, or move it to another day.
           </DialogDescription>
         </DialogHeader>
@@ -214,14 +214,14 @@ function StopForm({
               variant="outline"
               disabled={searching}
               onClick={() => void handleFindPlace()}
-              className="shrink-0 gap-1.5 border-white/[0.12] bg-white/[0.04]"
+              className="shrink-0 gap-1.5 border-line/[0.12] bg-line/[0.04]"
             >
               <MapPin className="h-3.5 w-3.5" />
               {searching ? "Finding…" : "Find"}
             </Button>
           </div>
         </label>
-        <p role="status" className="mt-1 text-[11px] text-[#a1a19e]">
+        <p role="status" className="mt-1 text-[11px] text-ink-soft">
           {pinStatus ?? "Search again if the pin is in the wrong place."}
         </p>
       </div>
@@ -232,7 +232,7 @@ function StopForm({
         </Button>
         <Button
           type="submit"
-          className="border-transparent text-[#141414]"
+          className="border-transparent text-on-accent"
           style={{ backgroundColor: "var(--ws-accent)" }}
         >
           Save stop

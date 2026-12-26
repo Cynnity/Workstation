@@ -31,7 +31,7 @@ export function MobileBottomBar({
   return (
     <nav
       aria-label="Mobile quick navigation"
-      className="fixed inset-x-0 bottom-0 z-30 flex h-[calc(3.75rem+env(safe-area-inset-bottom))] items-stretch border-t border-white/[0.09] bg-canvas/92 px-1 pb-[env(safe-area-inset-bottom)] backdrop-blur-lg md:hidden"
+      className="fixed inset-x-0 bottom-0 z-30 flex h-[calc(3.75rem+env(safe-area-inset-bottom))] items-stretch border-t border-line/[0.09] bg-canvas/92 px-1 pb-[env(safe-area-inset-bottom)] backdrop-blur-lg md:hidden"
     >
       {items.map((item) => {
         const active = activeTab === item.id;
@@ -42,7 +42,7 @@ export function MobileBottomBar({
             onClick={() => onSelectTab(item.id)}
             aria-current={active ? "page" : undefined}
             className={`flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-lg py-1 text-[10px] font-medium transition-colors ${
-              active ? "text-[var(--ws-accent)]" : "text-[#a1a19e]"
+              active ? "text-[var(--ws-accent)]" : "text-ink-soft"
             }`}
           >
             <TabIcon tab={item.id} className="h-4.5 w-4.5" />
@@ -54,7 +54,7 @@ export function MobileBottomBar({
         type="button"
         onClick={onOpenMenu}
         className={`flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-lg py-1 text-[10px] font-medium transition-colors ${
-          inMore ? "text-[var(--ws-accent)]" : "text-[#a1a19e]"
+          inMore ? "text-[var(--ws-accent)]" : "text-ink-soft"
         }`}
         aria-label="More tabs and settings"
       >

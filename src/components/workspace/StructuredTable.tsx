@@ -53,13 +53,13 @@ export function StructuredTable({
 
   return (
     <div
-      className="overflow-hidden rounded-2xl border border-white/[0.08]"
+      className="overflow-hidden rounded-2xl border border-line/[0.08]"
       style={{ backgroundColor: "var(--bg-card)" }}
     >
       {/* Scope Bar: Week | Month | List */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.08] px-4 py-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line/[0.08] px-4 py-2.5">
         <div
-          className="inline-flex items-center gap-0.5 rounded-lg border border-white/[0.08] p-0.5"
+          className="inline-flex items-center gap-0.5 rounded-lg border border-line/[0.08] p-0.5"
           style={{ backgroundColor: "var(--bg-sidebar)" }}
           role="group"
           aria-label="Table scope"
@@ -74,15 +74,15 @@ export function StructuredTable({
                 onClick={() => setScope(s.id)}
                 className={`relative rounded-md px-3 py-1 text-[11px] font-medium transition-colors ${
                   active
-                    ? "text-[#ececea]"
-                    : "text-[#a1a19e] hover:text-[#ececea]"
+                    ? "text-ink"
+                    : "text-ink-soft hover:text-ink"
                 }`}
               >
                 {active && (
                   <motion.span
                     layoutId={`table-scope-${schema.collection}`}
                     transition={{ type: "spring", stiffness: 420, damping: 32 }}
-                    className="absolute inset-0 rounded-md border border-white/[0.09] bg-white/[0.08]"
+                    className="absolute inset-0 rounded-md border border-line/[0.09] bg-line/[0.08]"
                   />
                 )}
                 <span className="relative z-10">{s.label}</span>
@@ -96,7 +96,7 @@ export function StructuredTable({
           <button
             type="button"
             onClick={onCreate}
-            className="inline-flex items-center gap-1 rounded-md border border-white/[0.1] bg-white/[0.04] px-2.5 py-1 text-[11px] font-medium text-[#ececea] hover:bg-white/[0.09]"
+            className="inline-flex items-center gap-1 rounded-md border border-line/[0.1] bg-line/[0.04] px-2.5 py-1 text-[11px] font-medium text-ink hover:bg-line/[0.09]"
           >
             <Plus className="h-3 w-3" />
             New
@@ -108,7 +108,7 @@ export function StructuredTable({
       <div className="overflow-x-auto">
         <table className="w-full border-collapse text-left">
           <thead>
-            <tr className="border-b border-white/[0.07] text-[10px] font-medium tracking-wider text-ink-muted uppercase">
+            <tr className="border-b border-line/[0.07] text-[10px] font-medium tracking-wider text-ink-muted uppercase">
               <th className="px-4 py-2.5">Title</th>
               <th className="hidden px-3 py-2.5 whitespace-nowrap sm:table-cell">
                 Date
@@ -141,9 +141,9 @@ export function StructuredTable({
                   <tr
                     key={item.id}
                     onClick={() => onSelectItem(item)}
-                    className="group cursor-pointer border-b border-white/[0.05] text-[12px] transition-colors last:border-b-0 hover:bg-white/[0.03]"
+                    className="group cursor-pointer border-b border-line/[0.05] text-[12px] transition-colors last:border-b-0 hover:bg-line/[0.03]"
                   >
-                    <td className="w-full max-w-0 px-4 py-3 font-medium text-[#ececea]">
+                    <td className="w-full max-w-0 px-4 py-3 font-medium text-ink">
                       {/* Click bubbles to the row; the button makes it keyboard-reachable */}
                       <button
                         type="button"
@@ -155,7 +155,7 @@ export function StructuredTable({
                         <ItemWhen item={item} />
                       </span>
                     </td>
-                    <td className="hidden px-3 py-3 sm:table-cell font-mono text-[11px] whitespace-nowrap text-[#a1a19e]">
+                    <td className="hidden px-3 py-3 sm:table-cell font-mono text-[11px] whitespace-nowrap text-ink-soft">
                       <ItemWhen item={item} />
                     </td>
                     <td className="px-3 py-3 whitespace-nowrap">
@@ -167,7 +167,7 @@ export function StructuredTable({
                         }}
                         aria-label={`Status: ${item.status}. Change status`}
                         title="Click to cycle status"
-                        className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.09] bg-white/[0.03] px-2.5 py-0.5 text-[11px] font-medium whitespace-nowrap text-[#ececea] transition-colors hover:border-white/[0.2]"
+                        className="inline-flex items-center gap-1.5 rounded-full border border-line/[0.09] bg-line/[0.03] px-2.5 py-0.5 text-[11px] font-medium whitespace-nowrap text-ink transition-colors hover:border-line/[0.2]"
                       >
                         <span
                           className="h-1.5 w-1.5 shrink-0 rounded-full"
@@ -177,11 +177,11 @@ export function StructuredTable({
                       </button>
                     </td>
                     <td className="hidden px-3 py-3 whitespace-nowrap sm:table-cell">
-                      <span className="rounded-md border border-white/[0.07] bg-white/[0.03] px-2 py-0.5 text-[11px] text-[#a1a19e]">
+                      <span className="rounded-md border border-line/[0.07] bg-line/[0.03] px-2 py-0.5 text-[11px] text-ink-soft">
                         {item.tag}
                       </span>
                     </td>
-                    <td className="hidden max-w-[160px] truncate px-3 py-3 text-[11px] text-[#a1a19e] lg:table-cell">
+                    <td className="hidden max-w-[160px] truncate px-3 py-3 text-[11px] text-ink-soft lg:table-cell">
                       {item.metric || "—"}
                     </td>
                     <td className="px-2 py-3 text-right sm:px-3">
@@ -189,7 +189,7 @@ export function StructuredTable({
                         <span
                           aria-hidden="true"
                           title="Open note"
-                          className="hidden rounded p-1 sm:inline-block text-[#a1a19e] hover:bg-white/[0.08] hover:text-[#ececea]"
+                          className="hidden rounded p-1 sm:inline-block text-ink-soft hover:bg-line/[0.08] hover:text-ink"
                         >
                           <FileText className="h-3.5 w-3.5" />
                         </span>
@@ -200,7 +200,7 @@ export function StructuredTable({
                             onDeleteItem(item.id);
                           }}
                           aria-label={`Delete ${item.title}`}
-                          className="rounded p-1.5 text-ink-muted reveal-on-hover transition-all hover:bg-red-500/15 hover:text-red-300"
+                          className="rounded p-1.5 text-ink-muted reveal-on-hover transition-all hover:bg-red-500/15 hover:text-danger"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                         </button>

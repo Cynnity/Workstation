@@ -64,11 +64,11 @@ export function QuickExpenseCard({
 
   return (
     <section
-      className="rounded-2xl border border-white/[0.08] p-5"
+      className="rounded-2xl border border-line/[0.08] p-5"
       style={{ backgroundColor: "var(--bg-card)" }}
     >
       <div className="mb-3.5">
-        <h2 className="text-[14px] font-semibold tracking-tight text-[#ececea]">
+        <h2 className="text-[14px] font-semibold tracking-tight text-ink">
           Quick Expense Log
         </h2>
         <p className="text-[11px] text-ink-muted">
@@ -92,7 +92,7 @@ export function QuickExpenseCard({
               onChange={(e) => setAmount(e.target.value)}
               placeholder="0.00"
               aria-label="Expense amount"
-              className="w-full rounded-lg border border-white/[0.09] bg-white/[0.03] py-2 pr-2.5 pl-6 font-mono text-[13px] text-[#ececea] placeholder:text-ink-muted focus:border-white/[0.22] focus:outline-none"
+              className="w-full rounded-lg border border-line/[0.09] bg-line/[0.03] py-2 pr-2.5 pl-6 font-mono text-[13px] text-ink placeholder:text-ink-muted focus:border-line/[0.22] focus:outline-none"
             />
           </div>
           <input
@@ -101,7 +101,7 @@ export function QuickExpenseCard({
             onChange={(e) => setMerchant(e.target.value)}
             placeholder="Merchant or note"
             aria-label="Merchant or description"
-            className="col-span-3 rounded-lg border border-white/[0.09] bg-white/[0.03] px-2.5 py-2 text-[13px] text-[#ececea] placeholder:text-ink-muted focus:border-white/[0.22] focus:outline-none"
+            className="col-span-3 rounded-lg border border-line/[0.09] bg-line/[0.03] px-2.5 py-2 text-[13px] text-ink placeholder:text-ink-muted focus:border-line/[0.22] focus:outline-none"
           />
         </div>
 
@@ -110,7 +110,7 @@ export function QuickExpenseCard({
             value={categoryId}
             onChange={(e) => setCategoryId(e.target.value)}
             aria-label="Expense category"
-            className="rounded-lg border border-white/[0.09] bg-card px-2.5 py-2 text-[12px] text-[#ececea] focus:border-white/[0.22] focus:outline-none"
+            className="rounded-lg border border-line/[0.09] bg-card px-2.5 py-2 text-[12px] text-ink focus:border-line/[0.22] focus:outline-none"
           >
             {categories.map((cat) => (
               <option key={cat.id} value={cat.id}>
@@ -124,13 +124,13 @@ export function QuickExpenseCard({
             onChange={(e) => setDate(e.target.value)}
             aria-label="Expense date"
             required
-            className="rounded-lg border border-white/[0.09] bg-white/[0.03] px-2.5 py-2 font-mono text-[12px] text-[#ececea] focus:border-white/[0.22] focus:outline-none"
+            className="rounded-lg border border-line/[0.09] bg-line/[0.03] px-2.5 py-2 font-mono text-[12px] text-ink focus:border-line/[0.22] focus:outline-none"
           />
         </div>
 
         <Button
           type="submit"
-          className="w-full gap-1.5 border-transparent text-[#141414] transition-all hover:opacity-90"
+          className="w-full gap-1.5 border-transparent text-on-accent transition-all hover:opacity-90"
           style={{ backgroundColor: "var(--ws-accent)" }}
         >
           {justLogged ? (

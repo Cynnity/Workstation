@@ -18,8 +18,8 @@ interface MuscleMapProps {
   showLegend?: boolean;
 }
 
-const UNTARGETED = "#28282b";
-const STROKE_IDLE = "rgba(255,255,255,0.09)";
+const UNTARGETED = "var(--muscle-idle)";
+const STROKE_IDLE = "rgb(var(--line-rgb) / 0.09)";
 
 export function MuscleMap({
   primaryMuscles = [],
@@ -58,7 +58,7 @@ export function MuscleMap({
     const lit = isLit(muscle);
     return {
       fill,
-      stroke: active ? "#ececea" : STROKE_IDLE,
+      stroke: active ? "var(--text-primary)" : STROKE_IDLE,
       strokeWidth: active ? 1.4 : 0.75,
       className: `transition-all duration-200 ${
         onSelectMuscle ? "cursor-pointer" : "cursor-default"
@@ -92,7 +92,7 @@ export function MuscleMap({
               className="h-2 w-2 rounded-full"
               style={{ backgroundColor: getFill(activeInspect) }}
             />
-            <span className="font-medium text-[#ececea]">
+            <span className="font-medium text-ink">
               {MUSCLE_LABELS[activeInspect]}
             </span>
             {inspectedRank && (
@@ -129,7 +129,7 @@ export function MuscleMap({
           y1="26"
           x2="210"
           y2="365"
-          stroke="rgba(255,255,255,0.06)"
+          stroke="rgb(var(--line-rgb) / 0.06)"
           strokeDasharray="3 4"
         />
 
@@ -165,16 +165,16 @@ export function MuscleMap({
             cy="46"
             rx="16"
             ry="20"
-            fill="#1f1f22"
+            fill="var(--muscle-rest)"
             stroke={STROKE_IDLE}
             strokeWidth="0.9"
           />
-          <rect x="97" y="63" width="16" height="14" rx="4" fill="#1f1f22" />
+          <rect x="97" y="63" width="16" height="14" rx="4" fill="var(--muscle-rest)" />
           {/* Hands & Feet neutral base */}
-          <ellipse cx="44" cy="216" rx="7" ry="10" fill="#1d1d20" stroke={STROKE_IDLE} strokeWidth="0.6" />
-          <ellipse cx="166" cy="216" rx="7" ry="10" fill="#1d1d20" stroke={STROKE_IDLE} strokeWidth="0.6" />
-          <ellipse cx="83" cy="368" rx="9" ry="6" fill="#1d1d20" stroke={STROKE_IDLE} strokeWidth="0.6" />
-          <ellipse cx="127" cy="368" rx="9" ry="6" fill="#1d1d20" stroke={STROKE_IDLE} strokeWidth="0.6" />
+          <ellipse cx="44" cy="216" rx="7" ry="10" fill="var(--muscle-rest)" stroke={STROKE_IDLE} strokeWidth="0.6" />
+          <ellipse cx="166" cy="216" rx="7" ry="10" fill="var(--muscle-rest)" stroke={STROKE_IDLE} strokeWidth="0.6" />
+          <ellipse cx="83" cy="368" rx="9" ry="6" fill="var(--muscle-rest)" stroke={STROKE_IDLE} strokeWidth="0.6" />
+          <ellipse cx="127" cy="368" rx="9" ry="6" fill="var(--muscle-rest)" stroke={STROKE_IDLE} strokeWidth="0.6" />
 
           {/* Traps (front slope) */}
           <path d="M95,69 L73,82 L94,85 Z" {...getMuscleProps("traps")} />
@@ -259,7 +259,7 @@ export function MuscleMap({
           />
 
           {/* Pelvis neutral */}
-          <path d="M84,190 L126,190 L122,205 L105,212 L88,205 Z" fill="#1e1e21" stroke={STROKE_IDLE} strokeWidth="0.7" />
+          <path d="M84,190 L126,190 L122,205 L105,212 L88,205 Z" fill="var(--muscle-rest)" stroke={STROKE_IDLE} strokeWidth="0.7" />
 
           {/* Quads (Left & Right sculpted outer sweep + inner teardrop) */}
           <path
@@ -280,8 +280,8 @@ export function MuscleMap({
           />
 
           {/* Knees neutral */}
-          <ellipse cx="86" cy="296" rx="10" ry="7" fill="#1e1e21" stroke={STROKE_IDLE} strokeWidth="0.6" />
-          <ellipse cx="124" cy="296" rx="10" ry="7" fill="#1e1e21" stroke={STROKE_IDLE} strokeWidth="0.6" />
+          <ellipse cx="86" cy="296" rx="10" ry="7" fill="var(--muscle-rest)" stroke={STROKE_IDLE} strokeWidth="0.6" />
+          <ellipse cx="124" cy="296" rx="10" ry="7" fill="var(--muscle-rest)" stroke={STROKE_IDLE} strokeWidth="0.6" />
 
           {/* Calves (anterior view) */}
           <path
@@ -302,16 +302,16 @@ export function MuscleMap({
             cy="46"
             rx="16"
             ry="20"
-            fill="#1f1f22"
+            fill="var(--muscle-rest)"
             stroke={STROKE_IDLE}
             strokeWidth="0.9"
           />
-          <rect x="307" y="63" width="16" height="14" rx="4" fill="#1f1f22" />
+          <rect x="307" y="63" width="16" height="14" rx="4" fill="var(--muscle-rest)" />
           {/* Hands & Feet neutral base */}
-          <ellipse cx="254" cy="216" rx="7" ry="10" fill="#1d1d20" stroke={STROKE_IDLE} strokeWidth="0.6" />
-          <ellipse cx="376" cy="216" rx="7" ry="10" fill="#1d1d20" stroke={STROKE_IDLE} strokeWidth="0.6" />
-          <ellipse cx="293" cy="368" rx="9" ry="6" fill="#1d1d20" stroke={STROKE_IDLE} strokeWidth="0.6" />
-          <ellipse cx="337" cy="368" rx="9" ry="6" fill="#1d1d20" stroke={STROKE_IDLE} strokeWidth="0.6" />
+          <ellipse cx="254" cy="216" rx="7" ry="10" fill="var(--muscle-rest)" stroke={STROKE_IDLE} strokeWidth="0.6" />
+          <ellipse cx="376" cy="216" rx="7" ry="10" fill="var(--muscle-rest)" stroke={STROKE_IDLE} strokeWidth="0.6" />
+          <ellipse cx="293" cy="368" rx="9" ry="6" fill="var(--muscle-rest)" stroke={STROKE_IDLE} strokeWidth="0.6" />
+          <ellipse cx="337" cy="368" rx="9" ry="6" fill="var(--muscle-rest)" stroke={STROKE_IDLE} strokeWidth="0.6" />
 
           {/* Traps (full diamond upper back) */}
           <path
@@ -423,7 +423,7 @@ export function MuscleMap({
 
       {/* Legend */}
       {showLegend && !muscleColors && (
-        <div className="flex items-center gap-4 text-[10px] text-[#a1a19e]">
+        <div className="flex items-center gap-4 text-[10px] text-ink-soft">
           <span className="inline-flex items-center gap-1.5">
             <span className="h-2 w-2 rounded-full bg-[#d4735a]" />
             Primary
@@ -436,7 +436,7 @@ export function MuscleMap({
             Secondary
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span className="h-2 w-2 rounded-full bg-[#28282b] ring-1 ring-white/15" />
+            <span className="h-2 w-2 rounded-full bg-raised ring-1 ring-line/15" />
             Rest
           </span>
         </div>

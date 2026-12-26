@@ -193,7 +193,7 @@ function DailyReflectionBody({
 
   return (
     <div className="mt-2.5 flex flex-1 flex-col justify-between gap-2">
-      <p className="line-clamp-2 text-[11px] leading-relaxed text-[#a1a19e]">
+      <p className="line-clamp-2 text-[11px] leading-relaxed text-ink-soft">
         &ldquo;{prompt}&rdquo;
       </p>
 
@@ -209,13 +209,13 @@ function DailyReflectionBody({
           }}
           placeholder="Write a quick line for today…"
           aria-label="Today's reflection"
-          className="min-w-0 flex-1 rounded-lg border border-white/[0.08] bg-white/[0.03] px-2.5 py-1.5 text-[12px] text-[#ececea] placeholder:text-ink-muted focus:border-white/[0.2] focus:outline-none"
+          className="min-w-0 flex-1 rounded-lg border border-line/[0.08] bg-line/[0.03] px-2.5 py-1.5 text-[12px] text-ink placeholder:text-ink-muted focus:border-line/[0.2] focus:outline-none"
         />
         <button
           type="button"
           onClick={() => onSave(draft.trim())}
           disabled={!draft.trim() || (!dirty && !justSaved)}
-          className="inline-flex h-8 shrink-0 items-center gap-1 rounded-lg border border-white/[0.1] px-2.5 text-[11px] font-medium transition-colors disabled:opacity-40"
+          className="inline-flex h-8 shrink-0 items-center gap-1 rounded-lg border border-line/[0.1] px-2.5 text-[11px] font-medium transition-colors disabled:opacity-40"
           style={
             justSaved
               ? {
@@ -224,8 +224,8 @@ function DailyReflectionBody({
                   borderColor: "transparent",
                 }
               : {
-                  backgroundColor: "rgba(255,255,255,0.06)",
-                  color: "#ececea",
+                  backgroundColor: "rgb(var(--line-rgb) / 0.06)",
+                  color: "var(--text-primary)",
                 }
           }
         >
@@ -270,12 +270,12 @@ function QuickCaptureBody({ onSave }: { onSave: (text: string) => void }) {
           onChange={(e) => setDraft(e.target.value)}
           placeholder="Drop a thought or link…"
           aria-label="Quick note"
-          className="min-w-0 flex-1 rounded-lg border border-white/[0.08] bg-white/[0.03] px-2.5 py-1.5 text-[12px] text-[#ececea] placeholder:text-ink-muted focus:border-white/[0.2] focus:outline-none"
+          className="min-w-0 flex-1 rounded-lg border border-line/[0.08] bg-line/[0.03] px-2.5 py-1.5 text-[12px] text-ink placeholder:text-ink-muted focus:border-line/[0.2] focus:outline-none"
         />
         <button
           type="submit"
           disabled={!draft.trim()}
-          className="h-8 shrink-0 rounded-lg border border-white/[0.1] bg-white/[0.06] px-2.5 text-[11px] font-medium text-[#ececea] transition-colors disabled:opacity-40"
+          className="h-8 shrink-0 rounded-lg border border-line/[0.1] bg-line/[0.06] px-2.5 text-[11px] font-medium text-ink transition-colors disabled:opacity-40"
         >
           Save
         </button>
@@ -306,7 +306,7 @@ function AnimeBody({
     <div className="mt-3 flex flex-1 flex-col justify-between gap-2">
       <div className="space-y-2">
         {upcoming.length === 0 ? (
-          <div className="rounded-lg border border-dashed border-white/[0.1] px-3 py-4 text-center text-[11px] text-ink-muted">
+          <div className="rounded-lg border border-dashed border-line/[0.1] px-3 py-4 text-center text-[11px] text-ink-muted">
             {failed
               ? "Couldn't reach AniList. It will retry when you're back online."
               : items.length > 0
@@ -320,7 +320,7 @@ function AnimeBody({
               href={row.siteUrl}
               target="_blank"
               rel="noreferrer"
-              className="flex items-center justify-between gap-3 rounded-lg border border-white/[0.06] bg-white/[0.025] px-2.5 py-2 transition-colors hover:border-white/[0.16] hover:bg-white/[0.05]"
+              className="flex items-center justify-between gap-3 rounded-lg border border-line/[0.06] bg-line/[0.025] px-2.5 py-2 transition-colors hover:border-line/[0.16] hover:bg-line/[0.05]"
             >
               <div className="flex min-w-0 items-center gap-2.5">
                 <img
@@ -330,7 +330,7 @@ function AnimeBody({
                   className="h-9 w-7 shrink-0 rounded object-cover"
                 />
                 <div className="min-w-0">
-                  <div className="truncate text-[12px] font-medium text-[#ececea]">
+                  <div className="truncate text-[12px] font-medium text-ink">
                     {row.title}
                   </div>
                   <div className="text-[10px] text-ink-muted">
@@ -385,8 +385,8 @@ function WidgetPreviewBody({
                     aria-pressed={active}
                     className={`rounded-md border px-2 py-0.5 font-mono text-[10px] transition-colors ${
                       active
-                        ? "border-transparent text-[#141414]"
-                        : "border-white/[0.08] bg-white/[0.03] text-[#a1a19e] hover:text-[#ececea]"
+                        ? "border-transparent text-on-accent"
+                        : "border-line/[0.08] bg-line/[0.03] text-ink-soft hover:text-ink"
                     }`}
                     style={
                       active
@@ -401,7 +401,7 @@ function WidgetPreviewBody({
             </div>
           )}
           <div className="flex items-end justify-between gap-2">
-            <span className="font-mono text-3xl font-semibold tracking-tight text-[#ececea]">
+            <span className="font-mono text-3xl font-semibold tracking-tight text-ink">
               {live.timer.formatted}
             </span>
             <div className="flex items-center gap-1.5">
@@ -411,7 +411,7 @@ function WidgetPreviewBody({
                   onClick={live.timer.reset}
                   aria-label="Reset focus timer"
                   title="Reset"
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/[0.08] bg-white/[0.03] text-[#a1a19e] transition-colors hover:bg-white/[0.09] hover:text-[#ececea]"
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-line/[0.08] bg-line/[0.03] text-ink-soft transition-colors hover:bg-line/[0.09] hover:text-ink"
                 >
                   <RotateCcw className="h-3 w-3" />
                 </button>
@@ -430,9 +430,9 @@ function WidgetPreviewBody({
                         borderColor: "transparent",
                       }
                     : {
-                        backgroundColor: "rgba(255,255,255,0.06)",
-                        color: "#ececea",
-                        borderColor: "rgba(255,255,255,0.12)",
+                        backgroundColor: "rgb(var(--line-rgb) / 0.06)",
+                        color: "var(--text-primary)",
+                        borderColor: "rgb(var(--line-rgb) / 0.12)",
                       }
                 }
               >
@@ -444,7 +444,7 @@ function WidgetPreviewBody({
               </button>
             </div>
           </div>
-          <div className="h-1 w-full overflow-hidden rounded-full bg-white/[0.07]">
+          <div className="h-1 w-full overflow-hidden rounded-full bg-line/[0.07]">
             <div
               className="h-full rounded-full transition-all duration-500"
               style={{
@@ -467,10 +467,10 @@ function WidgetPreviewBody({
         <div className="mt-2.5 flex flex-1 flex-col justify-between gap-2.5">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-baseline gap-2">
-              <span className="font-mono text-2xl font-semibold tracking-tight text-[#ececea]">
+              <span className="font-mono text-2xl font-semibold tracking-tight text-ink">
                 {streak}d
               </span>
-              <span className="text-[11px] text-[#a1a19e]">
+              <span className="text-[11px] text-ink-soft">
                 {streak === 1 ? "day streak" : "streak"}
               </span>
             </div>
@@ -486,9 +486,9 @@ function WidgetPreviewBody({
                       borderColor: "transparent",
                     }
                   : {
-                      backgroundColor: "rgba(255,255,255,0.05)",
-                      color: "#ececea",
-                      borderColor: "rgba(255,255,255,0.12)",
+                      backgroundColor: "rgb(var(--line-rgb) / 0.05)",
+                      color: "var(--text-primary)",
+                      borderColor: "rgb(var(--line-rgb) / 0.12)",
                     }
               }
             >
@@ -518,11 +518,11 @@ function WidgetPreviewBody({
                   key={key}
                   title={`${key}: ${count} ${count === 1 ? "action" : "actions"}`}
                   className={`aspect-square rounded-[3px] transition-colors ${
-                    isToday ? "ring-1 ring-white/35" : ""
+                    isToday ? "ring-1 ring-line/35" : ""
                   }`}
                   style={{
                     backgroundColor:
-                      count === 0 ? "rgba(255,255,255,0.05)" : "var(--ws-accent)",
+                      count === 0 ? "rgb(var(--line-rgb) / 0.05)" : "var(--ws-accent)",
                     opacity: count === 0 ? 1 : opacity,
                   }}
                 />
@@ -543,10 +543,10 @@ function WidgetPreviewBody({
           className="mt-auto flex w-full items-end justify-between gap-2 text-left transition-opacity hover:opacity-90"
         >
           <div>
-            <div className="font-mono text-3xl font-semibold tracking-tight text-[#ececea]">
+            <div className="font-mono text-3xl font-semibold tracking-tight text-ink">
               {w ? `${w.tempF}°` : "—"}
             </div>
-            <div className="mt-0.5 truncate text-[11px] text-[#a1a19e]">
+            <div className="mt-0.5 truncate text-[11px] text-ink-soft">
               {w ? `${w.condition} · ${w.city.split(",")[0]}` : live.feedErrors.weather
                   ? "Weather unavailable offline"
                   : "Loading weather…"}
@@ -557,7 +557,7 @@ function WidgetPreviewBody({
               {w.hourly.map((hr) => (
                 <div key={hr.timeLabel} className="space-y-0.5">
                   <div className="text-ink-muted">{hr.timeLabel}</div>
-                  <div className="font-mono font-medium text-[#ececea]">
+                  <div className="font-mono font-medium text-ink">
                     {hr.tempF}°
                   </div>
                 </div>
@@ -572,14 +572,14 @@ function WidgetPreviewBody({
       return (
         <div className="mt-auto flex flex-col gap-3">
           <div className="flex items-center gap-3">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-white/[0.09] bg-gradient-to-br from-white/[0.09] to-transparent">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-line/[0.09] bg-gradient-to-br from-line/[0.09] to-transparent">
               <Music2
                 className="h-5 w-5 transition-colors duration-300"
                 style={{ color: "var(--ws-accent)" }}
               />
             </div>
             <div className="min-w-0 flex-1">
-              <div className="truncate text-[13px] font-medium text-[#ececea]">
+              <div className="truncate text-[13px] font-medium text-ink">
                 Connect Spotify
               </div>
               <div className="truncate text-[11px] text-ink-muted">
@@ -587,7 +587,7 @@ function WidgetPreviewBody({
               </div>
             </div>
           </div>
-          <div className="h-1 w-full overflow-hidden rounded-full bg-white/[0.07]">
+          <div className="h-1 w-full overflow-hidden rounded-full bg-line/[0.07]">
             <div
               className="h-full w-1/3 rounded-full opacity-75 transition-colors duration-300"
               style={{ backgroundColor: "var(--ws-accent)" }}
@@ -624,7 +624,7 @@ function WidgetPreviewBody({
               <div className="text-[11px] text-ink-muted">Safe to Spend</div>
               <div
                 className="font-mono text-2xl font-semibold tracking-tight"
-                style={{ color: isNegative ? "#f08080" : "#ececea" }}
+                style={{ color: isNegative ? "var(--danger)" : "var(--text-primary)" }}
               >
                 {formatCurrency(m.safeToSpend, false)}
               </div>
@@ -633,7 +633,7 @@ function WidgetPreviewBody({
               <div className="text-[11px] text-ink-muted">Daily Pace</div>
               <div
                 className="font-mono text-sm font-medium transition-colors duration-300"
-                style={{ color: isNegative ? "#f08080" : "var(--ws-accent)" }}
+                style={{ color: isNegative ? "var(--danger)" : "var(--ws-accent)" }}
               >
                 {m.daysRemaining > 0
                   ? `${formatCurrency(m.dailyPace)} / day`
@@ -641,12 +641,12 @@ function WidgetPreviewBody({
               </div>
             </div>
           </div>
-          <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/[0.07]">
+          <div className="h-1.5 w-full overflow-hidden rounded-full bg-line/[0.07]">
             <div
               className="h-full rounded-full transition-all duration-500"
               style={{
                 width: `${pct}%`,
-                backgroundColor: isNegative ? "#f08080" : "var(--ws-accent)",
+                backgroundColor: isNegative ? "var(--danger)" : "var(--ws-accent)",
               }}
             />
           </div>
@@ -671,14 +671,14 @@ function WidgetPreviewBody({
         >
           <div className="space-y-2">
             {shown.length === 0 ? (
-              <div className="rounded-lg border border-dashed border-white/[0.1] px-2.5 py-3 text-[11px] text-ink-muted">
+              <div className="rounded-lg border border-dashed border-line/[0.1] px-2.5 py-3 text-[11px] text-ink-muted">
                 No tasks scheduled — click to open Planner.
               </div>
             ) : (
               shown.map((task) => (
                 <div
                   key={task.id}
-                  className="flex items-center justify-between gap-2 rounded-lg border border-white/[0.06] bg-white/[0.025] px-2.5 py-2"
+                  className="flex items-center justify-between gap-2 rounded-lg border border-line/[0.06] bg-line/[0.025] px-2.5 py-2"
                 >
                   <div className="flex min-w-0 items-center gap-2">
                     <span
@@ -687,14 +687,14 @@ function WidgetPreviewBody({
                         borderColor:
                           task.status === "Done"
                             ? "var(--ws-accent)"
-                            : "rgba(255,255,255,0.22)",
+                            : "rgb(var(--line-rgb) / 0.22)",
                         backgroundColor:
                           task.status === "Done"
                             ? "var(--ws-accent)"
                             : "transparent",
                       }}
                     />
-                    <span className="truncate text-[12px] text-[#ececea]">
+                    <span className="truncate text-[12px] text-ink">
                       {task.title}
                     </span>
                   </div>
@@ -731,11 +731,11 @@ function WidgetPreviewBody({
             </div>
             <div
               className="truncate text-lg font-semibold tracking-tight"
-              style={{ color: rank ? rank.color : "#ececea" }}
+              style={{ color: rank ? rank.color : "var(--text-primary)" }}
             >
               {rank ? rank.label : "Unranked"}
             </div>
-            <div className="mt-0.5 text-[11px] text-[#a1a19e]">
+            <div className="mt-0.5 text-[11px] text-ink-soft">
               {count} / {target} in the last 7 days
             </div>
           </div>
@@ -747,7 +747,7 @@ function WidgetPreviewBody({
                 style={{
                   height: `${14 + (i % 3) * 6}px`,
                   backgroundColor:
-                    i < count ? "var(--ws-accent)" : "rgba(255,255,255,0.1)",
+                    i < count ? "var(--ws-accent)" : "rgb(var(--line-rgb) / 0.1)",
                 }}
               />
             ))}
@@ -797,8 +797,8 @@ export function WidgetCard({
         density === "compact" ? "p-3.5" : "p-4"
       } ${getSpanClass(instance.size, density)} ${
         customizing
-          ? "border-white/[0.16] ring-1 ring-white/[0.04]"
-          : "border-white/[0.08] hover:border-white/[0.14]"
+          ? "border-line/[0.16] ring-1 ring-line/[0.04]"
+          : "border-line/[0.08] hover:border-line/[0.14]"
       }`}
       style={{ backgroundColor: "var(--bg-card)" }}
     >
@@ -807,7 +807,7 @@ export function WidgetCard({
         className="pointer-events-none absolute inset-x-0 top-0 h-px opacity-60"
         style={{
           background:
-            "linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.16) 50%, transparent 100%)",
+            "linear-gradient(90deg, transparent 0%, rgb(var(--line-rgb) / 0.16) 50%, transparent 100%)",
         }}
       />
 
@@ -815,7 +815,7 @@ export function WidgetCard({
       <div className="flex items-start justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2">
           <div
-            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-white/[0.08]"
+            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-line/[0.08]"
             style={{ backgroundColor: "var(--bg-sidebar)" }}
           >
             <Icon
@@ -824,7 +824,7 @@ export function WidgetCard({
             />
           </div>
           <div className="min-w-0">
-            <h3 className="truncate text-[13px] font-medium text-[#ececea]">
+            <h3 className="truncate text-[13px] font-medium text-ink">
               {def.title}
             </h3>
             <p className="truncate text-[10px] text-ink-muted">
@@ -836,7 +836,7 @@ export function WidgetCard({
         {/* Customize controls */}
         {customizing ? (
           <div
-            className="flex shrink-0 items-center gap-1 rounded-lg border border-white/[0.1] p-0.5"
+            className="flex shrink-0 items-center gap-1 rounded-lg border border-line/[0.1] p-0.5"
             style={{ backgroundColor: "var(--bg-sidebar)" }}
           >
             <button
@@ -845,7 +845,7 @@ export function WidgetCard({
               disabled={index === 0}
               aria-label={`Move ${def.title} earlier`}
               title="Move earlier"
-              className="flex h-6 w-6 items-center justify-center rounded text-[#a1a19e] transition-colors hover:bg-white/[0.08] hover:text-[#ececea] disabled:opacity-30 disabled:hover:bg-transparent"
+              className="flex h-6 w-6 items-center justify-center rounded text-ink-soft transition-colors hover:bg-line/[0.08] hover:text-ink disabled:opacity-30 disabled:hover:bg-transparent"
             >
               <ArrowUp className="h-3 w-3" />
             </button>
@@ -855,7 +855,7 @@ export function WidgetCard({
               disabled={index === total - 1}
               aria-label={`Move ${def.title} later`}
               title="Move later"
-              className="flex h-6 w-6 items-center justify-center rounded text-[#a1a19e] transition-colors hover:bg-white/[0.08] hover:text-[#ececea] disabled:opacity-30 disabled:hover:bg-transparent"
+              className="flex h-6 w-6 items-center justify-center rounded text-ink-soft transition-colors hover:bg-line/[0.08] hover:text-ink disabled:opacity-30 disabled:hover:bg-transparent"
             >
               <ArrowDown className="h-3 w-3" />
             </button>
@@ -865,7 +865,7 @@ export function WidgetCard({
                 onClick={() => onCycleSize(instance.id)}
                 aria-label={`Resize ${def.title}`}
                 title="Cycle card size"
-                className="flex h-6 items-center gap-1 rounded px-1.5 font-mono text-[10px] text-[#a1a19e] transition-colors hover:bg-white/[0.08] hover:text-[#ececea]"
+                className="flex h-6 items-center gap-1 rounded px-1.5 font-mono text-[10px] text-ink-soft transition-colors hover:bg-line/[0.08] hover:text-ink"
               >
                 <Maximize2 className="h-2.5 w-2.5" />
                 <span>{instance.size}</span>
@@ -876,7 +876,7 @@ export function WidgetCard({
               onClick={() => onRemove(instance.id)}
               aria-label={`Remove ${def.title}`}
               title="Remove widget"
-              className="flex h-6 w-6 items-center justify-center rounded text-[#a1a19e] transition-colors hover:bg-red-500/20 hover:text-red-300"
+              className="flex h-6 w-6 items-center justify-center rounded text-ink-soft transition-colors hover:bg-red-500/20 hover:text-danger"
             >
               <X className="h-3 w-3" />
             </button>
@@ -892,8 +892,8 @@ export function WidgetCard({
                     color: "var(--ws-accent)",
                   }
                 : {
-                    borderColor: "rgba(255,255,255,0.07)",
-                    backgroundColor: "rgba(255,255,255,0.03)",
+                    borderColor: "rgb(var(--line-rgb) / 0.07)",
+                    backgroundColor: "rgb(var(--line-rgb) / 0.03)",
                     color: "var(--text-muted)",
                   }
             }

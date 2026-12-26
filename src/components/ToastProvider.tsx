@@ -119,7 +119,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                   window.clearTimeout(timersRef.current.get(toast.id))
                 }
                 onBlur={() => startTimer(toast)}
-                className="pointer-events-auto flex w-full max-w-sm items-center gap-2.5 rounded-xl border border-white/[0.14] bg-[#262628] py-2 pr-2 pl-3.5 text-[12px] text-[#ececea] shadow-[0_12px_36px_rgba(0,0,0,0.55)]"
+                className="pointer-events-auto flex w-full max-w-sm items-center gap-2.5 rounded-xl border border-line/[0.14] bg-raised py-2 pr-2 pl-3.5 text-[12px] text-ink shadow-[0_12px_36px_rgb(0_0_0/calc(0.55*var(--shadow-k)))]"
               >
                 {!toast.durationMs && (
                   <Bell
@@ -130,7 +130,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                 <div className="min-w-0 flex-1">
                   <div className="truncate font-medium">{toast.message}</div>
                   {toast.detail && (
-                    <div className="truncate text-[11px] text-[#a1a19e]">
+                    <div className="truncate text-[11px] text-ink-soft">
                       {toast.detail}
                     </div>
                   )}
@@ -142,7 +142,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                       toast.action?.run();
                       dismiss(toast.id);
                     }}
-                    className="h-8 shrink-0 rounded-lg px-2.5 font-semibold hover:bg-white/[0.08]"
+                    className="h-8 shrink-0 rounded-lg px-2.5 font-semibold hover:bg-line/[0.08]"
                     style={{ color: "var(--ws-accent)" }}
                   >
                     {toast.action.label}
@@ -152,7 +152,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                   type="button"
                   onClick={() => dismiss(toast.id)}
                   aria-label="Dismiss"
-                  className="flex h-8 w-7 shrink-0 items-center justify-center rounded-lg text-ink-muted hover:bg-white/[0.08] hover:text-[#ececea]"
+                  className="flex h-8 w-7 shrink-0 items-center justify-center rounded-lg text-ink-muted hover:bg-line/[0.08] hover:text-ink"
                 >
                   <X className="h-3.5 w-3.5" />
                 </button>

@@ -37,8 +37,10 @@ function CommandDialog({
   children,
   className,
   showCloseButton = false,
+  filter,
   ...props
 }: React.ComponentProps<typeof Dialog> & {
+  filter?: React.ComponentProps<typeof CommandPrimitive>["filter"]
   title?: string
   description?: string
   className?: string
@@ -57,7 +59,7 @@ function CommandDialog({
         )}
         showCloseButton={showCloseButton}
       >
-        <Command className="bg-transparent">{children}</Command>
+        <Command className="bg-transparent" filter={filter}>{children}</Command>
       </DialogContent>
     </Dialog>
   )

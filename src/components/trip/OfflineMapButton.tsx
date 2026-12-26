@@ -53,10 +53,10 @@ export function OfflineMapButton({ days }: { days: TripDay[] }) {
   }
 
   const chip =
-    "inline-flex h-7 items-center gap-1.5 rounded-lg px-2 font-medium transition-colors hover:bg-white/[0.08] hover:text-[#ececea]";
+    "inline-flex h-7 items-center gap-1.5 rounded-lg px-2 font-medium transition-colors hover:bg-line/[0.08] hover:text-ink";
 
   return (
-    <div className="flex min-h-7 flex-wrap items-center gap-1 text-[11px] text-[#a1a19e]">
+    <div className="flex min-h-7 flex-wrap items-center gap-1 text-[11px] text-ink-soft">
       {progress !== null ? (
         <>
           <span role="status" className="px-2 font-mono">
@@ -75,7 +75,7 @@ export function OfflineMapButton({ days }: { days: TripDay[] }) {
         <>
           {info && !outdated ? (
             <span className="inline-flex items-center gap-1.5 px-2">
-              <Check className="h-3 w-3 text-emerald-400" />
+              <Check className="h-3 w-3 text-good" />
               Map saved offline · {Math.max(1, Math.round(info.bytes / 1e6))} MB
               {info.trimmed && " · some street detail left out"}
             </span>
@@ -106,7 +106,7 @@ export function OfflineMapButton({ days }: { days: TripDay[] }) {
             </button>
           )}
           {failed && (
-            <span role="alert" className="text-red-300">
+            <span role="alert" className="text-danger">
               Couldn&apos;t save the map. Check your connection and try again.
             </span>
           )}

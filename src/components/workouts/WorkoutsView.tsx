@@ -66,7 +66,7 @@ export function WorkoutsView({ tracker }: WorkoutsViewProps) {
       {/* Top Sub-Navigation Bar */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div
-          className="inline-flex items-center gap-0.5 rounded-full border border-white/[0.08] p-1"
+          className="inline-flex items-center gap-0.5 rounded-full border border-line/[0.08] p-1"
           style={{ backgroundColor: "var(--bg-sidebar)" }}
           role="group"
           aria-label="Workout sections"
@@ -82,15 +82,15 @@ export function WorkoutsView({ tracker }: WorkoutsViewProps) {
                 onClick={() => setTab(t.id)}
                 className={`relative inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[12px] font-medium transition-colors ${
                   active
-                    ? "text-[#ececea]"
-                    : "text-[#a1a19e] hover:text-[#ececea]"
+                    ? "text-ink"
+                    : "text-ink-soft hover:text-ink"
                 }`}
               >
                 {active && (
                   <motion.span
                     layoutId="workouts-subtab-pill"
                     transition={{ type: "spring", stiffness: 420, damping: 32 }}
-                    className="absolute inset-0 rounded-full border border-white/[0.1] bg-white/[0.08]"
+                    className="absolute inset-0 rounded-full border border-line/[0.1] bg-line/[0.08]"
                   />
                 )}
                 <Icon className="relative z-10 h-3.5 w-3.5" />
@@ -111,7 +111,7 @@ export function WorkoutsView({ tracker }: WorkoutsViewProps) {
           <button
             type="button"
             onClick={() => setTab("ranks")}
-            className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.09] px-2.5 py-1 font-mono text-[11px] font-semibold transition-colors hover:border-white/[0.2]"
+            className="inline-flex items-center gap-1.5 rounded-full border border-line/[0.09] px-2.5 py-1 font-mono text-[11px] font-semibold transition-colors hover:border-line/[0.2]"
             style={{
               backgroundColor: tracker.overallRank.glow,
               color: tracker.overallRank.color,
@@ -122,7 +122,7 @@ export function WorkoutsView({ tracker }: WorkoutsViewProps) {
           </button>
 
           <span
-            className="hidden items-center gap-1.5 rounded-full border border-white/[0.08] px-2.5 py-1 font-mono text-[10px] text-[#a1a19e] sm:inline-flex"
+            className="hidden items-center gap-1.5 rounded-full border border-line/[0.08] px-2.5 py-1 font-mono text-[10px] text-ink-soft sm:inline-flex"
             style={{ backgroundColor: "var(--bg-sidebar)" }}
           >
             <Braces
@@ -139,10 +139,10 @@ export function WorkoutsView({ tracker }: WorkoutsViewProps) {
         <button
           type="button"
           onClick={() => setTab("train")}
-          className="flex w-full items-center justify-between gap-3 rounded-xl border border-white/[0.12] px-4 py-2.5 text-left transition-colors hover:border-white/[0.22]"
+          className="flex w-full items-center justify-between gap-3 rounded-xl border border-line/[0.12] px-4 py-2.5 text-left transition-colors hover:border-line/[0.22]"
           style={{ backgroundColor: "var(--ws-accent-soft)" }}
         >
-          <div className="flex items-center gap-2 text-[12px] font-medium text-[#ececea]">
+          <div className="flex items-center gap-2 text-[12px] font-medium text-ink">
             <span
               className={`h-2 w-2 rounded-full ${
                 tracker.isTimerRunning ? "animate-pulse" : ""
@@ -228,7 +228,7 @@ export function WorkoutsView({ tracker }: WorkoutsViewProps) {
         <div className="space-y-3">
           {state.history.length === 0 ? (
             <div
-              className="rounded-2xl border border-dashed border-white/[0.1] px-6 py-12 text-center text-[13px] text-ink-muted"
+              className="rounded-2xl border border-dashed border-line/[0.1] px-6 py-12 text-center text-[13px] text-ink-muted"
               style={{ backgroundColor: "var(--bg-sidebar)" }}
             >
               No completed workouts logged yet. Start a session in Train to
@@ -238,13 +238,13 @@ export function WorkoutsView({ tracker }: WorkoutsViewProps) {
             state.history.map((entry) => (
               <article
                 key={entry.id}
-                className="group rounded-2xl border border-white/[0.08] p-4"
+                className="group rounded-2xl border border-line/[0.08] p-4"
                 style={{ backgroundColor: "var(--bg-card)" }}
               >
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
                     <div className="flex items-center gap-2">
-                      <h3 className="text-[15px] font-semibold text-[#ececea]">
+                      <h3 className="text-[15px] font-semibold text-ink">
                         {entry.name}
                       </h3>
                       {entry.prCount > 0 && (
@@ -267,7 +267,7 @@ export function WorkoutsView({ tracker }: WorkoutsViewProps) {
                       type="button"
                       onClick={() => setEditing(entry)}
                       aria-label={`Edit ${entry.name}`}
-                      className="rounded-lg p-1.5 text-[#a1a19e] reveal-on-hover transition-all hover:bg-white/[0.08] hover:text-[#ececea]"
+                      className="rounded-lg p-1.5 text-ink-soft reveal-on-hover transition-all hover:bg-line/[0.08] hover:text-ink"
                     >
                       <Pencil className="h-3.5 w-3.5" />
                     </button>
@@ -275,7 +275,7 @@ export function WorkoutsView({ tracker }: WorkoutsViewProps) {
                       type="button"
                       onClick={() => tracker.deleteHistoryEntry(entry.id)}
                       aria-label={`Delete ${entry.name}`}
-                      className="rounded-lg p-1.5 text-ink-muted reveal-on-hover transition-all hover:bg-red-500/15 hover:text-red-300"
+                      className="rounded-lg p-1.5 text-ink-muted reveal-on-hover transition-all hover:bg-red-500/15 hover:text-danger"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>
@@ -286,7 +286,7 @@ export function WorkoutsView({ tracker }: WorkoutsViewProps) {
                   {Object.keys(entry.musclesWorked).map((m) => (
                     <span
                       key={m}
-                      className="rounded-md border border-white/[0.07] bg-white/[0.03] px-2 py-0.5 text-[10px] text-[#a1a19e]"
+                      className="rounded-md border border-line/[0.07] bg-line/[0.03] px-2 py-0.5 text-[10px] text-ink-soft"
                     >
                       {MUSCLE_LABELS[m as MuscleGroupId] ?? m}
                     </span>

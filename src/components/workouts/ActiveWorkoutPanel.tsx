@@ -197,21 +197,21 @@ export function ActiveWorkoutPanel({
     return (
       <div className="space-y-4">
         <div
-          className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/[0.08] p-5"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line/[0.08] p-5"
           style={{ backgroundColor: "var(--bg-card)" }}
         >
           <div>
-            <h2 className="text-[15px] font-semibold tracking-tight text-[#ececea]">
+            <h2 className="text-[15px] font-semibold tracking-tight text-ink">
               Start a Workout
             </h2>
-            <p className="mt-0.5 text-[12px] text-[#a1a19e]">
+            <p className="mt-0.5 text-[12px] text-ink-soft">
               Pick a pre-made commercial gym split or start a blank live session
               with timer &amp; PR tracking.
             </p>
           </div>
           <Button
             onClick={onStartEmpty}
-            className="gap-1.5 border-transparent text-[#141414] hover:opacity-90"
+            className="gap-1.5 border-transparent text-on-accent hover:opacity-90"
             style={{ backgroundColor: "var(--ws-accent)" }}
           >
             <Plus className="h-4 w-4" />
@@ -238,7 +238,7 @@ export function ActiveWorkoutPanel({
                 layout
                 initial={{ opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
-                className="flex flex-col justify-between rounded-2xl border border-white/[0.08] p-4 transition-colors hover:border-white/[0.16]"
+                className="flex flex-col justify-between rounded-2xl border border-line/[0.08] p-4 transition-colors hover:border-line/[0.16]"
                 style={{ backgroundColor: "var(--bg-card)" }}
               >
                 <div>
@@ -253,7 +253,7 @@ export function ActiveWorkoutPanel({
                       >
                         {tpl.splitTag}
                       </span>
-                      <h3 className="mt-1.5 text-[15px] font-semibold tracking-tight text-[#ececea]">
+                      <h3 className="mt-1.5 text-[15px] font-semibold tracking-tight text-ink">
                         {tpl.name}
                       </h3>
                     </div>
@@ -267,14 +267,14 @@ export function ActiveWorkoutPanel({
                           onClick={() => onDeleteTemplate(tpl.id)}
                           aria-label={`Delete template ${tpl.name}`}
                           title="Delete template"
-                          className="rounded p-1.5 text-ink-muted hover:bg-red-500/15 hover:text-red-300"
+                          className="rounded p-1.5 text-ink-muted hover:bg-red-500/15 hover:text-danger"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                         </button>
                       )}
                     </div>
                   </div>
-                  <p className="mt-1 text-[12px] text-[#a1a19e]">
+                  <p className="mt-1 text-[12px] text-ink-soft">
                     {tpl.description}
                   </p>
 
@@ -284,7 +284,7 @@ export function ActiveWorkoutPanel({
                       .map((m) => (
                         <span
                           key={m}
-                          className="rounded-md border border-white/[0.07] bg-white/[0.03] px-1.5 py-0.5 text-[10px] text-[#a1a19e]"
+                          className="rounded-md border border-line/[0.07] bg-line/[0.03] px-1.5 py-0.5 text-[10px] text-ink-soft"
                         >
                           {MUSCLE_LABELS[m]}
                         </span>
@@ -295,7 +295,7 @@ export function ActiveWorkoutPanel({
                 <Button
                   size="sm"
                   onClick={() => onStartTemplate(tpl)}
-                  className="mt-4 w-full gap-1.5 border border-white/[0.1] bg-white/[0.05] text-[#ececea] hover:border-transparent hover:bg-[var(--ws-accent)] hover:text-[#141414]"
+                  className="mt-4 w-full gap-1.5 border border-line/[0.1] bg-line/[0.05] text-ink hover:border-transparent hover:bg-[var(--ws-accent)] hover:text-on-accent"
                 >
                   <Play className="h-3.5 w-3.5" />
                   Start {tpl.name}
@@ -307,7 +307,7 @@ export function ActiveWorkoutPanel({
 
         {/* Finish summary dialog */}
         <Dialog open={!!summary} onOpenChange={(o) => !o && setSummary(null)}>
-          <DialogContent className="border-white/[0.1] bg-sidebar text-[#ececea] sm:max-w-md">
+          <DialogContent className="border-line/[0.1] bg-sidebar text-ink sm:max-w-md">
             <DialogHeader>
               <DialogTitle className="flex items-center gap-2 text-lg">
                 <Trophy
@@ -316,13 +316,13 @@ export function ActiveWorkoutPanel({
                 />
                 Workout Saved!
               </DialogTitle>
-              <DialogDescription className="text-[#a1a19e]">
+              <DialogDescription className="text-ink-soft">
                 {summary?.name} logged to history &amp; muscle ranks updated.
               </DialogDescription>
             </DialogHeader>
             {summary && (
               <div className="grid grid-cols-2 gap-2.5 pt-2">
-                <div className="rounded-xl border border-white/[0.08] bg-card p-3">
+                <div className="rounded-xl border border-line/[0.08] bg-card p-3">
                   <div className="text-[10px] text-ink-muted uppercase">
                     Duration
                   </div>
@@ -330,7 +330,7 @@ export function ActiveWorkoutPanel({
                     {formatDurationClock(summary.durationSeconds)}
                   </div>
                 </div>
-                <div className="rounded-xl border border-white/[0.08] bg-card p-3">
+                <div className="rounded-xl border border-line/[0.08] bg-card p-3">
                   <div className="text-[10px] text-ink-muted uppercase">
                     Volume
                   </div>
@@ -338,7 +338,7 @@ export function ActiveWorkoutPanel({
                     {summary.totalVolume.toLocaleString()} {summary.unit}
                   </div>
                 </div>
-                <div className="rounded-xl border border-white/[0.08] bg-card p-3">
+                <div className="rounded-xl border border-line/[0.08] bg-card p-3">
                   <div className="text-[10px] text-ink-muted uppercase">
                     Sets Done
                   </div>
@@ -346,7 +346,7 @@ export function ActiveWorkoutPanel({
                     {summary.setsCompleted}
                   </div>
                 </div>
-                <div className="rounded-xl border border-white/[0.08] bg-card p-3">
+                <div className="rounded-xl border border-line/[0.08] bg-card p-3">
                   <div className="text-[10px] text-ink-muted uppercase">
                     New PRs
                   </div>
@@ -361,7 +361,7 @@ export function ActiveWorkoutPanel({
             )}
             <Button
               onClick={() => setSummary(null)}
-              className="mt-2 w-full border-transparent text-[#141414]"
+              className="mt-2 w-full border-transparent text-on-accent"
               style={{ backgroundColor: "var(--ws-accent)" }}
             >
               Done
@@ -391,7 +391,7 @@ export function ActiveWorkoutPanel({
     <div className="space-y-4">
       {/* Live Timer & Session Control Bar */}
       <section
-        className="rounded-2xl border border-white/[0.12] p-4 sm:p-5"
+        className="rounded-2xl border border-line/[0.12] p-4 sm:p-5"
         style={{ backgroundColor: "var(--bg-card)" }}
       >
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
@@ -402,8 +402,8 @@ export function ActiveWorkoutPanel({
                 style={{
                   backgroundColor: isTimerRunning
                     ? "var(--ws-accent-soft)"
-                    : "rgba(255,255,255,0.08)",
-                  color: isTimerRunning ? "var(--ws-accent)" : "#a1a19e",
+                    : "rgb(var(--line-rgb) / 0.08)",
+                  color: isTimerRunning ? "var(--ws-accent)" : "var(--text-secondary)",
                 }}
               >
                 <span
@@ -413,7 +413,7 @@ export function ActiveWorkoutPanel({
                   style={{
                     backgroundColor: isTimerRunning
                       ? "var(--ws-accent)"
-                      : "#a1a19e",
+                      : "var(--text-secondary)",
                   }}
                 />
                 {isTimerRunning ? "Live" : "Paused"}
@@ -428,14 +428,14 @@ export function ActiveWorkoutPanel({
               value={session.name}
               onChange={(e) => onRenameSession(e.target.value)}
               aria-label="Workout name"
-              className="w-full bg-transparent text-xl font-semibold tracking-tight text-[#ececea] focus:outline-none"
+              className="w-full bg-transparent text-xl font-semibold tracking-tight text-ink focus:outline-none"
             />
           </div>
 
           {/* Editable / Pausable / Endable Timer Controls */}
           <div className="flex flex-wrap items-center gap-2">
             <div
-              className="flex items-center gap-1 rounded-xl border border-white/[0.1] px-2.5 py-1.5"
+              className="flex items-center gap-1 rounded-xl border border-line/[0.1] px-2.5 py-1.5"
               style={{ backgroundColor: "var(--bg-sidebar)" }}
             >
               <Clock
@@ -458,7 +458,7 @@ export function ActiveWorkoutPanel({
                       if (e.key === "Enter") commitTimeEditor();
                       if (e.key === "Escape") setEditingTime(false);
                     }}
-                    className="w-12 bg-transparent font-mono text-base font-semibold text-[#ececea] outline-none"
+                    className="w-12 bg-transparent font-mono text-base font-semibold text-ink outline-none"
                   />
                   <span className="text-[10px] text-ink-muted">min</span>
                   <button
@@ -478,20 +478,20 @@ export function ActiveWorkoutPanel({
                   type="button"
                   onClick={openTimeEditor}
                   title="Click to edit workout duration (minutes)"
-                  className="group inline-flex items-center gap-1.5 font-mono text-lg font-semibold text-[#ececea] hover:text-[var(--ws-accent)]"
+                  className="group inline-flex items-center gap-1.5 font-mono text-lg font-semibold text-ink hover:text-[var(--ws-accent)]"
                 >
                   <span>{formatDurationClock(elapsedSeconds)}</span>
                   <Pencil className="h-3 w-3 reveal-on-hover transition-opacity" />
                 </button>
               )}
 
-              <div className="ml-1 flex items-center gap-0.5 border-l border-white/[0.1] pl-1.5">
+              <div className="ml-1 flex items-center gap-0.5 border-l border-line/[0.1] pl-1.5">
                 <button
                   type="button"
                   onClick={() => onAdjustTimer(-60)}
                   title="Subtract 1 minute"
                   aria-label="Subtract 1 minute"
-                  className="flex h-6 w-6 items-center justify-center rounded text-[#a1a19e] hover:bg-white/[0.08] hover:text-[#ececea]"
+                  className="flex h-6 w-6 items-center justify-center rounded text-ink-soft hover:bg-line/[0.08] hover:text-ink"
                 >
                   <Minus className="h-3 w-3" />
                 </button>
@@ -500,7 +500,7 @@ export function ActiveWorkoutPanel({
                   onClick={() => onAdjustTimer(60)}
                   title="Add 1 minute"
                   aria-label="Add 1 minute"
-                  className="flex h-6 w-6 items-center justify-center rounded text-[#a1a19e] hover:bg-white/[0.08] hover:text-[#ececea]"
+                  className="flex h-6 w-6 items-center justify-center rounded text-ink-soft hover:bg-line/[0.08] hover:text-ink"
                 >
                   <Plus className="h-3 w-3" />
                 </button>
@@ -511,7 +511,7 @@ export function ActiveWorkoutPanel({
               variant="outline"
               size="sm"
               onClick={onToggleTimer}
-              className="gap-1.5 border-white/[0.12] bg-white/[0.05] text-[#ececea]"
+              className="gap-1.5 border-line/[0.12] bg-line/[0.05] text-ink"
             >
               {isTimerRunning ? (
                 <>
@@ -529,7 +529,7 @@ export function ActiveWorkoutPanel({
             <Button
               size="sm"
               onClick={() => void handleFinish()}
-              className="gap-1.5 border-transparent text-[#141414] hover:opacity-90"
+              className="gap-1.5 border-transparent text-on-accent hover:opacity-90"
               style={{ backgroundColor: "var(--ws-accent)" }}
             >
               <Square className="h-3 w-3 fill-current" />
@@ -546,11 +546,11 @@ export function ActiveWorkoutPanel({
               }}
               title="Save exercises as a reusable template"
               aria-label="Save as template"
-              className="flex h-8 items-center gap-1 rounded-lg border border-white/[0.1] bg-white/[0.04] px-2.5 text-[11px] font-medium text-[#a1a19e] hover:text-[#ececea]"
+              className="flex h-8 items-center gap-1 rounded-lg border border-line/[0.1] bg-line/[0.04] px-2.5 text-[11px] font-medium text-ink-soft hover:text-ink"
             >
               {savedTpl ? (
                 <>
-                  <Check className="h-3.5 w-3.5 text-emerald-400" />
+                  <Check className="h-3.5 w-3.5 text-good" />
                   Saved
                 </>
               ) : (
@@ -566,7 +566,7 @@ export function ActiveWorkoutPanel({
               onClick={() => void handleDiscard()}
               title="Discard active workout"
               aria-label="Discard workout"
-              className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/[0.08] text-ink-muted hover:bg-red-500/15 hover:text-red-300"
+              className="flex h-8 w-8 items-center justify-center rounded-lg border border-line/[0.08] text-ink-muted hover:bg-red-500/15 hover:text-danger"
             >
               <Trash2 className="h-3.5 w-3.5" />
             </button>
@@ -583,7 +583,7 @@ export function ActiveWorkoutPanel({
               className="overflow-hidden"
             >
               <div
-                className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/[0.08] px-3 py-2 text-[12px]"
+                className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line/[0.08] px-3 py-2 text-[12px]"
                 style={{ backgroundColor: "var(--bg-sidebar)" }}
               >
                 <div className="flex items-center gap-2">
@@ -591,7 +591,7 @@ export function ActiveWorkoutPanel({
                     className="h-3.5 w-3.5"
                     style={{ color: "var(--ws-accent)" }}
                   />
-                  <span className="text-[#a1a19e]">Rest timer</span>
+                  <span className="text-ink-soft">Rest timer</span>
                   <span
                     className="font-mono font-semibold"
                     style={{ color: "var(--ws-accent)" }}
@@ -605,7 +605,7 @@ export function ActiveWorkoutPanel({
                       key={sec}
                       type="button"
                       onClick={() => onSetRestSeconds(sec)}
-                      className="rounded-md border border-white/[0.08] bg-white/[0.04] px-2 py-0.5 font-mono text-[10px] text-[#a1a19e] hover:text-[#ececea]"
+                      className="rounded-md border border-line/[0.08] bg-line/[0.04] px-2 py-0.5 font-mono text-[10px] text-ink-soft hover:text-ink"
                     >
                       {sec}s
                     </button>
@@ -613,7 +613,7 @@ export function ActiveWorkoutPanel({
                   <button
                     type="button"
                     onClick={() => onSetRestSeconds(0)}
-                    className="ml-1 rounded p-1 text-ink-muted hover:text-[#ececea]"
+                    className="ml-1 rounded p-1 text-ink-muted hover:text-ink"
                     aria-label="Dismiss rest timer"
                   >
                     <X className="h-3 w-3" />
@@ -629,9 +629,9 @@ export function ActiveWorkoutPanel({
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
         <div className="space-y-3.5 lg:col-span-8">
           {session.exercises.length === 0 ? (
-            <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-white/[0.12] px-6 py-12 text-center">
+            <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-line/[0.12] px-6 py-12 text-center">
               <Dumbbell className="mb-2 h-6 w-6 text-ink-muted" />
-              <p className="text-[13px] font-medium text-[#ececea]">
+              <p className="text-[13px] font-medium text-ink">
                 No exercises added yet
               </p>
               <p className="mt-1 text-[12px] text-ink-muted">
@@ -650,17 +650,17 @@ export function ActiveWorkoutPanel({
               return (
                 <article
                   key={wx.id}
-                  className="overflow-hidden rounded-2xl border border-white/[0.08]"
+                  className="overflow-hidden rounded-2xl border border-line/[0.08]"
                   style={{ backgroundColor: "var(--bg-card)" }}
                 >
                   {/* Exercise Header */}
-                  <div className="flex items-center justify-between gap-2 border-b border-white/[0.07] px-4 py-3">
+                  <div className="flex items-center justify-between gap-2 border-b border-line/[0.07] px-4 py-3">
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
-                        <h3 className="truncate text-[14px] font-semibold text-[#ececea]">
+                        <h3 className="truncate text-[14px] font-semibold text-ink">
                           {def.name}
                         </h3>
-                        <span className="rounded-md border border-white/[0.08] bg-white/[0.03] px-1.5 py-0.5 text-[10px] text-[#a1a19e]">
+                        <span className="rounded-md border border-line/[0.08] bg-line/[0.03] px-1.5 py-0.5 text-[10px] text-ink-soft">
                           {def.equipment}
                         </span>
                         <span
@@ -688,7 +688,7 @@ export function ActiveWorkoutPanel({
                       type="button"
                       onClick={() => onRemoveExercise(wx.id)}
                       aria-label={`Remove ${def.name}`}
-                      className="rounded-lg p-1.5 text-ink-muted hover:bg-red-500/15 hover:text-red-300"
+                      className="rounded-lg p-1.5 text-ink-muted hover:bg-red-500/15 hover:text-danger"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>
@@ -712,7 +712,7 @@ export function ActiveWorkoutPanel({
                             set.completed ? "bg-emerald-500/[0.08]" : ""
                           }`}
                         >
-                          <div className="flex items-center gap-1 font-mono text-[12px] text-[#a1a19e]">
+                          <div className="flex items-center gap-1 font-mono text-[12px] text-ink-soft">
                             <span>{idx + 1}</span>
                             {set.isPr && (
                               <Flame
@@ -730,7 +730,7 @@ export function ActiveWorkoutPanel({
                                 onUpdateSet(wx.id, set.id, { weight })
                               }
                               aria-label={`Set ${idx + 1} weight`}
-                              className="w-full rounded-md border border-white/[0.09] bg-canvas px-2.5 py-1.5 font-mono text-[13px] text-[#ececea] focus:border-white/[0.25] focus:outline-none"
+                              className="w-full rounded-md border border-line/[0.09] bg-canvas px-2.5 py-1.5 font-mono text-[13px] text-ink focus:border-line/[0.25] focus:outline-none"
                             />
                             {def.equipment === "Barbell" && (
                               <button
@@ -744,7 +744,7 @@ export function ActiveWorkoutPanel({
                                 }
                                 title="Open barbell plate calculator"
                                 aria-label="Plate calculator"
-                                className="flex h-8 w-7 shrink-0 items-center justify-center rounded-md border border-white/[0.09] bg-white/[0.03] text-[#a1a19e] hover:bg-white/[0.09] hover:text-[var(--ws-accent)]"
+                                className="flex h-8 w-7 shrink-0 items-center justify-center rounded-md border border-line/[0.09] bg-line/[0.03] text-ink-soft hover:bg-line/[0.09] hover:text-[var(--ws-accent)]"
                               >
                                 <Disc3 className="h-3.5 w-3.5" />
                               </button>
@@ -759,7 +759,7 @@ export function ActiveWorkoutPanel({
                               onUpdateSet(wx.id, set.id, { reps })
                             }
                             aria-label={`Set ${idx + 1} reps`}
-                            className="w-full rounded-md border border-white/[0.09] bg-canvas px-2.5 py-1.5 font-mono text-[13px] text-[#ececea] focus:border-white/[0.25] focus:outline-none"
+                            className="w-full rounded-md border border-line/[0.09] bg-canvas px-2.5 py-1.5 font-mono text-[13px] text-ink focus:border-line/[0.25] focus:outline-none"
                           />
 
                           <div className="flex justify-center">
@@ -770,8 +770,8 @@ export function ActiveWorkoutPanel({
                               aria-pressed={set.completed}
                               className={`flex h-8 w-8 items-center justify-center rounded-lg border transition-all active:scale-90 ${
                                 set.completed
-                                  ? "border-transparent bg-emerald-500 text-[#141414]"
-                                  : "border-white/[0.15] bg-white/[0.04] text-[#a1a19e] hover:border-white/[0.3]"
+                                  ? "border-transparent bg-emerald-500 text-on-accent"
+                                  : "border-line/[0.15] bg-line/[0.04] text-ink-soft hover:border-line/[0.3]"
                               }`}
                             >
                               <Check className="h-3.5 w-3.5" />
@@ -782,7 +782,7 @@ export function ActiveWorkoutPanel({
                             type="button"
                             onClick={() => onRemoveSet(wx.id, set.id)}
                             aria-label={`Delete set ${idx + 1}`}
-                            className="flex h-8 w-7 items-center justify-center rounded text-ink-muted hover:bg-red-500/15 hover:text-red-300"
+                            className="flex h-8 w-7 items-center justify-center rounded text-ink-muted hover:bg-red-500/15 hover:text-danger"
                           >
                             <X className="h-3 w-3" />
                           </button>
@@ -800,7 +800,7 @@ export function ActiveWorkoutPanel({
                     <button
                       type="button"
                       onClick={() => onAddSet(wx.id)}
-                      className="mt-2.5 flex w-full items-center justify-center gap-1 rounded-lg border border-dashed border-white/[0.1] py-1.5 text-[11px] font-medium text-[#a1a19e] transition-colors hover:border-white/[0.2] hover:bg-white/[0.03] hover:text-[#ececea]"
+                      className="mt-2.5 flex w-full items-center justify-center gap-1 rounded-lg border border-dashed border-line/[0.1] py-1.5 text-[11px] font-medium text-ink-soft transition-colors hover:border-line/[0.2] hover:bg-line/[0.03] hover:text-ink"
                     >
                       <Plus className="h-3 w-3" />
                       Add Set
@@ -814,7 +814,7 @@ export function ActiveWorkoutPanel({
           <Button
             variant="outline"
             onClick={() => setPickerOpen(true)}
-            className="w-full gap-1.5 border-dashed border-white/[0.16] bg-white/[0.02] py-5 text-[#ececea] hover:bg-white/[0.06]"
+            className="w-full gap-1.5 border-dashed border-line/[0.16] bg-line/[0.02] py-5 text-ink hover:bg-line/[0.06]"
           >
             <Plus className="h-4 w-4" />
             Add Exercise
@@ -824,10 +824,10 @@ export function ActiveWorkoutPanel({
         {/* Live Session Muscle Map */}
         <aside className="lg:col-span-4">
           <div
-            className="lg:sticky lg:top-4 rounded-2xl border border-white/[0.08] p-4"
+            className="lg:sticky lg:top-4 rounded-2xl border border-line/[0.08] p-4"
             style={{ backgroundColor: "var(--bg-card)" }}
           >
-            <h3 className="text-[13px] font-semibold text-[#ececea]">
+            <h3 className="text-[13px] font-semibold text-ink">
               Session Muscle Map
             </h3>
             <p className="mb-2 text-[11px] text-ink-muted">
@@ -844,10 +844,10 @@ export function ActiveWorkoutPanel({
 
       {/* Add Exercise Picker Modal */}
       <Dialog open={pickerOpen} onOpenChange={setPickerOpen}>
-        <DialogContent className="border-white/[0.1] bg-sidebar text-[#ececea] sm:max-w-lg">
+        <DialogContent className="border-line/[0.1] bg-sidebar text-ink sm:max-w-lg">
           <DialogHeader>
             <DialogTitle>Add Exercise</DialogTitle>
-            <DialogDescription className="text-[#a1a19e]">
+            <DialogDescription className="text-ink-soft">
               Search {allExercises.length} commercial gym &amp; custom lifts.
             </DialogDescription>
           </DialogHeader>
@@ -859,7 +859,7 @@ export function ActiveWorkoutPanel({
               onChange={(e) => setPickerQuery(e.target.value)}
               placeholder="Search exercise, muscle, or equipment…"
               aria-label="Search exercises"
-              className="w-full rounded-lg border border-white/[0.1] bg-canvas py-2 pr-3 pl-9 text-[13px] text-[#ececea] placeholder:text-ink-muted focus:border-white/[0.25] focus:outline-none"
+              className="w-full rounded-lg border border-line/[0.1] bg-canvas py-2 pr-3 pl-9 text-[13px] text-ink placeholder:text-ink-muted focus:border-line/[0.25] focus:outline-none"
             />
           </div>
           <div className="max-h-[320px] space-y-1.5 overflow-y-auto pr-1">
@@ -877,10 +877,10 @@ export function ActiveWorkoutPanel({
                   setPickerOpen(false);
                   setPickerQuery("");
                 }}
-                className="flex w-full items-center justify-between gap-3 rounded-xl border border-white/[0.07] bg-card px-3 py-2.5 text-left transition-colors hover:border-white/[0.18] hover:bg-white/[0.06]"
+                className="flex w-full items-center justify-between gap-3 rounded-xl border border-line/[0.07] bg-card px-3 py-2.5 text-left transition-colors hover:border-line/[0.18] hover:bg-line/[0.06]"
               >
                 <div className="min-w-0">
-                  <div className="truncate text-[13px] font-medium text-[#ececea]">
+                  <div className="truncate text-[13px] font-medium text-ink">
                     {ex.name}
                   </div>
                   <div className="truncate text-[10px] text-ink-muted">

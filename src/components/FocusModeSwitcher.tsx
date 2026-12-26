@@ -22,7 +22,7 @@ export function FocusModeSwitcher({
     <div
       role="group"
       aria-label="Focus Modes"
-      className="inline-flex items-center gap-1 rounded-full border border-white/[0.08] p-1"
+      className="inline-flex items-center gap-1 rounded-full border border-line/[0.08] p-1"
       style={{ backgroundColor: "var(--bg-sidebar)" }}
     >
       {modes.map((mode) => {
@@ -37,17 +37,17 @@ export function FocusModeSwitcher({
             title={mode.description}
             className={`relative inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-[12px] font-medium transition-colors ${
               isActive
-                ? "text-[#ececea]"
-                : "text-[#a1a19e] hover:text-[#ececea]"
+                ? "text-ink"
+                : "text-ink-soft hover:text-ink"
             }`}
           >
             {isActive && (
               <motion.span
                 layoutId="focus-mode-active-pill"
                 transition={SPRING}
-                className="absolute inset-0 rounded-full border border-white/[0.1] bg-[#242424]"
+                className="absolute inset-0 rounded-full border border-line/[0.1] bg-raised"
                 style={{
-                  boxShadow: "inset 0 1px 0 rgba(255,255,255,0.06)",
+                  boxShadow: "inset 0 1px 0 rgb(var(--line-rgb) / 0.06)",
                 }}
               />
             )}

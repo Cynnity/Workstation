@@ -62,12 +62,12 @@ export function CategoryBudgetsCard({
 
   return (
     <section
-      className="rounded-2xl border border-white/[0.08] p-5"
+      className="rounded-2xl border border-line/[0.08] p-5"
       style={{ backgroundColor: "var(--bg-card)" }}
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 className="text-[14px] font-semibold tracking-tight text-[#ececea]">
+          <h2 className="text-[14px] font-semibold tracking-tight text-ink">
             Category Budgets
           </h2>
           <p className="text-[11px] text-ink-muted">
@@ -80,7 +80,7 @@ export function CategoryBudgetsCard({
           variant="outline"
           size="xs"
           onClick={() => setAdding((v) => !v)}
-          className="gap-1 border-white/[0.1] bg-white/[0.04] text-[#ececea] hover:bg-white/[0.09]"
+          className="gap-1 border-line/[0.1] bg-line/[0.04] text-ink hover:bg-line/[0.09]"
         >
           {adding ? <X className="h-3 w-3" /> : <Plus className="h-3 w-3" />}
           {adding ? "Cancel" : "Add"}
@@ -99,7 +99,7 @@ export function CategoryBudgetsCard({
             className="overflow-hidden"
           >
             <div
-              className="mt-4 space-y-2.5 rounded-xl border border-white/[0.09] p-3"
+              className="mt-4 space-y-2.5 rounded-xl border border-line/[0.09] p-3"
               style={{ backgroundColor: "var(--bg-sidebar)" }}
             >
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
@@ -110,7 +110,7 @@ export function CategoryBudgetsCard({
                   onChange={(e) => setNewName(e.target.value)}
                   placeholder="Category name"
                   aria-label="Category name"
-                  className="rounded-lg border border-white/[0.09] bg-white/[0.03] px-2.5 py-1.5 text-[12px] text-[#ececea] placeholder:text-ink-muted focus:border-white/[0.2] focus:outline-none sm:col-span-2"
+                  className="rounded-lg border border-line/[0.09] bg-line/[0.03] px-2.5 py-1.5 text-[12px] text-ink placeholder:text-ink-muted focus:border-line/[0.2] focus:outline-none sm:col-span-2"
                 />
                 <input
                   type="number"
@@ -121,7 +121,7 @@ export function CategoryBudgetsCard({
                   onChange={(e) => setNewLimit(e.target.value)}
                   placeholder="Cap $"
                   aria-label="Monthly cap in dollars"
-                  className="rounded-lg border border-white/[0.09] bg-white/[0.03] px-2.5 py-1.5 font-mono text-[12px] text-[#ececea] focus:border-white/[0.2] focus:outline-none"
+                  className="rounded-lg border border-line/[0.09] bg-line/[0.03] px-2.5 py-1.5 font-mono text-[12px] text-ink focus:border-line/[0.2] focus:outline-none"
                 />
               </div>
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -135,7 +135,7 @@ export function CategoryBudgetsCard({
                       aria-pressed={newColor === hex}
                       className={`h-5 w-5 rounded-full border transition-transform ${
                         newColor === hex
-                          ? "scale-110 border-white"
+                          ? "scale-110 border-line"
                           : "border-transparent opacity-70 hover:opacity-100"
                       }`}
                       style={{ backgroundColor: hex }}
@@ -145,7 +145,7 @@ export function CategoryBudgetsCard({
                 <Button
                   type="submit"
                   size="xs"
-                  className="border-transparent text-[#141414]"
+                  className="border-transparent text-on-accent"
                   style={{ backgroundColor: "var(--ws-accent)" }}
                 >
                   Save category
@@ -164,7 +164,7 @@ export function CategoryBudgetsCard({
           const isEditing = editingId === category.id;
           const isFiltered = selectedCategoryId === category.id;
           const barColor = overBudget
-            ? "#f08080"
+            ? "var(--danger)"
             : ratio > 0.82
               ? "#e0a958"
               : category.color;
@@ -174,8 +174,8 @@ export function CategoryBudgetsCard({
               key={category.id}
               className={`group rounded-xl border p-3 transition-colors ${
                 isFiltered
-                  ? "border-white/[0.2] bg-white/[0.05]"
-                  : "border-white/[0.06] bg-white/[0.02] hover:border-white/[0.11]"
+                  ? "border-line/[0.2] bg-line/[0.05]"
+                  : "border-line/[0.06] bg-line/[0.02] hover:border-line/[0.11]"
               }`}
             >
               <div className="flex items-center justify-between gap-2">
@@ -196,18 +196,18 @@ export function CategoryBudgetsCard({
                     className="h-2.5 w-2.5 shrink-0 rounded-full"
                     style={{ backgroundColor: category.color }}
                   />
-                  <span className="truncate text-[13px] font-medium text-[#ececea]">
+                  <span className="truncate text-[13px] font-medium text-ink">
                     {category.name}
                   </span>
                   {isFiltered && (
-                    <span className="rounded-full bg-white/[0.08] px-1.5 py-0.5 text-[10px] text-[#a1a19e]">
+                    <span className="rounded-full bg-line/[0.08] px-1.5 py-0.5 text-[10px] text-ink-soft">
                       Filtered
                     </span>
                   )}
                 </button>
 
                 <div className="flex shrink-0 items-center gap-1.5 font-mono text-[12px]">
-                  <span className="text-[#ececea]">
+                  <span className="text-ink">
                     {formatCurrency(spent, spent % 1 !== 0)}
                   </span>
                   <span className="text-ink-muted">/</span>
@@ -227,7 +227,7 @@ export function CategoryBudgetsCard({
                           if (e.key === "Enter") commitEdit(category.id);
                           if (e.key === "Escape") setEditingId(null);
                         }}
-                        className="w-16 rounded border border-white/[0.2] bg-canvas px-1.5 py-0.5 text-right text-[12px] text-[#ececea] outline-none"
+                        className="w-16 rounded border border-line/[0.2] bg-canvas px-1.5 py-0.5 text-right text-[12px] text-ink outline-none"
                       />
                       <button
                         type="button"
@@ -245,7 +245,7 @@ export function CategoryBudgetsCard({
                     <button
                       type="button"
                       onClick={() => startEdit(category.id, limit)}
-                      className="inline-flex items-center gap-1 rounded px-1 py-0.5 text-[#a1a19e] transition-colors hover:bg-white/[0.07] hover:text-[#ececea]"
+                      className="inline-flex items-center gap-1 rounded px-1 py-0.5 text-ink-soft transition-colors hover:bg-line/[0.07] hover:text-ink"
                       aria-label={`${category.name} cap ${formatCurrency(limit)}, edit`}
                       title="Edit monthly budget cap"
                     >
@@ -260,7 +260,7 @@ export function CategoryBudgetsCard({
                       onClick={() => onDeleteCategory(category.id)}
                       aria-label={`Delete ${category.name}`}
                       title="Remove category"
-                      className="ml-0.5 rounded p-1.5 text-ink-muted reveal-on-hover transition-all hover:bg-red-500/15 hover:text-red-300"
+                      className="ml-0.5 rounded p-1.5 text-ink-muted reveal-on-hover transition-all hover:bg-red-500/15 hover:text-danger"
                     >
                       <Trash2 className="h-3 w-3" />
                     </button>
@@ -268,7 +268,7 @@ export function CategoryBudgetsCard({
                 </div>
               </div>
 
-              <div className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-white/[0.07]">
+              <div className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-line/[0.07]">
                 <motion.div
                   initial={false}
                   animate={{ width: `${clampedPct}%` }}
@@ -281,7 +281,7 @@ export function CategoryBudgetsCard({
               <div className="mt-1.5 flex items-center justify-between text-[10px]">
                 <span
                   style={{
-                    color: overBudget ? "#f08080" : "var(--text-muted)",
+                    color: overBudget ? "var(--danger)" : "var(--text-muted)",
                   }}
                 >
                   {overBudget

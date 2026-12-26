@@ -77,7 +77,7 @@ export function TripBookings({ bookings, onSave, onDelete }: TripBookingsProps) 
     <button
       type="button"
       onClick={() => setDraft(EMPTY)}
-      className="inline-flex h-8 items-center gap-1 rounded-lg px-2 text-[11px] font-medium text-[#a1a19e] hover:bg-white/[0.07] hover:text-[#ececea]"
+      className="inline-flex h-8 items-center gap-1 rounded-lg px-2 text-[11px] font-medium text-ink-soft hover:bg-line/[0.07] hover:text-ink"
     >
       <Plus className="h-3 w-3" />
       Add booking
@@ -87,11 +87,11 @@ export function TripBookings({ bookings, onSave, onDelete }: TripBookingsProps) 
   return (
     <section
       aria-label="Bookings"
-      className="rounded-2xl border border-white/[0.08] px-3 py-2"
+      className="rounded-2xl border border-line/[0.08] px-3 py-2"
       style={{ backgroundColor: "var(--bg-card)" }}
     >
       <div className="flex items-center justify-between gap-2 pl-1">
-        <h2 className="text-[13px] font-semibold text-[#ececea]">Bookings</h2>
+        <h2 className="text-[13px] font-semibold text-ink">Bookings</h2>
         {addButton}
       </div>
 
@@ -100,7 +100,7 @@ export function TripBookings({ bookings, onSave, onDelete }: TripBookingsProps) 
           Keep flights, hotels and confirmation codes here.
         </p>
       ) : (
-        <ul className="divide-y divide-white/[0.06]">
+        <ul className="divide-y divide-line/[0.06]">
           {bookings.map((booking) => {
             const Icon = ICONS[booking.type] ?? Ticket;
             const when = [
@@ -116,7 +116,7 @@ export function TripBookings({ bookings, onSave, onDelete }: TripBookingsProps) 
                   <Icon className="h-4 w-4 shrink-0" />
                 </span>
                 <div className="min-w-0 flex-1">
-                  <div className="truncate text-[13px] font-medium text-[#ececea]">
+                  <div className="truncate text-[13px] font-medium text-ink">
                     {booking.title}
                   </div>
                   <div className="truncate text-[11px] text-ink-muted">
@@ -131,11 +131,11 @@ export function TripBookings({ bookings, onSave, onDelete }: TripBookingsProps) 
                     onClick={() => void handleCopy(booking)}
                     aria-label={`Copy code ${booking.confirmation}`}
                     title="Copy code"
-                    className="inline-flex h-8 max-w-[40%] shrink-0 items-center gap-1.5 rounded-lg border border-white/[0.1] bg-canvas px-2 font-mono text-[12px] text-[#ececea] select-text hover:border-white/[0.22]"
+                    className="inline-flex h-8 max-w-[40%] shrink-0 items-center gap-1.5 rounded-lg border border-line/[0.1] bg-canvas px-2 font-mono text-[12px] text-ink select-text hover:border-line/[0.22]"
                   >
                     <span className="truncate">{booking.confirmation}</span>
                     {copiedId === booking.id ? (
-                      <Check className="h-3 w-3 shrink-0 text-emerald-400" />
+                      <Check className="h-3 w-3 shrink-0 text-good" />
                     ) : (
                       <Copy className="h-3 w-3 shrink-0 text-ink-muted" />
                     )}
@@ -146,7 +146,7 @@ export function TripBookings({ bookings, onSave, onDelete }: TripBookingsProps) 
                     type="button"
                     onClick={() => setDraft(booking)}
                     aria-label={`Edit ${booking.title}`}
-                    className="rounded p-1.5 text-[#a1a19e] hover:bg-white/[0.08]"
+                    className="rounded p-1.5 text-ink-soft hover:bg-line/[0.08]"
                   >
                     <Pencil className="h-3 w-3" />
                   </button>
@@ -154,7 +154,7 @@ export function TripBookings({ bookings, onSave, onDelete }: TripBookingsProps) 
                     type="button"
                     onClick={() => onDelete(booking.id)}
                     aria-label={`Delete ${booking.title}`}
-                    className="rounded p-1.5 text-ink-muted hover:bg-red-500/15 hover:text-red-300"
+                    className="rounded p-1.5 text-ink-muted hover:bg-red-500/15 hover:text-danger"
                   >
                     <Trash2 className="h-3 w-3" />
                   </button>
@@ -166,10 +166,10 @@ export function TripBookings({ bookings, onSave, onDelete }: TripBookingsProps) 
       )}
 
       <Dialog open={draft !== null} onOpenChange={(o) => !o && setDraft(null)}>
-        <DialogContent className="max-h-[90dvh] overflow-y-auto border-white/[0.1] bg-sidebar text-[#ececea] sm:max-w-md">
+        <DialogContent className="max-h-[90dvh] overflow-y-auto border-line/[0.1] bg-sidebar text-ink sm:max-w-md">
           <DialogHeader>
             <DialogTitle>{draft?.id ? "Edit booking" : "Add booking"}</DialogTitle>
-            <DialogDescription className="text-[#a1a19e]">
+            <DialogDescription className="text-ink-soft">
               Saved with your trip and included in the .ics export.
             </DialogDescription>
           </DialogHeader>
@@ -302,7 +302,7 @@ function BookingForm({
         </Button>
         <Button
           type="submit"
-          className="border-transparent text-[#141414]"
+          className="border-transparent text-on-accent"
           style={{ backgroundColor: "var(--ws-accent)" }}
         >
           Save booking

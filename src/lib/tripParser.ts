@@ -342,6 +342,10 @@ export function parseTripTxt(rawText: string): ParsedTripResult {
   };
 }
 
+export function guessTripCategory(title: string): TripCategory {
+  return normalizeCategory("", title);
+}
+
 export function createStarterJapanTrip(): JapanTripState {
   return {
     version: 1,

@@ -59,7 +59,7 @@ export function QuickLogExpenseDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="border-white/[0.1] bg-sidebar text-[#ececea] sm:max-w-sm">
+      <DialogContent className="border-line/[0.1] bg-sidebar text-ink sm:max-w-sm">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-lg">
             <ReceiptText
@@ -68,7 +68,7 @@ export function QuickLogExpenseDialog({
             />
             Quick Log Expense
           </DialogTitle>
-          <DialogDescription className="text-[#a1a19e]">
+          <DialogDescription className="text-ink-soft">
             Instantly deducts from Safe to Spend without leaving your tab.
           </DialogDescription>
         </DialogHeader>
@@ -89,7 +89,7 @@ export function QuickLogExpenseDialog({
               onChange={(e) => setAmount(e.target.value)}
               placeholder="0.00"
               aria-label="Amount in dollars"
-              className="w-full rounded-lg border border-white/[0.12] bg-canvas py-2.5 pr-3 pl-7 font-mono text-lg font-semibold text-[#ececea] outline-none"
+              className="w-full rounded-lg border border-line/[0.12] bg-canvas py-2.5 pr-3 pl-7 font-mono text-lg font-semibold text-ink outline-none"
             />
           </div>
 
@@ -99,7 +99,7 @@ export function QuickLogExpenseDialog({
             onChange={(e) => setMerchant(e.target.value)}
             placeholder="Merchant or description"
             aria-label="Merchant or description"
-            className="w-full rounded-lg border border-white/[0.1] bg-canvas px-3 py-2 text-[13px] text-[#ececea] placeholder:text-ink-muted outline-none"
+            className="w-full rounded-lg border border-line/[0.1] bg-canvas px-3 py-2 text-[13px] text-ink placeholder:text-ink-muted outline-none"
           />
 
           <div className="grid grid-cols-2 gap-2">
@@ -107,7 +107,7 @@ export function QuickLogExpenseDialog({
               value={categoryId}
               onChange={(e) => setCategoryId(e.target.value)}
               aria-label="Category"
-              className="rounded-lg border border-white/[0.1] bg-canvas px-2.5 py-2 text-[12px] text-[#ececea]"
+              className="rounded-lg border border-line/[0.1] bg-canvas px-2.5 py-2 text-[12px] text-ink"
             >
               {categories.map((c) => (
                 <option key={c.id} value={c.id}>
@@ -121,13 +121,13 @@ export function QuickLogExpenseDialog({
               onChange={(e) => setDate(e.target.value)}
               required
               aria-label="Date"
-              className="rounded-lg border border-white/[0.1] bg-canvas px-2.5 py-2 font-mono text-[12px] text-[#ececea]"
+              className="rounded-lg border border-line/[0.1] bg-canvas px-2.5 py-2 font-mono text-[12px] text-ink"
             />
           </div>
 
           <Button
             type="submit"
-            className="w-full gap-1.5 border-transparent text-[#141414]"
+            className="w-full gap-1.5 border-transparent text-on-accent"
             style={{ backgroundColor: "var(--ws-accent)" }}
           >
             <Plus className="h-4 w-4" />

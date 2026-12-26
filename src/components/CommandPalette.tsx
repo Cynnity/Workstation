@@ -1,3 +1,5 @@
+import { useEffect, useMemo, useState } from "react";
+import { defaultFilter } from "cmdk";
 import {
   ArrowLeftRight,
   CheckCircle2,
@@ -34,6 +36,8 @@ import type {
   TabId,
   WidgetType,
 } from "@/types/workstation";
+import { parseQuickAdd, type QuickEntry } from "@/lib/quickAdd";
+import { QuickAddItems, scoreQuickAdd } from "./QuickAddItems";
 import { TabIcon } from "./TabIcon";
 
 interface CommandPaletteProps {
@@ -61,6 +65,12 @@ interface CommandPaletteProps {
   onOpenCurrency: () => void;
   onOpenSync: () => void;
   onOpenQuickExpense: () => void;
+  onQuickAdd: (entry: QuickEntry) => void;
+  expenseCategoryOf: (merchant: string) => string;
+}
+
+function rank(value: string, search: string, keywords?: string[]) {
+  return scoreQuickAdd(value) ?? defaultFilter(value, search, keywords);
 }
 
 export function CommandPalette({
@@ -88,27 +98,57 @@ export function CommandPalette({
   onOpenCurrency,
   onOpenSync,
   onOpenQuickExpense,
+  onQuickAdd,
+  expenseCategoryOf,
 }: CommandPaletteProps) {
+  const [text, setText] = useState("");
+  useEffect(() => {
+    if (open) setText("");
+  }, [open]);
+  const quickAdd = useMemo(() => parseQuickAdd(text), [text]);
+
   function run(fn: () => void) {
     fn();
     onOpenChange(false);
   }
 
+  // cmdk doesn't reorder groups, so plain words are placed below the commands
+  const addItems = (
+    <QuickAddItems
+      result={quickAdd}
+      categoryOf={expenseCategoryOf}
+      onAdd={(entry) => run(() => onQuickAdd(entry))}
+    />
+  );
+
   return (
     <CommandDialog
       open={open}
       onOpenChange={onOpenChange}
+      filter={rank}
       title="Workstation Command Palette"
       description="Jump between tabs, switch Focus Modes, toggle settings, or add widgets."
-      className="border-white/[0.1] bg-sidebar text-[#ececea] shadow-[0_24px_64px_rgba(0,0,0,0.65)]"
+      className="sm:max-w-lg border-line/[0.1] bg-sidebar text-ink shadow-[0_24px_64px_rgb(0_0_0/calc(0.65*var(--shadow-k)))]"
     >
-      <CommandInput placeholder="Type a command, tab, mode, or widget…" />
+      <CommandInput
+        value={text}
+        onValueChange={setText}
+        placeholder="Search, or add “gym tomorrow 6pm”"
+      />
       <CommandList className="max-h-[380px]">
         <CommandEmpty>No matching commands.</CommandEmpty>
 
+        {text === "" && (
+          <p className="px-3 pt-2 pb-1 text-[11px] leading-relaxed text-ink-muted">
+            Add something by typing it: “$14 ramen”, “remind me to pack Friday”
+            or “note: an idea”.
+          </p>
+        )}
+        {quickAdd.confident && addItems}
+
         <CommandGroup heading="Quick Actions">
           <CommandItem onSelect={() => run(onOpenQuickExpense)}>
-            <ReceiptText className="h-4 w-4 text-emerald-400" />
+            <ReceiptText className="h-4 w-4 text-good" />
             <span>Quick Log Expense ($)</span>
             <CommandShortcut>Budget</CommandShortcut>
           </CommandItem>
@@ -236,7 +276,7 @@ export function CommandPalette({
                 })
               }
             >
-              <Plus className="h-4 w-4 text-[#a1a19e]" />
+              <Plus className="h-4 w-4 text-ink-soft" />
               <span>Add {widget.title}</span>
               <CommandShortcut>{widget.defaultSize}</CommandShortcut>
             </CommandItem>
@@ -266,6 +306,8 @@ export function CommandPalette({
             </CommandItem>
           ))}
         </CommandGroup>
+
+        {!quickAdd.confident && addItems}
       </CommandList>
     </CommandDialog>
   );

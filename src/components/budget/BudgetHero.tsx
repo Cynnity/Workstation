@@ -42,7 +42,7 @@ export function BudgetHero({ metrics, onUpdateIncome }: BudgetHeroProps) {
 
   return (
     <section
-      className="relative overflow-hidden rounded-2xl border border-white/[0.09] p-5 sm:p-6"
+      className="relative overflow-hidden rounded-2xl border border-line/[0.09] p-5 sm:p-6"
       style={{ backgroundColor: "var(--bg-card)" }}
     >
       {/* Subtle top-edge highlight */}
@@ -50,7 +50,7 @@ export function BudgetHero({ metrics, onUpdateIncome }: BudgetHeroProps) {
         className="pointer-events-none absolute inset-x-0 top-0 h-px opacity-70"
         style={{
           background:
-            "linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.2) 50%, transparent 100%)",
+            "linear-gradient(90deg, transparent 0%, rgb(var(--line-rgb) / 0.2) 50%, transparent 100%)",
         }}
       />
 
@@ -64,9 +64,9 @@ export function BudgetHero({ metrics, onUpdateIncome }: BudgetHeroProps) {
 
       <div className="relative flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
         <div>
-          <div className="flex items-center gap-2 text-[11px] font-medium tracking-wider text-[#a1a19e] uppercase">
+          <div className="flex items-center gap-2 text-[11px] font-medium tracking-wider text-ink-soft uppercase">
             <span>Safe to Spend</span>
-            <span className="h-1 w-1 rounded-full bg-white/25" />
+            <span className="h-1 w-1 rounded-full bg-line/25" />
             <span className="text-ink-muted normal-case tracking-normal">
               Income minus auto-deducted bills &amp; spend
             </span>
@@ -79,7 +79,7 @@ export function BudgetHero({ metrics, onUpdateIncome }: BudgetHeroProps) {
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.2 }}
               className="font-mono text-4xl font-semibold tracking-tight sm:text-5xl"
-              style={{ color: isNegative ? "#f08080" : "#ececea" }}
+              style={{ color: isNegative ? "var(--danger)" : "var(--text-primary)" }}
             >
               {formatCurrency(metrics.safeToSpend, true)}
             </motion.div>
@@ -90,7 +90,7 @@ export function BudgetHero({ metrics, onUpdateIncome }: BudgetHeroProps) {
                 backgroundColor: isNegative
                   ? "rgba(240, 128, 128, 0.14)"
                   : "var(--ws-accent-soft)",
-                color: isNegative ? "#f08080" : "var(--ws-accent)",
+                color: isNegative ? "var(--danger)" : "var(--ws-accent)",
               }}
             >
               {isNegative ? (
@@ -117,7 +117,7 @@ export function BudgetHero({ metrics, onUpdateIncome }: BudgetHeroProps) {
         <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3 lg:min-w-[420px]">
           {/* Predicted Income (inline editable) */}
           <div
-            className="rounded-xl border border-white/[0.08] px-3.5 py-2.5"
+            className="rounded-xl border border-line/[0.08] px-3.5 py-2.5"
             style={{ backgroundColor: "var(--bg-sidebar)" }}
           >
             <div className="flex items-center justify-between gap-2 text-[10px] font-medium tracking-wider text-ink-muted uppercase">
@@ -128,7 +128,7 @@ export function BudgetHero({ metrics, onUpdateIncome }: BudgetHeroProps) {
                   onClick={() => setEditingIncome(true)}
                   aria-label="Edit predicted income"
                   title="Edit predicted income"
-                  className="text-ink-muted transition-colors hover:text-[#ececea]"
+                  className="text-ink-muted transition-colors hover:text-ink"
                 >
                   <Pencil className="h-3 w-3" />
                 </button>
@@ -154,7 +154,7 @@ export function BudgetHero({ metrics, onUpdateIncome }: BudgetHeroProps) {
                       setEditingIncome(false);
                     }
                   }}
-                  className="w-full bg-transparent font-mono text-base font-semibold text-[#ececea] outline-none"
+                  className="w-full bg-transparent font-mono text-base font-semibold text-ink outline-none"
                 />
                 <button
                   type="button"
@@ -163,7 +163,7 @@ export function BudgetHero({ metrics, onUpdateIncome }: BudgetHeroProps) {
                     commitIncome();
                   }}
                   aria-label="Save predicted income"
-                  className="rounded p-0.5 text-[var(--ws-accent)] hover:bg-white/[0.08]"
+                  className="rounded p-0.5 text-[var(--ws-accent)] hover:bg-line/[0.08]"
                 >
                   <Check className="h-3.5 w-3.5" />
                 </button>
@@ -172,7 +172,7 @@ export function BudgetHero({ metrics, onUpdateIncome }: BudgetHeroProps) {
               <button
                 type="button"
                 onClick={() => setEditingIncome(true)}
-                className="mt-1 font-mono text-lg font-semibold text-[#ececea] transition-colors hover:text-[var(--ws-accent)]"
+                className="mt-1 font-mono text-lg font-semibold text-ink transition-colors hover:text-[var(--ws-accent)]"
                 title="Click to edit predicted income"
               >
                 {formatCurrency(metrics.predictedIncome)}
@@ -182,7 +182,7 @@ export function BudgetHero({ metrics, onUpdateIncome }: BudgetHeroProps) {
 
           {/* Recurring Bills */}
           <div
-            className="rounded-xl border border-white/[0.08] px-3.5 py-2.5"
+            className="rounded-xl border border-line/[0.08] px-3.5 py-2.5"
             style={{ backgroundColor: "var(--bg-sidebar)" }}
           >
             <div className="text-[10px] font-medium tracking-wider text-ink-muted uppercase">
@@ -195,13 +195,13 @@ export function BudgetHero({ metrics, onUpdateIncome }: BudgetHeroProps) {
 
           {/* Logged Expenses */}
           <div
-            className="rounded-xl border border-white/[0.08] px-3.5 py-2.5"
+            className="rounded-xl border border-line/[0.08] px-3.5 py-2.5"
             style={{ backgroundColor: "var(--bg-sidebar)" }}
           >
             <div className="text-[10px] font-medium tracking-wider text-ink-muted uppercase">
               Spent
             </div>
-            <div className="mt-1 font-mono text-lg font-semibold text-[#a1a19e]">
+            <div className="mt-1 font-mono text-lg font-semibold text-ink-soft">
               -{formatCurrency(metrics.monthExpensesTotal, true)}
             </div>
           </div>
@@ -210,7 +210,7 @@ export function BudgetHero({ metrics, onUpdateIncome }: BudgetHeroProps) {
 
       {/* Stacked animated allocation bar */}
       <div className="relative mt-5 space-y-2">
-        <div className="flex h-2.5 w-full overflow-hidden rounded-full bg-white/[0.06]">
+        <div className="flex h-2.5 w-full overflow-hidden rounded-full bg-line/[0.06]">
           <motion.div
             initial={false}
             animate={{ width: `${billsPct}%` }}
@@ -222,7 +222,7 @@ export function BudgetHero({ metrics, onUpdateIncome }: BudgetHeroProps) {
             initial={false}
             animate={{ width: `${expPct}%` }}
             transition={BAR_SPRING}
-            className="h-full bg-[#ececea]/65"
+            className="h-full bg-ink/65"
             title={`Logged expenses: ${expPct}%`}
           />
           <motion.div
@@ -242,7 +242,7 @@ export function BudgetHero({ metrics, onUpdateIncome }: BudgetHeroProps) {
               Bills ({Math.round(billsPct)}%)
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <span className="h-2 w-2 rounded-full bg-[#ececea]/65" />
+              <span className="h-2 w-2 rounded-full bg-ink/65" />
               Spent ({Math.round(expPct)}%)
             </span>
             <span className="inline-flex items-center gap-1.5">

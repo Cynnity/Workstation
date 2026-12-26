@@ -119,7 +119,7 @@ export function ExerciseLibrary({
       {/* Left: Search, Filters & Exercise List */}
       <div className="space-y-3 lg:col-span-7">
         <div
-          className="space-y-3 rounded-2xl border border-white/[0.08] p-4"
+          className="space-y-3 rounded-2xl border border-line/[0.08] p-4"
           style={{ backgroundColor: "var(--bg-card)" }}
         >
           <div className="flex flex-wrap items-center gap-2">
@@ -131,14 +131,14 @@ export function ExerciseLibrary({
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder={`Search ${exercises.length} commercial gym exercises…`}
                 aria-label="Search exercises"
-                className="w-full rounded-lg border border-white/[0.09] bg-canvas py-1.5 pr-3 pl-8 text-[12px] text-[#ececea] placeholder:text-ink-muted focus:border-white/[0.2] focus:outline-none"
+                className="w-full rounded-lg border border-line/[0.09] bg-canvas py-1.5 pr-3 pl-8 text-[12px] text-ink placeholder:text-ink-muted focus:border-line/[0.2] focus:outline-none"
               />
             </div>
             <Button
               variant="outline"
               size="sm"
               onClick={() => setAdding((v) => !v)}
-              className="gap-1 border-white/[0.1] bg-white/[0.04] text-[#ececea]"
+              className="gap-1 border-line/[0.1] bg-line/[0.04] text-ink"
             >
               {adding ? <X className="h-3.5 w-3.5" /> : <Plus className="h-3.5 w-3.5" />}
               {adding ? "Cancel" : "Custom"}
@@ -155,7 +155,7 @@ export function ExerciseLibrary({
                 className="overflow-hidden"
               >
                 <div
-                  className="space-y-2 rounded-xl border border-white/[0.09] p-3"
+                  className="space-y-2 rounded-xl border border-line/[0.09] p-3"
                   style={{ backgroundColor: "var(--bg-sidebar)" }}
                 >
                   <input
@@ -165,7 +165,7 @@ export function ExerciseLibrary({
                     onChange={(e) => setCustomName(e.target.value)}
                     placeholder="Custom exercise name (e.g. Converging Chest Press)"
                     aria-label="Custom exercise name"
-                    className="w-full rounded-lg border border-white/[0.09] bg-canvas px-2.5 py-1.5 text-[12px] text-[#ececea] placeholder:text-ink-muted focus:outline-none"
+                    className="w-full rounded-lg border border-line/[0.09] bg-canvas px-2.5 py-1.5 text-[12px] text-ink placeholder:text-ink-muted focus:outline-none"
                   />
                   <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
                     <select
@@ -174,7 +174,7 @@ export function ExerciseLibrary({
                         setCustomEquip(e.target.value as EquipmentType)
                       }
                       aria-label="Equipment"
-                      className="rounded-lg border border-white/[0.09] bg-canvas px-2 py-1.5 text-[11px] text-[#ececea]"
+                      className="rounded-lg border border-line/[0.09] bg-canvas px-2 py-1.5 text-[11px] text-ink"
                     >
                       {EQUIPMENTS.filter((x) => x !== "All").map((eq) => (
                         <option key={eq} value={eq}>
@@ -188,7 +188,7 @@ export function ExerciseLibrary({
                         setCustomPrimary(e.target.value as MuscleGroupId)
                       }
                       aria-label="Primary muscle"
-                      className="rounded-lg border border-white/[0.09] bg-canvas px-2 py-1.5 text-[11px] text-[#ececea]"
+                      className="rounded-lg border border-line/[0.09] bg-canvas px-2 py-1.5 text-[11px] text-ink"
                     >
                       {ALL_MUSCLES.map((m) => (
                         <option key={m} value={m}>
@@ -202,7 +202,7 @@ export function ExerciseLibrary({
                         setCustomSecondary(e.target.value as MuscleGroupId)
                       }
                       aria-label="Secondary muscle"
-                      className="rounded-lg border border-white/[0.09] bg-canvas px-2 py-1.5 text-[11px] text-[#ececea]"
+                      className="rounded-lg border border-line/[0.09] bg-canvas px-2 py-1.5 text-[11px] text-ink"
                     >
                       {ALL_MUSCLES.map((m) => (
                         <option key={m} value={m}>
@@ -215,7 +215,7 @@ export function ExerciseLibrary({
                     <Button
                       type="submit"
                       size="xs"
-                      className="border-transparent text-[#141414]"
+                      className="border-transparent text-on-accent"
                       style={{ backgroundColor: "var(--ws-accent)" }}
                     >
                       Save exercise
@@ -238,8 +238,8 @@ export function ExerciseLibrary({
                   aria-pressed={active}
                   className={`rounded-full border px-2.5 py-0.5 text-[11px] font-medium transition-colors ${
                     active
-                      ? "border-transparent text-[#141414]"
-                      : "border-white/[0.08] bg-white/[0.03] text-[#a1a19e] hover:text-[#ececea]"
+                      ? "border-transparent text-on-accent"
+                      : "border-line/[0.08] bg-line/[0.03] text-ink-soft hover:text-ink"
                   }`}
                   style={
                     active
@@ -258,7 +258,7 @@ export function ExerciseLibrary({
                 setMuscleFilter((e.target.value as MuscleGroupId) || null)
               }
               aria-label="Filter by muscle"
-              className="rounded-full border border-white/[0.08] bg-card px-2 py-0.5 text-[11px] font-medium text-[#a1a19e]"
+              className="rounded-full border border-line/[0.08] bg-card px-2 py-0.5 text-[11px] font-medium text-ink-soft"
             >
               <option value="">Any muscle</option>
               {ALL_MUSCLES.map((m) => (
@@ -273,7 +273,7 @@ export function ExerciseLibrary({
         {/* Scrollable Exercise List */}
         <div className="max-h-[min(520px,60dvh)] space-y-1.5 overflow-y-auto pr-1">
           {filtered.length === 0 && (
-            <p className="rounded-xl border border-dashed border-white/[0.1] py-10 text-center text-[12px] text-ink-muted">
+            <p className="rounded-xl border border-dashed border-line/[0.1] py-10 text-center text-[12px] text-ink-muted">
               No exercises match these filters.
             </p>
           )}
@@ -290,17 +290,17 @@ export function ExerciseLibrary({
                 aria-pressed={active}
                 className={`flex w-full items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5 text-left transition-colors ${
                   active
-                    ? "border-white/[0.22] bg-white/[0.07]"
-                    : "border-white/[0.07] bg-white/[0.02] hover:border-white/[0.14]"
+                    ? "border-line/[0.22] bg-line/[0.07]"
+                    : "border-line/[0.07] bg-line/[0.02] hover:border-line/[0.14]"
                 }`}
               >
                 <div className="min-w-0">
                   <div className="flex items-center gap-2">
-                    <span className="truncate text-[13px] font-medium text-[#ececea]">
+                    <span className="truncate text-[13px] font-medium text-ink">
                       {ex.name}
                     </span>
                     {ex.isCustom && (
-                      <span className="rounded bg-white/[0.08] px-1.5 py-0.2 text-[9px] text-[#a1a19e]">
+                      <span className="rounded bg-line/[0.08] px-1.5 py-0.2 text-[9px] text-ink-soft">
                         Custom
                       </span>
                     )}
@@ -329,17 +329,17 @@ export function ExerciseLibrary({
       {/* Right: Live Muscle Map Preview + Details */}
       <aside className="lg:col-span-5">
         <div
-          className="lg:sticky lg:top-4 space-y-3 rounded-2xl border border-white/[0.08] p-4"
+          className="lg:sticky lg:top-4 space-y-3 rounded-2xl border border-line/[0.08] p-4"
           style={{ backgroundColor: "var(--bg-card)" }}
         >
           {selected && selectedRank ? (
             <>
               <div className="flex items-start justify-between gap-2">
                 <div>
-                  <h3 className="text-[15px] font-semibold tracking-tight text-[#ececea]">
+                  <h3 className="text-[15px] font-semibold tracking-tight text-ink">
                     {selected.name}
                   </h3>
-                  <p className="text-[11px] text-[#a1a19e]">
+                  <p className="text-[11px] text-ink-soft">
                     {selected.equipment}
                     {selectedBestLb > 0
                       ? ` · Est. 1RM ${Math.round(fromLb(selectedBestLb, unit))} ${unit}`
@@ -381,7 +381,7 @@ export function ExerciseLibrary({
               )}
 
               {selected.cue && (
-                <p className="rounded-lg border border-white/[0.07] bg-white/[0.025] px-3 py-2 text-[11px] leading-relaxed text-[#a1a19e]">
+                <p className="rounded-lg border border-line/[0.07] bg-line/[0.025] px-3 py-2 text-[11px] leading-relaxed text-ink-soft">
                   {selected.cue}
                 </p>
               )}
@@ -390,7 +390,7 @@ export function ExerciseLibrary({
                 <Button
                   size="sm"
                   onClick={() => onAddToActiveSession(selected.id)}
-                  className="w-full gap-1.5 border-transparent text-[#141414]"
+                  className="w-full gap-1.5 border-transparent text-on-accent"
                   style={{ backgroundColor: "var(--ws-accent)" }}
                 >
                   <Plus className="h-3.5 w-3.5" />

@@ -74,7 +74,7 @@ export function TripImportDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="border-white/[0.1] bg-sidebar text-[#ececea] sm:max-w-xl">
+      <DialogContent className="border-line/[0.1] bg-sidebar text-ink sm:max-w-xl">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-lg">
             <Sparkles
@@ -83,7 +83,7 @@ export function TripImportDialog({
             />
             Import Gemini .txt Itinerary
           </DialogTitle>
-          <DialogDescription className="text-[#a1a19e]">
+          <DialogDescription className="text-ink-soft">
             Upload a .txt file or paste your Gemini itinerary below. Supports
             both our structured format (exact map pins &amp; ¥ costs) and normal
             bulleted day lists.
@@ -98,7 +98,7 @@ export function TripImportDialog({
               variant="outline"
               size="sm"
               onClick={() => void handleCopyPrompt()}
-              className="gap-1.5 border-white/[0.12] bg-white/[0.04] text-[#ececea]"
+              className="gap-1.5 border-line/[0.12] bg-line/[0.04] text-ink"
             >
               {copied ? (
                 <>
@@ -128,7 +128,7 @@ export function TripImportDialog({
               variant="outline"
               size="sm"
               onClick={() => fileRef.current?.click()}
-              className="gap-1.5 border-white/[0.12] bg-white/[0.04] text-[#ececea]"
+              className="gap-1.5 border-line/[0.12] bg-line/[0.04] text-ink"
             >
               <FileUp className="h-3.5 w-3.5" />
               Upload .txt file
@@ -142,19 +142,19 @@ export function TripImportDialog({
             rows={8}
             aria-label="Itinerary text"
             placeholder={`DAY 1 | 2027-04-10 | Tokyo\n09:00 | Senso-ji Temple | Sightseeing | 0 | 35.7148,139.7967 | Go early\n12:00 | Ichiran Ramen | Food | 1600 | 35.6595,139.7005 | Shibuya`}
-            className="w-full rounded-xl border border-white/[0.1] bg-canvas p-3 font-mono text-[11px] leading-relaxed text-[#ececea] placeholder:text-ink-muted focus:border-white/[0.25] focus:outline-none"
+            className="w-full rounded-xl border border-line/[0.1] bg-canvas p-3 font-mono text-[11px] leading-relaxed text-ink placeholder:text-ink-muted focus:border-line/[0.25] focus:outline-none"
           />
 
           {/* Live parse preview */}
           {preview && (
             <div
               role="status"
-              className="rounded-xl border border-white/[0.08] px-3 py-2.5 text-[12px]"
+              className="rounded-xl border border-line/[0.08] px-3 py-2.5 text-[12px]"
               style={{ backgroundColor: "var(--bg-card)" }}
             >
               {preview.totalStops > 0 ? (
                 <div className="space-y-1">
-                  <div className="font-medium text-[#ececea]">
+                  <div className="font-medium text-ink">
                     Ready to import{" "}
                     <span style={{ color: "var(--ws-accent)" }}>
                       {preview.days.length} day
@@ -169,14 +169,14 @@ export function TripImportDialog({
                       ? ` · Budget $${preview.budgetUsd.toLocaleString()}`
                       : ""}
                   </div>
-                  <div className="truncate text-[11px] text-[#a1a19e]">
+                  <div className="truncate text-[11px] text-ink-soft">
                     {preview.days
                       .map((d) => `Day ${d.dayNumber}: ${d.city} (${d.stops.length})`)
                       .join(" · ")}
                   </div>
                 </div>
               ) : (
-                <div className="text-[#a1a19e]">
+                <div className="text-ink-soft">
                   Couldn&apos;t find any stops yet — click &ldquo;Copy Gemini
                   Prompt&rdquo; for the exact format.
                 </div>
@@ -185,7 +185,7 @@ export function TripImportDialog({
           )}
 
           {mode === "replace" && currentStopCount > 0 && (
-            <p className="text-[11px] text-amber-300">
+            <p className="text-[11px] text-warn">
               Replace removes the {currentStopCount} stops in your current
               itinerary. Choose Append to keep them.
             </p>
@@ -193,7 +193,7 @@ export function TripImportDialog({
 
           {/* Replace vs Append toggle + Import button */}
           <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-            <div className="inline-flex rounded-lg border border-white/[0.09] bg-canvas p-0.5 text-[11px]">
+            <div className="inline-flex rounded-lg border border-line/[0.09] bg-canvas p-0.5 text-[11px]">
               {(["replace", "append"] as const).map((m) => (
                 <button
                   key={m}
@@ -202,8 +202,8 @@ export function TripImportDialog({
                   aria-pressed={mode === m}
                   className={`rounded-md px-2.5 py-1 font-medium capitalize transition-colors ${
                     mode === m
-                      ? "bg-white/[0.1] text-[#ececea]"
-                      : "text-ink-muted hover:text-[#ececea]"
+                      ? "bg-line/[0.1] text-ink"
+                      : "text-ink-muted hover:text-ink"
                   }`}
                 >
                   {m}
@@ -215,7 +215,7 @@ export function TripImportDialog({
               type="button"
               onClick={handleConfirmImport}
               disabled={!preview || preview.totalStops === 0}
-              className="gap-1.5 border-transparent text-[#141414] hover:opacity-90"
+              className="gap-1.5 border-transparent text-on-accent hover:opacity-90"
               style={{ backgroundColor: "var(--ws-accent)" }}
             >
               Import{" "}

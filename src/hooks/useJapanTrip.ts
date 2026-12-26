@@ -274,6 +274,7 @@ export function useJapanTrip(onActivity?: () => void) {
         expenses: [entry, ...prev.expenses],
       }));
       onActivity?.();
+      return entry.id;
     },
     [persist, onActivity],
   );

@@ -32,7 +32,7 @@ export function GalleryGrid({
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.2 }}
             onClick={() => onSelectItem(item)}
-            className="group relative flex min-h-[168px] cursor-pointer flex-col justify-between overflow-hidden rounded-2xl border border-white/[0.08] p-4 transition-colors hover:border-white/[0.16]"
+            className="group relative flex min-h-[168px] cursor-pointer flex-col justify-between overflow-hidden rounded-2xl border border-line/[0.08] p-4 transition-colors hover:border-line/[0.16]"
             style={{ backgroundColor: "var(--bg-card)" }}
           >
             {/* Subtle top accent gradient strip */}
@@ -53,7 +53,7 @@ export function GalleryGrid({
                   }}
                   aria-label={`Status: ${item.status}. Change status`}
                   title="Click to cycle status"
-                  className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.09] bg-canvas/65 px-2 py-0.5 text-[10px] font-medium text-[#ececea] transition-colors hover:border-white/[0.2]"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-line/[0.09] bg-canvas/65 px-2 py-0.5 text-[10px] font-medium text-ink transition-colors hover:border-line/[0.2]"
                 >
                   <span
                     className="h-1.5 w-1.5 rounded-full"
@@ -61,30 +61,30 @@ export function GalleryGrid({
                   />
                   {item.status}
                 </button>
-                <span className="rounded-md border border-white/[0.07] bg-white/[0.03] px-1.5 py-0.5 text-[10px] text-[#a1a19e]">
+                <span className="rounded-md border border-line/[0.07] bg-line/[0.03] px-1.5 py-0.5 text-[10px] text-ink-soft">
                   {item.tag}
                 </span>
               </div>
 
               <div>
-                <h3 className="text-[14px] font-semibold tracking-tight text-[#ececea]">
+                <h3 className="text-[14px] font-semibold tracking-tight text-ink">
                   {/* Click bubbles to the card; the button makes it keyboard-reachable */}
                   <button type="button" className="line-clamp-2 rounded text-left">
                     {item.title || "Untitled"}
                   </button>
                 </h3>
-                <p className="mt-1 line-clamp-2 text-[12px] leading-relaxed text-[#a1a19e]">
+                <p className="mt-1 line-clamp-2 text-[12px] leading-relaxed text-ink-soft">
                   {item.excerpt || "Click to write rich Markdown notes with checklists…"}
                 </p>
               </div>
             </div>
 
-            <div className="relative mt-4 flex items-center justify-between gap-2 border-t border-white/[0.07] pt-2.5 text-[10px] text-ink-muted">
+            <div className="relative mt-4 flex items-center justify-between gap-2 border-t border-line/[0.07] pt-2.5 text-[10px] text-ink-muted">
               <span className="inline-flex items-center gap-1 font-mono">
                 <CalendarDays className="h-3 w-3" />
                 <ItemWhen item={item} />
               </span>
-              <span className="inline-flex items-center gap-1 truncate text-[#a1a19e]">
+              <span className="inline-flex items-center gap-1 truncate text-ink-soft">
                 {item.metric ? (
                   item.metric
                 ) : (
@@ -103,9 +103,9 @@ export function GalleryGrid({
       <button
         type="button"
         onClick={onCreate}
-        className="flex min-h-[168px] flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-white/[0.11] bg-white/[0.015] p-4 text-[12px] font-medium text-ink-muted transition-colors hover:border-white/[0.2] hover:bg-white/[0.03] hover:text-[#ececea]"
+        className="flex min-h-[168px] flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-line/[0.11] bg-line/[0.015] p-4 text-[12px] font-medium text-ink-muted transition-colors hover:border-line/[0.2] hover:bg-line/[0.03] hover:text-ink"
       >
-        <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-white/[0.1] bg-white/[0.03]">
+        <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-line/[0.1] bg-line/[0.03]">
           <Plus className="h-4 w-4" />
         </span>
         New {schema.singular}

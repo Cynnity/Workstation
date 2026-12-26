@@ -138,7 +138,7 @@ export function CurrencyConverterPopover({
           size="icon-sm"
           aria-label="Open currency converter"
           title="Travel Currency Converter"
-          className="h-8 w-8 rounded-full border-white/[0.1] bg-canvas/60 text-[#a1a19e] backdrop-blur-md hover:bg-[#242424] hover:text-[#ececea]"
+          className="h-8 w-8 rounded-full border-line/[0.1] bg-canvas/60 text-ink-soft backdrop-blur-md hover:bg-raised hover:text-ink"
         >
           <ArrowLeftRight className="h-3.5 w-3.5" />
         </Button>
@@ -147,13 +147,13 @@ export function CurrencyConverterPopover({
       <PopoverContent
         align="end"
         sideOffset={8}
-        className="w-[310px] border-white/[0.1] bg-sidebar p-4 text-[#ececea] shadow-[0_20px_54px_rgba(0,0,0,0.6)]"
+        className="w-[310px] border-line/[0.1] bg-sidebar p-4 text-ink shadow-[0_20px_54px_rgb(0_0_0/calc(0.6*var(--shadow-k)))]"
       >
         <div className="space-y-3">
           {/* Header */}
           <div className="flex items-start justify-between gap-2">
             <div>
-              <div className="text-[12px] font-semibold tracking-tight text-[#ececea]">
+              <div className="text-[12px] font-semibold tracking-tight text-ink">
                 Currency Exchange
               </div>
               <p className="text-[10px] text-ink-muted">
@@ -170,7 +170,7 @@ export function CurrencyConverterPopover({
               disabled={refreshing}
               title="Refresh live rates"
               aria-label="Refresh live exchange rates"
-              className="flex h-7 w-7 items-center justify-center rounded-lg border border-white/[0.08] bg-white/[0.03] text-[#a1a19e] transition-colors hover:bg-white/[0.08] hover:text-[#ececea] disabled:opacity-50"
+              className="flex h-7 w-7 items-center justify-center rounded-lg border border-line/[0.08] bg-line/[0.03] text-ink-soft transition-colors hover:bg-line/[0.08] hover:text-ink disabled:opacity-50"
             >
               <RefreshCw
                 className={`h-3 w-3 ${refreshing ? "animate-spin" : ""}`}
@@ -180,7 +180,7 @@ export function CurrencyConverterPopover({
 
           {/* From row */}
           <div
-            className="rounded-xl border border-white/[0.09] p-2.5"
+            className="rounded-xl border border-line/[0.09] p-2.5"
             style={{ backgroundColor: "var(--bg-card)" }}
           >
             <div className="flex items-center justify-between gap-2">
@@ -188,7 +188,7 @@ export function CurrencyConverterPopover({
                 value={from}
                 onChange={(e) => updatePair(e.target.value, to)}
                 aria-label="From currency"
-                className="rounded-md border border-white/[0.09] bg-sidebar px-2 py-1 text-[12px] font-medium text-[#ececea] focus:outline-none"
+                className="rounded-md border border-line/[0.09] bg-sidebar px-2 py-1 text-[12px] font-medium text-ink focus:outline-none"
               >
                 {CURRENCIES.map((c) => (
                   <option key={c.code} value={c.code}>
@@ -208,7 +208,7 @@ export function CurrencyConverterPopover({
               value={amount}
               onChange={(e) => setAmount(e.target.value)}
               aria-label="Amount to convert"
-              className="mt-2 w-full bg-transparent font-mono text-2xl font-semibold tracking-tight text-[#ececea] outline-none"
+              className="mt-2 w-full bg-transparent font-mono text-2xl font-semibold tracking-tight text-ink outline-none"
             />
             <div className="mt-2 flex flex-wrap gap-1">
               {fromInfo.quickAmounts.map((preset) => (
@@ -216,7 +216,7 @@ export function CurrencyConverterPopover({
                   key={preset}
                   type="button"
                   onClick={() => setAmount(String(preset))}
-                  className="rounded-md border border-white/[0.08] bg-white/[0.03] px-2 py-0.5 font-mono text-[10px] text-[#a1a19e] transition-colors hover:bg-white/[0.09] hover:text-[#ececea]"
+                  className="rounded-md border border-line/[0.08] bg-line/[0.03] px-2 py-0.5 font-mono text-[10px] text-ink-soft transition-colors hover:bg-line/[0.09] hover:text-ink"
                 >
                   {fromInfo.symbol}
                   {preset.toLocaleString()}
@@ -232,7 +232,7 @@ export function CurrencyConverterPopover({
               onClick={handleSwap}
               aria-label="Swap currencies"
               title="Swap"
-              className="z-10 flex h-7 w-7 items-center justify-center rounded-full border border-white/[0.12] bg-[#242424] text-[#ececea] shadow transition-transform hover:scale-105 hover:border-white/[0.24] active:scale-95"
+              className="z-10 flex h-7 w-7 items-center justify-center rounded-full border border-line/[0.12] bg-raised text-ink shadow transition-transform hover:scale-105 hover:border-line/[0.24] active:scale-95"
             >
               <ArrowLeftRight className="h-3 w-3 rotate-90" />
             </button>
@@ -240,7 +240,7 @@ export function CurrencyConverterPopover({
 
           {/* Result row */}
           <div
-            className="rounded-xl border border-white/[0.09] p-2.5"
+            className="rounded-xl border border-line/[0.09] p-2.5"
             style={{ backgroundColor: "var(--bg-card)" }}
           >
             <div className="flex items-center justify-between gap-2">
@@ -248,7 +248,7 @@ export function CurrencyConverterPopover({
                 value={to}
                 onChange={(e) => updatePair(from, e.target.value)}
                 aria-label="To currency"
-                className="rounded-md border border-white/[0.09] bg-sidebar px-2 py-1 text-[12px] font-medium text-[#ececea] focus:outline-none"
+                className="rounded-md border border-line/[0.09] bg-sidebar px-2 py-1 text-[12px] font-medium text-ink focus:outline-none"
               >
                 {CURRENCIES.map((c) => (
                   <option key={c.code} value={c.code}>
@@ -261,7 +261,7 @@ export function CurrencyConverterPopover({
                 onClick={() => void handleCopy()}
                 aria-label="Copy converted amount"
                 title="Copy"
-                className="flex h-6 w-6 items-center justify-center rounded text-[#a1a19e] hover:bg-white/[0.08] hover:text-[#ececea]"
+                className="flex h-6 w-6 items-center justify-center rounded text-ink-soft hover:bg-line/[0.08] hover:text-ink"
               >
                 {copied ? (
                   <Check className="h-3 w-3 text-[var(--ws-accent)]" />
@@ -289,7 +289,7 @@ export function CurrencyConverterPopover({
               size="sm"
               onClick={handleLogToBudget}
               disabled={usdEquivalent <= 0}
-              className="w-full gap-1.5 border-transparent text-[#141414] hover:opacity-90"
+              className="w-full gap-1.5 border-transparent text-on-accent hover:opacity-90"
               style={{ backgroundColor: "var(--ws-accent)" }}
             >
               {logged ? (

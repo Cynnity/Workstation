@@ -162,7 +162,7 @@ export function JapanTripView({ trip }: JapanTripViewProps) {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
           <div
-            className="inline-flex items-center gap-0.5 rounded-full border border-white/[0.08] p-1"
+            className="inline-flex items-center gap-0.5 rounded-full border border-line/[0.08] p-1"
             style={{ backgroundColor: "var(--bg-sidebar)" }}
             role="group"
             aria-label="Japan Trip sections"
@@ -183,15 +183,15 @@ export function JapanTripView({ trip }: JapanTripViewProps) {
                   onClick={() => setSubTab(item.id)}
                   className={`relative inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[12px] font-medium transition-colors ${
                     active
-                      ? "text-[#ececea]"
-                      : "text-[#a1a19e] hover:text-[#ececea]"
+                      ? "text-ink"
+                      : "text-ink-soft hover:text-ink"
                   }`}
                 >
                   {active && (
                     <motion.span
                       layoutId="japan-subtab-pill"
                       transition={{ type: "spring", stiffness: 420, damping: 32 }}
-                      className="absolute inset-0 rounded-full border border-white/[0.1] bg-white/[0.08]"
+                      className="absolute inset-0 rounded-full border border-line/[0.1] bg-line/[0.08]"
                     />
                   )}
                   <Icon className="relative z-10 h-3.5 w-3.5" />
@@ -202,7 +202,7 @@ export function JapanTripView({ trip }: JapanTripViewProps) {
           </div>
 
           <span
-            className="hidden items-center gap-1.5 rounded-full border border-white/[0.08] px-2.5 py-1 font-mono text-[10px] text-[#a1a19e] sm:inline-flex"
+            className="hidden items-center gap-1.5 rounded-full border border-line/[0.08] px-2.5 py-1 font-mono text-[10px] text-ink-soft sm:inline-flex"
             style={{ backgroundColor: "var(--bg-sidebar)" }}
           >
             <Braces
@@ -215,14 +215,14 @@ export function JapanTripView({ trip }: JapanTripViewProps) {
 
         <div className="flex flex-wrap items-center gap-2">
           <span
-            className="hidden items-center gap-1.5 rounded-full border border-white/[0.08] px-2.5 py-1 font-mono text-[10px] text-[#a1a19e] xl:inline-flex"
+            className="hidden items-center gap-1.5 rounded-full border border-line/[0.08] px-2.5 py-1 font-mono text-[10px] text-ink-soft xl:inline-flex"
             style={{ backgroundColor: "var(--bg-sidebar)" }}
             title="Live local time vs. Japan Standard Time (JST)"
           >
             <Clock className="h-3 w-3 text-[#e07a8f]" />
             <span>{localTime}</span>
             <span className="text-ink-muted">↔</span>
-            <span className="text-[#ececea]">{tokyoTime} JST</span>
+            <span className="text-ink">{tokyoTime} JST</span>
           </span>
 
           <button
@@ -235,7 +235,7 @@ export function JapanTripView({ trip }: JapanTripViewProps) {
                 ? "Export itinerary to Apple / Google Calendar (.ics)"
                 : "Add a stop and a date to at least one day to export"
             }
-            className="inline-flex h-8 items-center gap-1.5 rounded-full border border-white/[0.09] px-2.5 text-[11px] font-medium text-[#a1a19e] transition-colors not-disabled:hover:border-white/[0.2] not-disabled:hover:text-[#ececea] disabled:opacity-40"
+            className="inline-flex h-8 items-center gap-1.5 rounded-full border border-line/[0.09] px-2.5 text-[11px] font-medium text-ink-soft transition-colors not-disabled:hover:border-line/[0.2] not-disabled:hover:text-ink disabled:opacity-40"
             style={{ backgroundColor: "var(--bg-sidebar)" }}
           >
             <CalendarPlus className="h-3.5 w-3.5" />
@@ -245,7 +245,7 @@ export function JapanTripView({ trip }: JapanTripViewProps) {
           <button
             type="button"
             onClick={() => setSubTab("budget")}
-            className="rounded-full border border-white/[0.09] px-2.5 py-1 font-mono text-[11px] font-medium text-[#ececea] hover:border-white/[0.2]"
+            className="rounded-full border border-line/[0.09] px-2.5 py-1 font-mono text-[11px] font-medium text-ink hover:border-line/[0.2]"
             style={{ backgroundColor: "var(--bg-sidebar)" }}
           >
             <span style={{ color: "var(--ws-accent)" }}>
@@ -257,7 +257,7 @@ export function JapanTripView({ trip }: JapanTripViewProps) {
           <Button
             size="sm"
             onClick={() => setImportOpen(true)}
-            className="h-8 gap-1.5 border-transparent text-[#141414] hover:opacity-90"
+            className="h-8 gap-1.5 border-transparent text-on-accent hover:opacity-90"
             style={{ backgroundColor: "var(--ws-accent)" }}
           >
             <FileUp className="h-3.5 w-3.5" />
@@ -292,8 +292,8 @@ export function JapanTripView({ trip }: JapanTripViewProps) {
                 aria-pressed={selectedDayId === null}
                 className={`rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors ${
                   selectedDayId === null
-                    ? "border-transparent text-[#141414]"
-                    : "border-white/[0.08] bg-white/[0.03] text-[#a1a19e] hover:text-[#ececea]"
+                    ? "border-transparent text-on-accent"
+                    : "border-line/[0.08] bg-line/[0.03] text-ink-soft hover:text-ink"
                 }`}
                 style={
                   selectedDayId === null
@@ -316,8 +316,8 @@ export function JapanTripView({ trip }: JapanTripViewProps) {
                     aria-pressed={active}
                     className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors ${
                       active
-                        ? "border-white/25 bg-white/[0.1] text-[#ececea]"
-                        : "border-white/[0.08] bg-white/[0.025] text-[#a1a19e] hover:text-[#ececea]"
+                        ? "border-line/25 bg-line/[0.1] text-ink"
+                        : "border-line/[0.08] bg-line/[0.025] text-ink-soft hover:text-ink"
                     }`}
                   >
                     <span
@@ -334,7 +334,7 @@ export function JapanTripView({ trip }: JapanTripViewProps) {
                 onClick={() => setAddingDay((v) => !v)}
                 aria-expanded={addingDay}
                 aria-label="Add a day"
-                className="inline-flex items-center gap-1 rounded-full border border-dashed border-white/[0.16] px-2.5 py-1 text-[11px] text-[#a1a19e] hover:border-white/[0.3] hover:text-[#ececea]"
+                className="inline-flex items-center gap-1 rounded-full border border-dashed border-line/[0.16] px-2.5 py-1 text-[11px] text-ink-soft hover:border-line/[0.3] hover:text-ink"
               >
                 <Plus className="h-3 w-3" />
                 Day
@@ -352,7 +352,7 @@ export function JapanTripView({ trip }: JapanTripViewProps) {
                   className="overflow-hidden"
                 >
                   <div
-                    className="flex flex-wrap items-center gap-2 rounded-xl border border-white/[0.1] p-3"
+                    className="flex flex-wrap items-center gap-2 rounded-xl border border-line/[0.1] p-3"
                     style={{ backgroundColor: "var(--bg-card)" }}
                   >
                     <input
@@ -362,19 +362,19 @@ export function JapanTripView({ trip }: JapanTripViewProps) {
                       onChange={(e) => setNewCity(e.target.value)}
                       placeholder="City / area (e.g. Nara)"
                       aria-label="City or area"
-                      className="min-w-[140px] flex-1 rounded-lg border border-white/[0.09] bg-canvas px-2.5 py-1.5 text-[12px] text-[#ececea] outline-none"
+                      className="min-w-[140px] flex-1 rounded-lg border border-line/[0.09] bg-canvas px-2.5 py-1.5 text-[12px] text-ink outline-none"
                     />
                     <input
                       type="date"
                       value={newDate}
                       onChange={(e) => setNewDate(e.target.value)}
                       aria-label="Date (optional)"
-                      className="rounded-lg border border-white/[0.09] bg-canvas px-2 py-1.5 font-mono text-[11px] text-[#ececea] outline-none"
+                      className="rounded-lg border border-line/[0.09] bg-canvas px-2 py-1.5 font-mono text-[11px] text-ink outline-none"
                     />
                     <Button
                       type="submit"
                       size="xs"
-                      className="border-transparent text-[#141414]"
+                      className="border-transparent text-on-accent"
                       style={{ backgroundColor: "var(--ws-accent)" }}
                     >
                       Add Day
@@ -403,11 +403,11 @@ export function JapanTripView({ trip }: JapanTripViewProps) {
                 return (
                   <section
                     key={day.id}
-                    className="overflow-hidden rounded-2xl border border-white/[0.08]"
+                    className="overflow-hidden rounded-2xl border border-line/[0.08]"
                     style={{ backgroundColor: "var(--bg-card)" }}
                   >
                     {/* Day Header */}
-                    <div className="flex items-center justify-between gap-2 border-b border-white/[0.07] px-4 py-3">
+                    <div className="flex items-center justify-between gap-2 border-b border-line/[0.07] px-4 py-3">
                       <button
                         type="button"
                         onClick={() => toggleDayCollapse(day.id)}
@@ -424,7 +424,7 @@ export function JapanTripView({ trip }: JapanTripViewProps) {
                           style={{ backgroundColor: day.color }}
                         />
                         <div className="min-w-0">
-                          <div className="truncate text-[14px] font-semibold text-[#ececea]">
+                          <div className="truncate text-[14px] font-semibold text-ink">
                             Day {day.dayNumber} · {day.city}
                           </div>
                           <div className="font-mono text-[10px] text-ink-muted">
@@ -449,7 +449,7 @@ export function JapanTripView({ trip }: JapanTripViewProps) {
                           }}
                           aria-label={`Add stop to Day ${day.dayNumber}`}
                           title="Add stop"
-                          className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/[0.08] bg-white/[0.03] text-[#a1a19e] hover:bg-white/[0.08] hover:text-[#ececea]"
+                          className="flex h-8 w-8 items-center justify-center rounded-lg border border-line/[0.08] bg-line/[0.03] text-ink-soft hover:bg-line/[0.08] hover:text-ink"
                         >
                           <Plus className="h-3.5 w-3.5" />
                         </button>
@@ -458,7 +458,7 @@ export function JapanTripView({ trip }: JapanTripViewProps) {
                           onClick={() => void handleDeleteDay(day)}
                           aria-label={`Delete Day ${day.dayNumber}`}
                           title="Delete day"
-                          className="flex h-8 w-8 items-center justify-center rounded-lg text-ink-muted hover:bg-red-500/15 hover:text-red-300"
+                          className="flex h-8 w-8 items-center justify-center rounded-lg text-ink-muted hover:bg-red-500/15 hover:text-danger"
                         >
                           <Trash2 className="h-3 w-3" />
                         </button>
@@ -471,7 +471,7 @@ export function JapanTripView({ trip }: JapanTripViewProps) {
                         {addingStopDayId === day.id && (
                           <form
                             onSubmit={(e) => void handleAddStop(e, day.id, day.city)}
-                            className="mb-2 space-y-2 rounded-xl border border-white/[0.1] p-2.5"
+                            className="mb-2 space-y-2 rounded-xl border border-line/[0.1] p-2.5"
                             style={{ backgroundColor: "var(--bg-sidebar)" }}
                           >
                             <div className="grid grid-cols-[auto_1fr] gap-2">
@@ -480,7 +480,7 @@ export function JapanTripView({ trip }: JapanTripViewProps) {
                                 value={stopTime}
                                 onChange={(e) => setStopTime(e.target.value)}
                                 aria-label="Time"
-                                className="rounded-md border border-white/[0.09] bg-canvas px-2 py-1 font-mono text-[11px] text-[#ececea] outline-none"
+                                className="rounded-md border border-line/[0.09] bg-canvas px-2 py-1 font-mono text-[11px] text-ink outline-none"
                               />
                               <input
                                 type="text"
@@ -489,7 +489,7 @@ export function JapanTripView({ trip }: JapanTripViewProps) {
                                 onChange={(e) => setStopTitle(e.target.value)}
                                 placeholder="Place or event name"
                                 aria-label="Place or event name"
-                                className="min-w-0 rounded-md border border-white/[0.09] bg-canvas px-2 py-1 text-[12px] text-[#ececea] outline-none"
+                                className="min-w-0 rounded-md border border-line/[0.09] bg-canvas px-2 py-1 text-[12px] text-ink outline-none"
                               />
                             </div>
                             <div className="grid grid-cols-2 gap-2">
@@ -499,7 +499,7 @@ export function JapanTripView({ trip }: JapanTripViewProps) {
                                   setStopCat(e.target.value as TripCategory)
                                 }
                                 aria-label="Category"
-                                className="rounded-md border border-white/[0.09] bg-canvas px-2 py-1 text-[11px] text-[#ececea]"
+                                className="rounded-md border border-line/[0.09] bg-canvas px-2 py-1 text-[11px] text-ink"
                               >
                                 {ALL_TRIP_CATEGORIES.map((c) => (
                                   <option key={c} value={c}>
@@ -515,7 +515,7 @@ export function JapanTripView({ trip }: JapanTripViewProps) {
                                 onChange={(e) => setStopCost(e.target.value)}
                                 placeholder="Cost ¥"
                                 aria-label="Cost in yen"
-                                className="rounded-md border border-white/[0.09] bg-canvas px-2 py-1 font-mono text-[11px] text-[#ececea]"
+                                className="rounded-md border border-line/[0.09] bg-canvas px-2 py-1 font-mono text-[11px] text-ink"
                               />
                             </div>
                             <input
@@ -524,7 +524,7 @@ export function JapanTripView({ trip }: JapanTripViewProps) {
                               onChange={(e) => setStopNotes(e.target.value)}
                               placeholder="Optional note…"
                               aria-label="Note"
-                              className="w-full rounded-md border border-white/[0.09] bg-canvas px-2 py-1 text-[11px] text-[#ececea] outline-none"
+                              className="w-full rounded-md border border-line/[0.09] bg-canvas px-2 py-1 text-[11px] text-ink outline-none"
                             />
                             <div className="flex justify-end gap-1.5">
                               <Button
@@ -539,7 +539,7 @@ export function JapanTripView({ trip }: JapanTripViewProps) {
                                 type="submit"
                                 size="xs"
                                 disabled={geocoding}
-                                className="border-transparent text-[#141414]"
+                                className="border-transparent text-on-accent"
                                 style={{ backgroundColor: "var(--ws-accent)" }}
                               >
                                 {geocoding ? "Pinning GPS…" : "Add Stop"}
@@ -561,8 +561,8 @@ export function JapanTripView({ trip }: JapanTripViewProps) {
                                 onClick={() => setPickedStopId(stop.id)}
                                 className={`group flex cursor-pointer items-start justify-between gap-2.5 rounded-xl border px-3 py-2.5 transition-colors ${
                                   isFocused
-                                    ? "border-white/[0.24] bg-white/[0.06]"
-                                    : "border-white/[0.06] bg-white/[0.02] hover:border-white/[0.14]"
+                                    ? "border-line/[0.24] bg-line/[0.06]"
+                                    : "border-line/[0.06] bg-line/[0.02] hover:border-line/[0.14]"
                                 } ${stop.visited ? "opacity-60" : ""}`}
                               >
                                 <div className="flex min-w-0 items-start gap-2.5">
@@ -585,7 +585,7 @@ export function JapanTripView({ trip }: JapanTripViewProps) {
                                         ? "#2a2a2d"
                                         : day.color,
                                       color: stop.visited
-                                        ? "#ececea"
+                                        ? "var(--text-primary)"
                                         : "#141414",
                                     }}
                                   >
@@ -602,7 +602,7 @@ export function JapanTripView({ trip }: JapanTripViewProps) {
                                       <button
                                         type="button"
                                         title="Show on map"
-                                        className={`max-w-full truncate rounded text-left text-[13px] font-medium text-[#ececea] ${
+                                        className={`max-w-full truncate rounded text-left text-[13px] font-medium text-ink ${
                                           stop.visited ? "line-through" : ""
                                         }`}
                                       >
@@ -628,7 +628,7 @@ export function JapanTripView({ trip }: JapanTripViewProps) {
                                       )}
                                     </div>
                                     {stop.notes && (
-                                      <p className="mt-1 line-clamp-2 text-[11px] text-[#a1a19e]">
+                                      <p className="mt-1 line-clamp-2 text-[11px] text-ink-soft">
                                         {stop.notes}
                                       </p>
                                     )}
@@ -644,7 +644,7 @@ export function JapanTripView({ trip }: JapanTripViewProps) {
                                     }}
                                     disabled={idx === 0}
                                     aria-label="Move stop up"
-                                    className="rounded p-1.5 text-[#a1a19e] hover:bg-white/[0.08] disabled:opacity-25"
+                                    className="rounded p-1.5 text-ink-soft hover:bg-line/[0.08] disabled:opacity-25"
                                   >
                                     <ArrowUp className="h-3 w-3" />
                                   </button>
@@ -656,7 +656,7 @@ export function JapanTripView({ trip }: JapanTripViewProps) {
                                     }}
                                     disabled={idx === day.stops.length - 1}
                                     aria-label="Move stop down"
-                                    className="rounded p-1.5 text-[#a1a19e] hover:bg-white/[0.08] disabled:opacity-25"
+                                    className="rounded p-1.5 text-ink-soft hover:bg-line/[0.08] disabled:opacity-25"
                                   >
                                     <ArrowDown className="h-3 w-3" />
                                   </button>
@@ -668,7 +668,7 @@ export function JapanTripView({ trip }: JapanTripViewProps) {
                                     }}
                                     aria-label={`Edit ${stop.title}`}
                                     title="Edit stop"
-                                    className="rounded p-1.5 text-[#a1a19e] hover:bg-white/[0.08] hover:text-[#ececea]"
+                                    className="rounded p-1.5 text-ink-soft hover:bg-line/[0.08] hover:text-ink"
                                   >
                                     <Pencil className="h-3 w-3" />
                                   </button>
@@ -679,7 +679,7 @@ export function JapanTripView({ trip }: JapanTripViewProps) {
                                     onClick={(e) => e.stopPropagation()}
                                     aria-label={`Open ${stop.title} in Google Maps`}
                                     title="Open in Google Maps"
-                                    className="rounded p-1.5 text-[#a1a19e] hover:bg-white/[0.08] hover:text-[#ececea]"
+                                    className="rounded p-1.5 text-ink-soft hover:bg-line/[0.08] hover:text-ink"
                                   >
                                     <ExternalLink className="h-3 w-3" />
                                   </a>
@@ -690,7 +690,7 @@ export function JapanTripView({ trip }: JapanTripViewProps) {
                                       trip.deleteStop(day.id, stop.id);
                                     }}
                                     aria-label={`Delete ${stop.title}`}
-                                    className="rounded p-1.5 text-ink-muted hover:bg-red-500/15 hover:text-red-300"
+                                    className="rounded p-1.5 text-ink-muted hover:bg-red-500/15 hover:text-danger"
                                   >
                                     <Trash2 className="h-3 w-3" />
                                   </button>

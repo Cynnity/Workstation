@@ -100,13 +100,13 @@ export function CalendarGrid({
 
   return (
     <div
-      className="overflow-hidden rounded-2xl border border-white/[0.08]"
+      className="overflow-hidden rounded-2xl border border-line/[0.08]"
       style={{ backgroundColor: "var(--bg-card)" }}
     >
       {/* Calendar Header */}
-      <div className="flex items-center justify-between border-b border-white/[0.08] px-4 py-3">
+      <div className="flex items-center justify-between border-b border-line/[0.08] px-4 py-3">
         <div className="flex items-center gap-2">
-          <h3 className="text-[14px] font-semibold tracking-tight text-[#ececea]">
+          <h3 className="text-[14px] font-semibold tracking-tight text-ink">
             {label}
           </h3>
         </div>
@@ -115,7 +115,7 @@ export function CalendarGrid({
             type="button"
             onClick={() => shift(-1)}
             aria-label="Previous month"
-            className="flex h-7 w-7 items-center justify-center rounded-lg border border-white/[0.08] bg-white/[0.03] text-[#a1a19e] hover:bg-white/[0.08] hover:text-[#ececea]"
+            className="flex h-7 w-7 items-center justify-center rounded-lg border border-line/[0.08] bg-line/[0.03] text-ink-soft hover:bg-line/[0.08] hover:text-ink"
           >
             <ChevronLeft className="h-3.5 w-3.5" />
           </button>
@@ -126,7 +126,7 @@ export function CalendarGrid({
               setCursor({ year: now.getFullYear(), month: now.getMonth() });
               setAgendaDate(todayKey);
             }}
-            className="rounded-lg border border-white/[0.08] bg-white/[0.03] px-2.5 py-1 text-[11px] font-medium text-[#a1a19e] hover:bg-white/[0.08] hover:text-[#ececea]"
+            className="rounded-lg border border-line/[0.08] bg-line/[0.03] px-2.5 py-1 text-[11px] font-medium text-ink-soft hover:bg-line/[0.08] hover:text-ink"
           >
             Today
           </button>
@@ -134,14 +134,14 @@ export function CalendarGrid({
             type="button"
             onClick={() => shift(1)}
             aria-label="Next month"
-            className="flex h-7 w-7 items-center justify-center rounded-lg border border-white/[0.08] bg-white/[0.03] text-[#a1a19e] hover:bg-white/[0.08] hover:text-[#ececea]"
+            className="flex h-7 w-7 items-center justify-center rounded-lg border border-line/[0.08] bg-line/[0.03] text-ink-soft hover:bg-line/[0.08] hover:text-ink"
           >
             <ChevronRight className="h-3.5 w-3.5" />
           </button>
         </div>
       </div>
 
-      <div className="grid grid-cols-7 border-b border-white/[0.07]">
+      <div className="grid grid-cols-7 border-b border-line/[0.07]">
         {WEEKDAYS.map((day) => (
           <div
             key={day}
@@ -169,12 +169,12 @@ export function CalendarGrid({
                   dayItems.length === 1 ? "entry" : "entries"
                 }`}
                 className={`flex h-11 flex-col items-center justify-center gap-1 rounded-lg ${
-                  picked ? "bg-white/[0.1]" : ""
+                  picked ? "bg-line/[0.1]" : ""
                 } ${cell.inMonth ? "" : "opacity-45"}`}
               >
                 <span
                   className={`inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1 font-mono text-[11px] font-medium ${
-                    isToday ? "text-[#141414]" : "text-[#ececea]"
+                    isToday ? "text-on-accent" : "text-ink"
                   }`}
                   style={
                     isToday ? { backgroundColor: "var(--ws-accent)" } : undefined
@@ -196,15 +196,15 @@ export function CalendarGrid({
           })}
         </div>
 
-        <div className="space-y-1.5 border-t border-white/[0.07] p-3">
+        <div className="space-y-1.5 border-t border-line/[0.07] p-3">
           <div className="flex items-center justify-between gap-2">
-            <h4 className="text-[12px] font-medium text-[#ececea]">
+            <h4 className="text-[12px] font-medium text-ink">
               {formatDay(agendaDate)}
             </h4>
             <button
               type="button"
               onClick={() => onCreateOnDate(agendaDate)}
-              className="inline-flex h-8 items-center gap-1 rounded-lg border border-white/[0.1] bg-white/[0.04] px-2.5 text-[11px] font-medium text-[#ececea]"
+              className="inline-flex h-8 items-center gap-1 rounded-lg border border-line/[0.1] bg-line/[0.04] px-2.5 text-[11px] font-medium text-ink"
             >
               <Plus className="h-3 w-3" />
               Add
@@ -220,7 +220,7 @@ export function CalendarGrid({
                 key={item.id}
                 type="button"
                 onClick={() => onSelectItem(item)}
-                className="flex min-h-10 w-full items-center gap-2 rounded-lg border border-white/[0.07] bg-white/[0.04] px-3 py-2 text-left text-[13px] text-[#ececea]"
+                className="flex min-h-10 w-full items-center gap-2 rounded-lg border border-line/[0.07] bg-line/[0.04] px-3 py-2 text-left text-[13px] text-ink"
               >
                 <span
                   className="h-2 w-2 shrink-0 rounded-full"
@@ -249,14 +249,14 @@ export function CalendarGrid({
           return (
             <div
               key={cell.dateKey}
-              className={`group min-h-[104px] min-w-0 border-r border-b border-white/[0.06] p-1.5 transition-colors [&:nth-child(7n)]:border-r-0 ${
+              className={`group min-h-[104px] min-w-0 border-r border-b border-line/[0.06] p-1.5 transition-colors [&:nth-child(7n)]:border-r-0 ${
                 cell.inMonth ? "bg-transparent" : "bg-black/20 opacity-45"
               }`}
             >
               <div className="mb-1 flex items-center justify-between">
                 <span
                   className={`inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1 font-mono text-[10px] font-medium ${
-                    isToday ? "text-[#141414]" : "text-[#a1a19e]"
+                    isToday ? "text-on-accent" : "text-ink-soft"
                   }`}
                   style={
                     isToday ? { backgroundColor: "var(--ws-accent)" } : undefined
@@ -269,7 +269,7 @@ export function CalendarGrid({
                   onClick={() => onCreateOnDate(cell.dateKey)}
                   aria-label={`Add ${schema.singular} on ${cell.dateKey}`}
                   title={`New ${schema.singular}`}
-                  className="flex h-5 w-5 items-center justify-center rounded text-ink-muted reveal-on-hover transition-opacity hover:bg-white/[0.08] hover:text-[#ececea]"
+                  className="flex h-5 w-5 items-center justify-center rounded text-ink-muted reveal-on-hover transition-opacity hover:bg-line/[0.08] hover:text-ink"
                 >
                   <Plus className="h-3 w-3" />
                 </button>
@@ -282,7 +282,7 @@ export function CalendarGrid({
                     type="button"
                     onClick={() => onSelectItem(item)}
                     title={item.title}
-                    className="flex w-full items-center gap-1.5 rounded-md border border-white/[0.07] bg-white/[0.04] px-1.5 py-1 text-left text-[10px] text-[#ececea] transition-colors hover:border-white/[0.16] hover:bg-white/[0.08]"
+                    className="flex w-full items-center gap-1.5 rounded-md border border-line/[0.07] bg-line/[0.04] px-1.5 py-1 text-left text-[10px] text-ink transition-colors hover:border-line/[0.16] hover:bg-line/[0.08]"
                   >
                     <span
                       className="h-1.5 w-1.5 shrink-0 rounded-full"
@@ -301,7 +301,7 @@ export function CalendarGrid({
                       setExpandedDate(expanded ? null : cell.dateKey)
                     }
                     aria-expanded={expanded}
-                    className="rounded px-1 text-[10px] text-ink-muted hover:text-[#ececea]"
+                    className="rounded px-1 text-[10px] text-ink-muted hover:text-ink"
                   >
                     {expanded ? "Show less" : `+${dayItems.length - 3} more`}
                   </button>

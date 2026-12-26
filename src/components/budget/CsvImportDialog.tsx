@@ -26,8 +26,8 @@ import {
 import type { BudgetCategory, ExpenseEntry } from "@/types/budget";
 
 const FIELD =
-  "w-full min-w-0 rounded-lg border border-white/[0.09] bg-canvas px-2 py-1.5 text-[12px] text-[#ececea] outline-none focus:border-white/[0.25]";
-const LABEL = "mb-1 block text-[11px] font-medium text-[#a1a19e]";
+  "w-full min-w-0 rounded-lg border border-line/[0.09] bg-canvas px-2 py-1.5 text-[12px] text-ink outline-none focus:border-line/[0.25]";
+const LABEL = "mb-1 block text-[11px] font-medium text-ink-soft";
 const MAX_FILE_BYTES = 5 * 1024 * 1024;
 
 type NewExpense = Pick<
@@ -160,15 +160,15 @@ export function CsvImportDialog({
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className="flex max-h-[90dvh] flex-col border-white/[0.1] bg-sidebar text-[#ececea] sm:max-w-xl">
+      <DialogContent className="flex max-h-[90dvh] flex-col border-line/[0.1] bg-sidebar text-ink sm:max-w-xl">
         <DialogHeader>
           <DialogTitle>Import bank CSV</DialogTitle>
-          <DialogDescription className="text-[#a1a19e]">
+          <DialogDescription className="text-ink-soft">
             The file is read on this device. Nothing is added until you confirm.
           </DialogDescription>
         </DialogHeader>
 
-        <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-white/[0.16] px-4 py-3 text-[12px] font-medium text-[#ececea] focus-within:border-white/[0.4] hover:bg-white/[0.04]">
+        <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-line/[0.16] px-4 py-3 text-[12px] font-medium text-ink focus-within:border-line/[0.4] hover:bg-line/[0.04]">
           <FileUp className="h-4 w-4" />
           {table ? "Choose another file" : "Choose a CSV file"}
           <input
@@ -183,7 +183,7 @@ export function CsvImportDialog({
           />
         </label>
         {error && (
-          <p role="alert" className="text-[12px] text-red-300">
+          <p role="alert" className="text-[12px] text-danger">
             {error}
           </p>
         )}
@@ -245,7 +245,7 @@ export function CsvImportDialog({
               )}
             </div>
 
-            <p role="status" className="text-[11px] text-[#a1a19e]">
+            <p role="status" className="text-[11px] text-ink-soft">
               {[
                 `${preview.rows.length} ${preview.rows.length === 1 ? "expense" : "expenses"} found`,
                 duplicates > 0 && `${duplicates} possibly logged already, so unticked`,
@@ -256,7 +256,7 @@ export function CsvImportDialog({
                 .join(" · ")}
             </p>
 
-            <ul className="min-h-24 flex-1 divide-y divide-white/[0.06] overflow-y-auto rounded-xl border border-white/[0.08]">
+            <ul className="min-h-24 flex-1 divide-y divide-line/[0.06] overflow-y-auto rounded-xl border border-line/[0.08]">
               {preview.rows.map((row, i) => (
                 <li
                   key={i}
@@ -321,7 +321,7 @@ export function CsvImportDialog({
                 );
                 handleOpenChange(false);
               }}
-              className="w-full shrink-0 border-transparent text-[#141414]"
+              className="w-full shrink-0 border-transparent text-on-accent"
               style={{ backgroundColor: "var(--ws-accent)" }}
             >
               Import {selected.length}{" "}

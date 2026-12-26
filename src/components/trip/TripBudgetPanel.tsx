@@ -85,22 +85,22 @@ export function TripBudgetPanel({
     <div className="space-y-4">
       {/* Hero Budget Card */}
       <section
-        className="rounded-2xl border border-white/[0.09] p-5"
+        className="rounded-2xl border border-line/[0.09] p-5"
         style={{ backgroundColor: "var(--bg-card)" }}
       >
         <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
           <div>
-            <div className="text-[10px] font-medium tracking-wider text-[#a1a19e] uppercase">
+            <div className="text-[10px] font-medium tracking-wider text-ink-soft uppercase">
               Remaining Japan Budget (1 USD ≈ ¥{jpyPerUsd.toFixed(1)})
             </div>
             <div className="mt-1.5 flex flex-wrap items-baseline gap-3">
               <span
                 className="font-mono text-3xl font-bold tracking-tight sm:text-4xl"
-                style={{ color: isOver ? "#f08080" : "#ececea" }}
+                style={{ color: isOver ? "var(--danger)" : "var(--text-primary)" }}
               >
                 {isOver ? "-" : ""}${Math.abs(Math.round(stats.remainingUsd)).toLocaleString()}
               </span>
-              <span className="font-mono text-lg text-[#a1a19e]">
+              <span className="font-mono text-lg text-ink-soft">
                 ¥{Math.abs(stats.remainingJpy).toLocaleString()}
               </span>
               <span
@@ -109,7 +109,7 @@ export function TripBudgetPanel({
                   backgroundColor: isOver
                     ? "rgba(240,128,128,0.14)"
                     : "var(--ws-accent-soft)",
-                  color: isOver ? "#f08080" : "var(--ws-accent)",
+                  color: isOver ? "var(--danger)" : "var(--ws-accent)",
                 }}
               >
                 ¥{Math.max(0, stats.perDaySafeJpy).toLocaleString()} / day safe
@@ -119,7 +119,7 @@ export function TripBudgetPanel({
 
           <div className="grid grid-cols-3 gap-2">
             <div
-              className="rounded-xl border border-white/[0.08] px-3 py-2"
+              className="rounded-xl border border-line/[0.08] px-3 py-2"
               style={{ backgroundColor: "var(--bg-sidebar)" }}
             >
               <div className="flex items-center justify-between text-[10px] text-ink-muted uppercase">
@@ -134,7 +134,7 @@ export function TripBudgetPanel({
                     aria-label="Edit Japan trip budget"
                     className="relative before:absolute before:-inset-2.5"
                   >
-                    <Pencil className="h-2.5 w-2.5 hover:text-[#ececea]" />
+                    <Pencil className="h-2.5 w-2.5 hover:text-ink" />
                   </button>
                 )}
               </div>
@@ -153,7 +153,7 @@ export function TripBudgetPanel({
                       if (e.key === "Enter") commitBudget();
                       if (e.key === "Escape") setEditingBudget(false);
                     }}
-                    className="w-16 bg-transparent font-mono text-sm font-semibold text-[#ececea] outline-none"
+                    className="w-16 bg-transparent font-mono text-sm font-semibold text-ink outline-none"
                   />
                   <button
                     type="button"
@@ -174,7 +174,7 @@ export function TripBudgetPanel({
                     setBudgetDraft(String(totalBudgetUsd));
                     setEditingBudget(true);
                   }}
-                  className="mt-0.5 font-mono text-sm font-semibold text-[#ececea]"
+                  className="mt-0.5 font-mono text-sm font-semibold text-ink"
                 >
                   ${totalBudgetUsd.toLocaleString()}
                 </button>
@@ -182,7 +182,7 @@ export function TripBudgetPanel({
             </div>
 
             <div
-              className="rounded-xl border border-white/[0.08] px-3 py-2"
+              className="rounded-xl border border-line/[0.08] px-3 py-2"
               style={{ backgroundColor: "var(--bg-sidebar)" }}
             >
               <div className="text-[10px] text-ink-muted uppercase">Planned</div>
@@ -192,11 +192,11 @@ export function TripBudgetPanel({
             </div>
 
             <div
-              className="rounded-xl border border-white/[0.08] px-3 py-2"
+              className="rounded-xl border border-line/[0.08] px-3 py-2"
               style={{ backgroundColor: "var(--bg-sidebar)" }}
             >
               <div className="text-[10px] text-ink-muted uppercase">Spent</div>
-              <div className="mt-0.5 font-mono text-sm font-semibold text-[#ececea]">
+              <div className="mt-0.5 font-mono text-sm font-semibold text-ink">
                 ${Math.round(stats.spentUsd).toLocaleString()}
               </div>
             </div>
@@ -204,12 +204,12 @@ export function TripBudgetPanel({
         </div>
 
         {/* Stacked bar */}
-        <div className="mt-4 flex h-2.5 w-full overflow-hidden rounded-full bg-white/[0.07]">
+        <div className="mt-4 flex h-2.5 w-full overflow-hidden rounded-full bg-line/[0.07]">
           <motion.div
             initial={false}
             animate={{ width: `${spentPct}%` }}
             className="h-full"
-            style={{ backgroundColor: isOver ? "#f08080" : "var(--ws-accent)" }}
+            style={{ backgroundColor: isOver ? "var(--danger)" : "var(--ws-accent)" }}
           />
           <motion.div
             initial={false}
@@ -236,10 +236,10 @@ export function TripBudgetPanel({
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
         <form
           onSubmit={handleAddExpense}
-          className="space-y-2.5 rounded-2xl border border-white/[0.08] p-4 lg:col-span-5"
+          className="space-y-2.5 rounded-2xl border border-line/[0.08] p-4 lg:col-span-5"
           style={{ backgroundColor: "var(--bg-card)" }}
         >
-          <h3 className="text-[14px] font-semibold text-[#ececea]">
+          <h3 className="text-[14px] font-semibold text-ink">
             Log Japan Expense (¥)
           </h3>
           <div className="grid grid-cols-5 gap-2">
@@ -256,7 +256,7 @@ export function TripBudgetPanel({
                 onChange={(e) => setAmountJpy(e.target.value)}
                 placeholder="1500"
                 aria-label="Amount in yen"
-                className="w-full rounded-lg border border-white/[0.09] bg-canvas py-2 pr-2 pl-6 font-mono text-[13px] text-[#ececea] outline-none"
+                className="w-full rounded-lg border border-line/[0.09] bg-canvas py-2 pr-2 pl-6 font-mono text-[13px] text-ink outline-none"
               />
             </div>
             <input
@@ -265,7 +265,7 @@ export function TripBudgetPanel({
               onChange={(e) => setTitle(e.target.value)}
               placeholder="Ichiran, Suica, 7-Eleven…"
               aria-label="What it was for"
-              className="col-span-3 rounded-lg border border-white/[0.09] bg-canvas px-2.5 py-2 text-[12px] text-[#ececea] placeholder:text-ink-muted outline-none"
+              className="col-span-3 rounded-lg border border-line/[0.09] bg-canvas px-2.5 py-2 text-[12px] text-ink placeholder:text-ink-muted outline-none"
             />
           </div>
           <div className="grid grid-cols-2 gap-2">
@@ -273,7 +273,7 @@ export function TripBudgetPanel({
               value={category}
               onChange={(e) => setCategory(e.target.value as TripCategory)}
               aria-label="Category"
-              className="rounded-lg border border-white/[0.09] bg-canvas px-2.5 py-2 text-[12px] text-[#ececea]"
+              className="rounded-lg border border-line/[0.09] bg-canvas px-2.5 py-2 text-[12px] text-ink"
             >
               {ALL_TRIP_CATEGORIES.map((c) => (
                 <option key={c} value={c}>
@@ -287,12 +287,12 @@ export function TripBudgetPanel({
               onChange={(e) => setDate(e.target.value)}
               required
               aria-label="Date"
-              className="rounded-lg border border-white/[0.09] bg-canvas px-2 py-2 font-mono text-[12px] text-[#ececea]"
+              className="rounded-lg border border-line/[0.09] bg-canvas px-2 py-2 font-mono text-[12px] text-ink"
             />
           </div>
           <Button
             type="submit"
-            className="w-full gap-1.5 border-transparent text-[#141414]"
+            className="w-full gap-1.5 border-transparent text-on-accent"
             style={{ backgroundColor: "var(--ws-accent)" }}
           >
             <Plus className="h-4 w-4" />
@@ -304,10 +304,10 @@ export function TripBudgetPanel({
         </form>
 
         <section
-          className="rounded-2xl border border-white/[0.08] p-4 lg:col-span-7"
+          className="rounded-2xl border border-line/[0.08] p-4 lg:col-span-7"
           style={{ backgroundColor: "var(--bg-card)" }}
         >
-          <h3 className="mb-3 text-[14px] font-semibold text-[#ececea]">
+          <h3 className="mb-3 text-[14px] font-semibold text-ink">
             Trip Expenses ({expenses.length})
           </h3>
           {expenses.length === 0 ? (
@@ -319,7 +319,7 @@ export function TripBudgetPanel({
               {expenses.map((exp) => (
                 <div
                   key={exp.id}
-                  className="group flex items-center justify-between gap-3 rounded-xl border border-white/[0.06] bg-white/[0.02] px-3 py-2.5"
+                  className="group flex items-center justify-between gap-3 rounded-xl border border-line/[0.06] bg-line/[0.02] px-3 py-2.5"
                 >
                   <div className="flex min-w-0 items-center gap-2.5">
                     <span
@@ -329,7 +329,7 @@ export function TripBudgetPanel({
                       }}
                     />
                     <div className="min-w-0">
-                      <div className="truncate text-[13px] font-medium text-[#ececea]">
+                      <div className="truncate text-[13px] font-medium text-ink">
                         {exp.title}
                       </div>
                       <div className="text-[10px] text-ink-muted">
@@ -339,7 +339,7 @@ export function TripBudgetPanel({
                   </div>
                   <div className="flex shrink-0 items-center gap-2.5">
                     <div className="text-right font-mono">
-                      <div className="text-[12px] font-semibold text-[#ececea]">
+                      <div className="text-[12px] font-semibold text-ink">
                         ¥{exp.amountJpy.toLocaleString()}
                       </div>
                       <div className="text-[10px] text-ink-muted">
@@ -350,7 +350,7 @@ export function TripBudgetPanel({
                       type="button"
                       onClick={() => onDeleteExpense(exp.id)}
                       aria-label={`Delete ${exp.title}`}
-                      className="rounded p-1 text-ink-muted reveal-on-hover transition-opacity hover:bg-red-500/15 hover:text-red-300"
+                      className="rounded p-1 text-ink-muted reveal-on-hover transition-opacity hover:bg-red-500/15 hover:text-danger"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>

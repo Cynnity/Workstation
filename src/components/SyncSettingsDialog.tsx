@@ -186,7 +186,7 @@ export function SyncSettingsDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="border-white/[0.1] bg-sidebar text-[#ececea] sm:max-w-lg">
+      <DialogContent className="border-line/[0.1] bg-sidebar text-ink sm:max-w-lg">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-lg">
             <Database
@@ -195,7 +195,7 @@ export function SyncSettingsDialog({
             />
             Sync, APIs &amp; Data Hub
           </DialogTitle>
-          <DialogDescription className="text-[#a1a19e]">
+          <DialogDescription className="text-ink-soft">
             {sync.message}
             {sync.lastSyncAt &&
               ` Last synced ${new Date(sync.lastSyncAt).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}.`}
@@ -205,13 +205,13 @@ export function SyncSettingsDialog({
         <div className="space-y-4 text-[12px]">
           {/* Weather City */}
           <form onSubmit={(e) => void handleSetCity(e)} className="space-y-1.5">
-            <div className="flex items-center gap-1.5 text-[11px] font-medium text-[#ececea]">
+            <div className="flex items-center gap-1.5 text-[11px] font-medium text-ink">
               <MapPin
                 className="h-3.5 w-3.5"
                 style={{ color: "var(--ws-accent)" }}
               />
               Live Weather City (Open-Meteo):{" "}
-              <span className="text-[#a1a19e]">{currentCity}</span>
+              <span className="text-ink-soft">{currentCity}</span>
             </div>
             <div className="flex gap-2">
               <input
@@ -220,25 +220,25 @@ export function SyncSettingsDialog({
                 onChange={(e) => setCityInput(e.target.value)}
                 placeholder="Search city (e.g. New York, Kyoto, London)…"
                 aria-label="Weather city"
-                className="min-w-0 flex-1 rounded-lg border border-white/[0.1] bg-canvas px-2.5 py-1.5 text-[12px] text-[#ececea] outline-none"
+                className="min-w-0 flex-1 rounded-lg border border-line/[0.1] bg-canvas px-2.5 py-1.5 text-[12px] text-ink outline-none"
               />
               <Button
                 type="submit"
                 size="sm"
                 variant="outline"
                 disabled={busy}
-                className="border-white/[0.12] bg-white/[0.04]"
+                className="border-line/[0.12] bg-line/[0.04]"
               >
                 Set
               </Button>
             </div>
           </form>
 
-          <Separator className="bg-white/[0.08]" />
+          <Separator className="bg-line/[0.08]" />
 
           {/* Portable Backup Export / Import */}
           <div className="space-y-2">
-            <div className="text-[11px] font-medium text-[#ececea]">
+            <div className="text-[11px] font-medium text-ink">
               Portable Local Backup
             </div>
             <div className="flex flex-wrap gap-2">
@@ -247,7 +247,7 @@ export function SyncSettingsDialog({
                 variant="outline"
                 size="sm"
                 onClick={() => void handleExport()}
-                className="gap-1.5 border-white/[0.12] bg-white/[0.04]"
+                className="gap-1.5 border-line/[0.12] bg-line/[0.04]"
               >
                 <Download className="h-3.5 w-3.5" />
                 Export Backup (.json)
@@ -265,7 +265,7 @@ export function SyncSettingsDialog({
                 size="sm"
                 disabled={busy}
                 onClick={() => importRef.current?.click()}
-                className="gap-1.5 border-white/[0.12] bg-white/[0.04]"
+                className="gap-1.5 border-line/[0.12] bg-line/[0.04]"
               >
                 <Upload className="h-3.5 w-3.5" />
                 Restore Backup
@@ -273,20 +273,20 @@ export function SyncSettingsDialog({
             </div>
           </div>
 
-          <Separator className="bg-white/[0.08]" />
+          <Separator className="bg-line/[0.08]" />
 
           {/* Dropbox OAuth 2.0 PKCE */}
           <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <div className="flex items-center gap-1.5 text-[11px] font-medium text-[#ececea]">
+              <div className="flex items-center gap-1.5 text-[11px] font-medium text-ink">
                 <Cloud className="h-3.5 w-3.5 text-[#5fa8c9]" />
                 Dropbox API (OAuth 2.0 PKCE)
               </div>
               <span
                 className={`rounded-full px-2 py-0.5 text-[10px] ${
                   connected
-                    ? "bg-emerald-500/15 text-emerald-400"
-                    : "bg-white/[0.06] text-[#a1a19e]"
+                    ? "bg-emerald-500/15 text-good"
+                    : "bg-line/[0.06] text-ink-soft"
                 }`}
               >
                 {connected ? "Connected" : "Optional"}
@@ -301,13 +301,13 @@ export function SyncSettingsDialog({
                   onChange={(e) => setAppKey(e.target.value)}
                   placeholder="Dropbox App Key"
                   aria-label="Dropbox App Key"
-                  className="min-w-0 flex-1 rounded-lg border border-white/[0.1] bg-canvas px-2.5 py-1.5 font-mono text-[11px] text-[#ececea] outline-none"
+                  className="min-w-0 flex-1 rounded-lg border border-line/[0.1] bg-canvas px-2.5 py-1.5 font-mono text-[11px] text-ink outline-none"
                 />
                 <Button
                   type="button"
                   size="sm"
                   onClick={() => void handleDropboxConnect()}
-                  className="border-transparent text-[#141414]"
+                  className="border-transparent text-on-accent"
                   style={{ backgroundColor: "var(--ws-accent)" }}
                 >
                   Connect
@@ -320,7 +320,7 @@ export function SyncSettingsDialog({
                   size="sm"
                   disabled={sync.phase === "syncing"}
                   onClick={() => void handleSyncNow()}
-                  className="gap-1.5 border-transparent text-[#141414]"
+                  className="gap-1.5 border-transparent text-on-accent"
                   style={{ backgroundColor: "var(--ws-accent)" }}
                 >
                   <RefreshCw
@@ -333,7 +333,7 @@ export function SyncSettingsDialog({
                   variant="ghost"
                   size="sm"
                   onClick={() => void handleDisconnectDropbox()}
-                  className="text-[#a1a19e]"
+                  className="text-ink-soft"
                 >
                   Disconnect
                 </Button>
@@ -347,10 +347,10 @@ export function SyncSettingsDialog({
           {/* Tauri Local Dropbox Folder */}
           {isDesktop && (
             <>
-              <Separator className="bg-white/[0.08]" />
+              <Separator className="bg-line/[0.08]" />
               <div className="space-y-1.5">
-                <div className="flex items-center gap-1.5 text-[11px] font-medium text-[#ececea]">
-                  <FolderSync className="h-3.5 w-3.5 text-[#a1a19e]" />
+                <div className="flex items-center gap-1.5 text-[11px] font-medium text-ink">
+                  <FolderSync className="h-3.5 w-3.5 text-ink-soft" />
                   Local Dropbox Folder (Tauri Rust FS)
                 </div>
                 <div className="flex gap-2">
@@ -360,7 +360,7 @@ export function SyncSettingsDialog({
                     onChange={(e) => setDropboxFolder(e.target.value)}
                     placeholder="C:\Users\you\Dropbox\Workstation"
                     aria-label="Local Dropbox folder path"
-                    className="min-w-0 flex-1 rounded-lg border border-white/[0.1] bg-canvas px-2.5 py-1.5 font-mono text-[11px] text-[#ececea] outline-none"
+                    className="min-w-0 flex-1 rounded-lg border border-line/[0.1] bg-canvas px-2.5 py-1.5 font-mono text-[11px] text-ink outline-none"
                   />
                   <Button
                     type="button"
@@ -368,7 +368,7 @@ export function SyncSettingsDialog({
                     variant="outline"
                     disabled={busy}
                     onClick={() => void handleSaveFolder()}
-                    className="border-white/[0.12] bg-white/[0.04]"
+                    className="border-line/[0.12] bg-line/[0.04]"
                   >
                     Save
                   </Button>
@@ -378,7 +378,7 @@ export function SyncSettingsDialog({
                     variant="outline"
                     disabled={sync.phase === "off" || sync.phase === "syncing"}
                     onClick={() => void handleSyncNow()}
-                    className="border-white/[0.12] bg-white/[0.04]"
+                    className="border-line/[0.12] bg-line/[0.04]"
                   >
                     Sync now
                   </Button>
@@ -390,7 +390,7 @@ export function SyncSettingsDialog({
           {statusMsg && (
             <div
               role="status"
-              className="rounded-lg border border-white/[0.09] bg-canvas px-3 py-2 text-[11px] text-[#ececea]"
+              className="rounded-lg border border-line/[0.09] bg-canvas px-3 py-2 text-[11px] text-ink"
             >
               {statusMsg}
             </div>

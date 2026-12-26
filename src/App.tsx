@@ -5,7 +5,6 @@ import {
   useEffect,
   useRef,
   useState,
-  type CSSProperties,
 } from "react";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import { Search } from "lucide-react";
@@ -31,6 +30,7 @@ import { useBudgetState } from "@/hooks/useBudgetState";
 import { useFocusTimer } from "@/hooks/useFocusTimer";
 import { useJapanTrip } from "@/hooks/useJapanTrip";
 import { useModuleRecords } from "@/hooks/useModuleRecords";
+import { useQuickAdd } from "@/hooks/useQuickAdd";
 import { useReminders } from "@/hooks/useReminders";
 import { useWorkoutTracker } from "@/hooks/useWorkoutTracker";
 import { useWorkstationState } from "@/hooks/useWorkstationState";
@@ -76,10 +76,10 @@ const ModuleWorkspace = lazy(() =>
 function TabFallback() {
   return (
     <div className="space-y-3">
-      <Skeleton className="skeleton-shimmer h-36 w-full rounded-2xl border border-white/[0.06] bg-white/[0.03]" />
+      <Skeleton className="skeleton-shimmer h-36 w-full rounded-2xl border border-line/[0.06] bg-line/[0.03]" />
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <Skeleton className="skeleton-shimmer h-44 rounded-2xl border border-white/[0.06] bg-white/[0.03]" />
-        <Skeleton className="skeleton-shimmer h-44 rounded-2xl border border-white/[0.06] bg-white/[0.03]" />
+        <Skeleton className="skeleton-shimmer h-44 rounded-2xl border border-line/[0.06] bg-line/[0.03]" />
+        <Skeleton className="skeleton-shimmer h-44 rounded-2xl border border-line/[0.06] bg-line/[0.03]" />
       </div>
     </div>
   );
@@ -138,6 +138,8 @@ function Workstation() {
   const japanTrip = useJapanTrip(() => {
     void bumpActivity(1, false);
   });
+
+  const quickAdd = useQuickAdd(budget, records, japanTrip);
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [commandOpen, setCommandOpen] = useState(false);
@@ -277,25 +279,14 @@ function Workstation() {
   const activeAccent =
     customPreset?.hex ??
     (activeTab === "homescreen" ? activeFocusMode.accent : tabDef.accent);
-  const activeAccentSoft =
-    customPreset?.soft ??
-    (activeTab === "homescreen"
-      ? activeFocusMode.accentSoft
-      : tabDef.accentSoft);
 
   // Keep dynamic brand CSS variables distinct from shadcn neutral --accent
   useEffect(() => {
-    document.documentElement.style.setProperty("--ws-accent", activeAccent);
     document.documentElement.style.setProperty(
-      "--ws-accent-soft",
-      activeAccentSoft,
+      "--ws-accent-base",
+      activeAccent,
     );
-  }, [activeAccent, activeAccentSoft]);
-
-  const themeVars = {
-    "--ws-accent": activeAccent,
-    "--ws-accent-soft": activeAccentSoft,
-  } as CSSProperties;
+  }, [activeAccent]);
 
   const hasTimerWidgetOnHome =
     activeTab === "homescreen" &&
@@ -307,8 +298,7 @@ function Workstation() {
 
   return (
     <div
-      style={themeVars}
-      className="flex h-dvh w-full overflow-hidden text-[#ececea]"
+      className="flex h-dvh w-full overflow-hidden text-ink"
     >
       <Sidebar
         activeTab={activeTab}
@@ -338,11 +328,11 @@ function Workstation() {
                 size="sm"
                 onClick={() => setCommandOpen(true)}
                 aria-label="Open command palette"
-                className="h-8 gap-1.5 rounded-full border-white/[0.1] bg-canvas/60 px-2.5 text-[11px] font-medium text-[#a1a19e] backdrop-blur-md hover:bg-[#242424] hover:text-[#ececea]"
+                className="h-8 gap-1.5 rounded-full border-line/[0.1] bg-canvas/60 px-2.5 text-[11px] font-medium text-ink-soft backdrop-blur-md hover:bg-raised hover:text-ink"
               >
                 <Search className="h-3 w-3" />
                 <span className="hidden sm:inline">Search</span>
-                <kbd className="hidden rounded border border-white/[0.1] bg-white/[0.04] px-1 font-mono text-[10px] sm:inline">
+                <kbd className="hidden rounded border border-line/[0.1] bg-line/[0.04] px-1 font-mono text-[10px] sm:inline">
                   {COMMAND_KEY_LABEL}
                 </kbd>
               </Button>
@@ -394,7 +384,7 @@ function Workstation() {
                 {[2, 1, 1, 2, 2].map((span, idx) => (
                   <Skeleton
                     key={idx}
-                    className={`skeleton-shimmer h-[156px] rounded-2xl border border-white/[0.06] bg-white/[0.03] ${
+                    className={`skeleton-shimmer h-[156px] rounded-2xl border border-line/[0.06] bg-line/[0.03] ${
                       span === 2 ? "sm:col-span-2" : "col-span-1"
                     }`}
                   />
@@ -551,6 +541,8 @@ function Workstation() {
         onOpenCurrency={openCurrency}
         onOpenSync={() => setSyncOpen(true)}
         onOpenQuickExpense={() => setQuickExpenseOpen(true)}
+        onQuickAdd={quickAdd.add}
+        expenseCategoryOf={quickAdd.categoryOf}
       />
 
       <QuickLogExpenseDialog

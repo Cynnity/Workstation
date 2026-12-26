@@ -73,7 +73,7 @@ export function CoverBanner({
           type="button"
           onClick={onOpenMobileMenu}
           aria-label="Open navigation menu"
-          className="absolute top-[calc(0.875rem+env(safe-area-inset-top))] left-3.5 z-20 flex h-9 w-9 items-center justify-center rounded-lg border border-white/[0.12] bg-sidebar/75 text-[#ececea] backdrop-blur-md transition-colors hover:bg-[#242424] md:hidden"
+          className="absolute top-[calc(0.875rem+env(safe-area-inset-top))] left-3.5 z-20 flex h-9 w-9 items-center justify-center rounded-lg border border-line/[0.12] bg-sidebar/75 text-ink backdrop-blur-md transition-colors hover:bg-raised md:hidden"
         >
           <Menu className="h-4 w-4" />
         </button>
@@ -97,7 +97,7 @@ export function CoverBanner({
                 stiffness: 420,
                 damping: 30,
               }}
-              className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl border border-white/[0.1] shadow-[0_12px_32px_rgba(0,0,0,0.45)] sm:h-[72px] sm:w-[72px]"
+              className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl border border-line/[0.1] shadow-[0_12px_32px_rgb(0_0_0/calc(0.45*var(--shadow-k)))] sm:h-[72px] sm:w-[72px]"
               style={{ backgroundColor: "var(--bg-card)" }}
             >
               <TabIcon
@@ -108,10 +108,10 @@ export function CoverBanner({
             </motion.div>
 
             <div className="min-w-0 pb-0.5">
-              <h1 className="truncate text-2xl font-semibold tracking-tight text-[#ececea] sm:text-[28px]">
+              <h1 className="truncate text-2xl font-semibold tracking-tight text-ink sm:text-[28px]">
                 {tab.label}
               </h1>
-              <p className="truncate text-[13px] text-[#a1a19e]">
+              <p className="truncate text-[13px] text-ink-soft">
                 {tab.subtitle}
               </p>
             </div>
@@ -124,7 +124,7 @@ export function CoverBanner({
           )}
         </div>
 
-        <div className="h-px w-full bg-white/[0.08]" />
+        <div className="h-px w-full bg-line/[0.08]" />
       </div>
     </header>
   );

@@ -51,12 +51,12 @@ export function RecurringBillsCard({
 
   return (
     <section
-      className="rounded-2xl border border-white/[0.08] p-5"
+      className="rounded-2xl border border-line/[0.08] p-5"
       style={{ backgroundColor: "var(--bg-card)" }}
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 className="text-[14px] font-semibold tracking-tight text-[#ececea]">
+          <h2 className="text-[14px] font-semibold tracking-tight text-ink">
             Recurring Bills
           </h2>
           <p className="text-[11px] text-ink-muted">
@@ -68,7 +68,7 @@ export function RecurringBillsCard({
           variant="outline"
           size="xs"
           onClick={() => setAdding((v) => !v)}
-          className="gap-1 border-white/[0.1] bg-white/[0.04] text-[#ececea] hover:bg-white/[0.09]"
+          className="gap-1 border-line/[0.1] bg-line/[0.04] text-ink hover:bg-line/[0.09]"
         >
           {adding ? <X className="h-3 w-3" /> : <Plus className="h-3 w-3" />}
           {adding ? "Cancel" : "Add bill"}
@@ -86,7 +86,7 @@ export function RecurringBillsCard({
             className="overflow-hidden"
           >
             <div
-              className="mt-4 space-y-2.5 rounded-xl border border-white/[0.09] p-3"
+              className="mt-4 space-y-2.5 rounded-xl border border-line/[0.09] p-3"
               style={{ backgroundColor: "var(--bg-sidebar)" }}
             >
               <input
@@ -96,7 +96,7 @@ export function RecurringBillsCard({
                 onChange={(e) => setName(e.target.value)}
                 placeholder="Bill name (e.g. iCloud+, Rent)"
                 aria-label="Bill name"
-                className="w-full rounded-lg border border-white/[0.09] bg-white/[0.03] px-2.5 py-1.5 text-[12px] text-[#ececea] placeholder:text-ink-muted focus:border-white/[0.2] focus:outline-none"
+                className="w-full rounded-lg border border-line/[0.09] bg-line/[0.03] px-2.5 py-1.5 text-[12px] text-ink placeholder:text-ink-muted focus:border-line/[0.2] focus:outline-none"
               />
               <div className="grid grid-cols-3 gap-2">
                 <input
@@ -109,7 +109,7 @@ export function RecurringBillsCard({
                   placeholder="$ Amount"
                   inputMode="decimal"
                   aria-label="Amount in dollars"
-                  className="rounded-lg border border-white/[0.09] bg-white/[0.03] px-2.5 py-1.5 font-mono text-[12px] text-[#ececea] focus:border-white/[0.2] focus:outline-none"
+                  className="rounded-lg border border-line/[0.09] bg-line/[0.03] px-2.5 py-1.5 font-mono text-[12px] text-ink focus:border-line/[0.2] focus:outline-none"
                 />
                 <input
                   type="number"
@@ -121,13 +121,13 @@ export function RecurringBillsCard({
                   inputMode="numeric"
                   aria-label="Due day of the month"
                   title="Due day of month (1-31)"
-                  className="rounded-lg border border-white/[0.09] bg-white/[0.03] px-2.5 py-1.5 font-mono text-[12px] text-[#ececea] focus:border-white/[0.2] focus:outline-none"
+                  className="rounded-lg border border-line/[0.09] bg-line/[0.03] px-2.5 py-1.5 font-mono text-[12px] text-ink focus:border-line/[0.2] focus:outline-none"
                 />
                 <select
                   value={categoryId || categories[0]?.id || ""}
                   onChange={(e) => setCategoryId(e.target.value)}
                   aria-label="Category"
-                  className="rounded-lg border border-white/[0.09] bg-card px-2 py-1.5 text-[12px] text-[#ececea] focus:border-white/[0.2] focus:outline-none"
+                  className="rounded-lg border border-line/[0.09] bg-card px-2 py-1.5 text-[12px] text-ink focus:border-line/[0.2] focus:outline-none"
                 >
                   {categories.map((cat) => (
                     <option key={cat.id} value={cat.id}>
@@ -140,7 +140,7 @@ export function RecurringBillsCard({
                 <Button
                   type="submit"
                   size="xs"
-                  className="border-transparent text-[#141414]"
+                  className="border-transparent text-on-accent"
                   style={{ backgroundColor: "var(--ws-accent)" }}
                 >
                   Add recurring bill
@@ -153,7 +153,7 @@ export function RecurringBillsCard({
 
       <div className="mt-4 space-y-2">
         {bills.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-white/[0.1] px-4 py-6 text-center text-[12px] text-ink-muted">
+          <div className="rounded-xl border border-dashed border-line/[0.1] px-4 py-6 text-center text-[12px] text-ink-muted">
             No recurring bills yet. Add rent, utilities, or subscriptions to
             auto-deduct them from Safe to Spend.
           </div>
@@ -164,15 +164,15 @@ export function RecurringBillsCard({
             return (
               <div
                 key={bill.id}
-                className={`group flex items-center justify-between gap-3 rounded-xl border border-white/[0.06] px-3 py-2.5 transition-opacity ${
+                className={`group flex items-center justify-between gap-3 rounded-xl border border-line/[0.06] px-3 py-2.5 transition-opacity ${
                   bill.active
-                    ? "bg-white/[0.025]"
-                    : "bg-white/[0.01] opacity-55"
+                    ? "bg-line/[0.025]"
+                    : "bg-line/[0.01] opacity-55"
                 }`}
               >
                 <div className="flex min-w-0 items-center gap-2.5">
                   <div
-                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-white/[0.07]"
+                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-line/[0.07]"
                     style={{ backgroundColor: "var(--bg-sidebar)" }}
                   >
                     <CalendarClock
@@ -181,7 +181,7 @@ export function RecurringBillsCard({
                     />
                   </div>
                   <div className="min-w-0">
-                    <div className="truncate text-[13px] font-medium text-[#ececea]">
+                    <div className="truncate text-[13px] font-medium text-ink">
                       {bill.name}
                     </div>
                     <div className="truncate text-[10px] text-ink-muted">
@@ -192,7 +192,7 @@ export function RecurringBillsCard({
                 </div>
 
                 <div className="flex shrink-0 items-center gap-2.5">
-                  <span className="font-mono text-[13px] font-medium text-[#ececea]">
+                  <span className="font-mono text-[13px] font-medium text-ink">
                     {formatCurrency(bill.amount, bill.amount % 1 !== 0)}
                   </span>
                   <Switch
@@ -204,7 +204,7 @@ export function RecurringBillsCard({
                     type="button"
                     onClick={() => onDeleteBill(bill.id)}
                     aria-label={`Delete ${bill.name}`}
-                    className="rounded p-1.5 text-ink-muted reveal-on-hover transition-all hover:bg-red-500/15 hover:text-red-300"
+                    className="rounded p-1.5 text-ink-muted reveal-on-hover transition-all hover:bg-red-500/15 hover:text-danger"
                   >
                     <Trash2 className="h-3 w-3" />
                   </button>

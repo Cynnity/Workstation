@@ -238,8 +238,8 @@ export function NoteDrawer({
       title={label}
       className={`flex h-8 w-8 items-center justify-center rounded-md transition-colors ${
         active
-          ? "bg-white/[0.12] text-[var(--ws-accent)]"
-          : "text-[#a1a19e] hover:bg-white/[0.07] hover:text-[#ececea]"
+          ? "bg-line/[0.12] text-[var(--ws-accent)]"
+          : "text-ink-soft hover:bg-line/[0.07] hover:text-ink"
       }`}
     >
       {icon}
@@ -272,14 +272,14 @@ export function NoteDrawer({
             animate={{ x: 0 }}
             exit={{ x: "100%" }}
             transition={{ type: "spring", stiffness: 360, damping: 34 }}
-            className="relative z-10 flex h-full w-full max-w-[540px] flex-col border-l border-white/[0.1] pt-[env(safe-area-inset-top)] outline-none shadow-[0_0_60px_rgba(0,0,0,0.65)]"
+            className="relative z-10 flex h-full w-full max-w-[540px] flex-col border-l border-line/[0.1] pt-[env(safe-area-inset-top)] outline-none shadow-[0_0_60px_rgb(0_0_0/calc(0.65*var(--shadow-k)))]"
             style={{ backgroundColor: "var(--bg-sidebar)" }}
           >
             {/* Header */}
-            <div className="flex h-13 shrink-0 items-center justify-between border-b border-white/[0.08] px-4">
+            <div className="flex h-13 shrink-0 items-center justify-between border-b border-line/[0.08] px-4">
               <div
                 role="status"
-                className="flex min-w-0 items-center gap-2 text-[11px] text-[#a1a19e]"
+                className="flex min-w-0 items-center gap-2 text-[11px] text-ink-soft"
               >
                 <FileCode2
                   className="h-3.5 w-3.5 shrink-0"
@@ -292,7 +292,7 @@ export function NoteDrawer({
                   <span className="text-ink-muted">· Saving…</span>
                 )}
                 {savedState === "error" && (
-                  <span className="shrink-0 text-red-300">· Not saved</span>
+                  <span className="shrink-0 text-danger">· Not saved</span>
                 )}
                 {savedState === "saved" && (
                   <span className="inline-flex items-center gap-0.5 text-[var(--ws-accent)]">
@@ -308,7 +308,7 @@ export function NoteDrawer({
                   onClick={() => void handleDelete(item)}
                   aria-label="Delete item"
                   title="Delete"
-                  className="flex h-8 w-8 items-center justify-center rounded-lg text-[#a1a19e] transition-colors hover:bg-red-500/15 hover:text-red-300"
+                  className="flex h-8 w-8 items-center justify-center rounded-lg text-ink-soft transition-colors hover:bg-red-500/15 hover:text-danger"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
                 </button>
@@ -316,7 +316,7 @@ export function NoteDrawer({
                   type="button"
                   onClick={onClose}
                   aria-label="Close drawer"
-                  className="flex h-8 w-8 items-center justify-center rounded-lg text-[#a1a19e] transition-colors hover:bg-white/[0.07] hover:text-[#ececea]"
+                  className="flex h-8 w-8 items-center justify-center rounded-lg text-ink-soft transition-colors hover:bg-line/[0.07] hover:text-ink"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -333,11 +333,11 @@ export function NoteDrawer({
                 }
                 aria-label="Title"
                 placeholder={`Untitled ${schema.singular}`}
-                className="w-full bg-transparent text-2xl font-semibold tracking-tight text-[#ececea] placeholder:text-ink-muted focus:outline-none"
+                className="w-full bg-transparent text-2xl font-semibold tracking-tight text-ink placeholder:text-ink-muted focus:outline-none"
               />
 
               {/* Compact property table */}
-              <div className="mt-4 grid grid-cols-2 gap-2.5 rounded-xl border border-white/[0.08] bg-white/[0.02] p-3 text-[12px]">
+              <div className="mt-4 grid grid-cols-2 gap-2.5 rounded-xl border border-line/[0.08] bg-line/[0.02] p-3 text-[12px]">
                 <label className="space-y-1">
                   <span className="text-[10px] font-medium tracking-wider text-ink-muted uppercase">
                     Date
@@ -351,7 +351,7 @@ export function NoteDrawer({
                         onUpdateItem(item.id, { date: e.target.value });
                       }
                     }}
-                    className="w-full rounded-md border border-white/[0.08] bg-canvas px-2 py-1 font-mono text-[11px] text-[#ececea] focus:border-white/[0.2] focus:outline-none"
+                    className="w-full rounded-md border border-line/[0.08] bg-canvas px-2 py-1 font-mono text-[11px] text-ink focus:border-line/[0.2] focus:outline-none"
                   />
                 </label>
 
@@ -364,7 +364,7 @@ export function NoteDrawer({
                     onChange={(e) =>
                       onUpdateItem(item.id, { status: e.target.value })
                     }
-                    className="w-full rounded-md border border-white/[0.08] bg-canvas px-2 py-1 text-[11px] text-[#ececea] focus:border-white/[0.2] focus:outline-none"
+                    className="w-full rounded-md border border-line/[0.08] bg-canvas px-2 py-1 text-[11px] text-ink focus:border-line/[0.2] focus:outline-none"
                   >
                     {schema.statuses.map((s) => (
                       <option key={s} value={s}>
@@ -383,7 +383,7 @@ export function NoteDrawer({
                     onChange={(e) =>
                       onUpdateItem(item.id, { tag: e.target.value })
                     }
-                    className="w-full rounded-md border border-white/[0.08] bg-canvas px-2 py-1 text-[11px] text-[#ececea] focus:border-white/[0.2] focus:outline-none"
+                    className="w-full rounded-md border border-line/[0.08] bg-canvas px-2 py-1 text-[11px] text-ink focus:border-line/[0.2] focus:outline-none"
                   >
                     {schema.tags.map((t) => (
                       <option key={t} value={t}>
@@ -404,7 +404,7 @@ export function NoteDrawer({
                       onUpdateItem(item.id, { metric: e.target.value })
                     }
                     placeholder={schema.metricPlaceholder}
-                    className="w-full rounded-md border border-white/[0.08] bg-canvas px-2 py-1 text-[11px] text-[#ececea] placeholder:text-ink-muted focus:border-white/[0.2] focus:outline-none"
+                    className="w-full rounded-md border border-line/[0.08] bg-canvas px-2 py-1 text-[11px] text-ink placeholder:text-ink-muted focus:border-line/[0.2] focus:outline-none"
                   />
                 </label>
 
@@ -421,7 +421,7 @@ export function NoteDrawer({
                 <div
                   role="toolbar"
                   aria-label="Formatting"
-                  className="mt-4 flex flex-wrap items-center gap-0.5 rounded-t-xl border border-b-0 border-white/[0.08] bg-canvas/65 px-2 py-1.5"
+                  className="mt-4 flex flex-wrap items-center gap-0.5 rounded-t-xl border border-b-0 border-line/[0.08] bg-canvas/65 px-2 py-1.5"
                 >
                   {toolbarBtn(
                     active.bold,
@@ -442,7 +442,7 @@ export function NoteDrawer({
                       editor.chain().focus().toggleHeading({ level: 2 }).run(),
                     <Heading2 className="h-3.5 w-3.5" />,
                   )}
-                  <span className="mx-1 h-4 w-px bg-white/[0.09]" />
+                  <span className="mx-1 h-4 w-px bg-line/[0.09]" />
                   {toolbarBtn(
                     active.bulletList,
                     "Bullet list",
@@ -472,7 +472,7 @@ export function NoteDrawer({
 
               {/* Editor Canvas */}
               <div
-                className="rounded-b-xl border border-white/[0.08] p-4"
+                className="rounded-b-xl border border-line/[0.08] p-4"
                 style={{ backgroundColor: "var(--bg-canvas)" }}
               >
                 <EditorContent editor={editor} />

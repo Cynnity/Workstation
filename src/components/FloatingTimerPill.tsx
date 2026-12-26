@@ -28,7 +28,7 @@ export function FloatingTimerPill({
           animate={{ opacity: 1, y: 0, scale: 1 }}
           exit={{ opacity: 0, y: 18, scale: 0.94 }}
           transition={{ type: "spring", stiffness: 420, damping: 30 }}
-          className="overflow-hidden rounded-full border border-white/[0.12] bg-[#1b1b1b]/92 shadow-[0_14px_38px_rgba(0,0,0,0.55)] backdrop-blur-md"
+          className="overflow-hidden rounded-full border border-line/[0.12] bg-popover/92 shadow-[0_14px_38px_rgb(0_0_0/calc(0.55*var(--shadow-k)))] backdrop-blur-md"
         >
           <div className="flex items-center gap-2 px-2.5 py-1.5">
             <button
@@ -46,18 +46,18 @@ export function FloatingTimerPill({
                   style={{ color: "var(--ws-accent)" }}
                 />
               </span>
-              <span className="font-mono text-[13px] font-semibold tracking-tight text-[#ececea]">
+              <span className="font-mono text-[13px] font-semibold tracking-tight text-ink">
                 {formatted}
               </span>
             </button>
 
-            <div className="h-4 w-px bg-white/[0.1]" />
+            <div className="h-4 w-px bg-line/[0.1]" />
 
             <button
               type="button"
               onClick={onToggle}
               aria-label={running ? "Pause timer" : "Resume timer"}
-              className="flex h-8 w-8 items-center justify-center rounded-full bg-white/[0.06] text-[#ececea] transition-colors hover:bg-white/[0.14]"
+              className="flex h-8 w-8 items-center justify-center rounded-full bg-line/[0.06] text-ink transition-colors hover:bg-line/[0.14]"
             >
               {running ? (
                 <Pause className="h-3 w-3" />
@@ -69,12 +69,12 @@ export function FloatingTimerPill({
               type="button"
               onClick={onReset}
               aria-label="Reset timer"
-              className="flex h-8 w-8 items-center justify-center rounded-full text-[#a1a19e] transition-colors hover:bg-white/[0.08] hover:text-[#ececea]"
+              className="flex h-8 w-8 items-center justify-center rounded-full text-ink-soft transition-colors hover:bg-line/[0.08] hover:text-ink"
             >
               <RotateCcw className="h-3 w-3" />
             </button>
           </div>
-          <div className="h-[2px] w-full bg-white/[0.06]">
+          <div className="h-[2px] w-full bg-line/[0.06]">
             <div
               className="h-full transition-all duration-500"
               style={{

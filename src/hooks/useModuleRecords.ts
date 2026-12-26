@@ -78,6 +78,7 @@ export function useModuleRecords(onLogActivity?: () => void) {
       const schema = MODULE_SCHEMAS[collection];
       const id = makeId(collection.slice(0, 3));
       const item: WorkspaceItem = {
+        ...overrides,
         id,
         collection,
         title: overrides?.title ?? `Untitled ${schema.singular}`,
@@ -178,7 +179,7 @@ export function useModuleRecords(onLogActivity?: () => void) {
   const captureNote = useCallback(
     (text: string) => {
       const clean = text.trim();
-      if (!clean) return;
+      if (!clean) return null;
       const firstLine = clean.split("\n")[0];
       const item = createItem("journal", {
         title: firstLine.length > 70 ? `${firstLine.slice(0, 70)}…` : firstLine,
@@ -187,11 +188,27 @@ export function useModuleRecords(onLogActivity?: () => void) {
         excerpt: clean.slice(0, 140),
       });
       void storage.writeMarkdown(item.pageId, plainTextToMarkdown(clean));
+      return item;
     },
     [createItem],
   );
 
+  /** Files a new task under the tag last used for the same words. */
+  const guessTag = useCallback(
+    (title: string) => {
+      const words = (text: string) =>
+        text.toLowerCase().split(/[^\p{L}]+/u).filter((w) => w.length > 3);
+      const wanted = new Set(words(title));
+      const match = planner.state.items.find((i) =>
+        words(i.title).some((w) => wanted.has(w)),
+      );
+      return match?.tag ?? "Personal";
+    },
+    [planner.state.items],
+  );
+
   return {
+    guessTag,
     settled: planner.settled && workouts.settled && journal.settled,
     byCollection,
     captureNote,

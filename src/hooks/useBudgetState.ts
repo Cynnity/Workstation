@@ -72,7 +72,7 @@ export function useBudgetState(onLogActivity?: () => void) {
 
   const addExpense = useCallback(
     (input: Omit<ExpenseEntry, "id" | "createdAt" | "monthKey">) => {
-      if (!Number.isFinite(input.amount) || input.amount <= 0) return;
+      if (!Number.isFinite(input.amount) || input.amount <= 0) return null;
       const date = input.date || getTodayDateKey();
       const entry: ExpenseEntry = {
         id: makeId("exp"),
@@ -89,6 +89,7 @@ export function useBudgetState(onLogActivity?: () => void) {
         expenses: [entry, ...prev.expenses],
       }));
       onLogActivity?.();
+      return entry.id;
     },
     [persist, onLogActivity],
   );

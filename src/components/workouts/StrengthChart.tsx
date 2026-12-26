@@ -80,7 +80,7 @@ export function StrengthChart({ points, unit }: StrengthChartProps) {
 
   return (
     <figure className="space-y-2">
-      <figcaption className="text-[12px] font-medium text-[#ececea]">
+      <figcaption className="text-[12px] font-medium text-ink">
         Estimated 1RM ({unit})
       </figcaption>
 
@@ -135,7 +135,7 @@ export function StrengthChart({ points, unit }: StrengthChartProps) {
                 x2="100"
                 y1={t.y}
                 y2={t.y}
-                stroke="rgba(255,255,255,0.08)"
+                stroke="rgb(var(--line-rgb) / 0.08)"
                 vectorEffect="non-scaling-stroke"
               />
             ))}
@@ -145,7 +145,7 @@ export function StrengthChart({ points, unit }: StrengthChartProps) {
                 x2={active.x}
                 y1="0"
                 y2="100"
-                stroke="rgba(255,255,255,0.3)"
+                stroke="rgb(var(--line-rgb) / 0.3)"
                 vectorEffect="non-scaling-stroke"
               />
             )}
@@ -179,7 +179,7 @@ export function StrengthChart({ points, unit }: StrengthChartProps) {
 
           <span
             aria-hidden="true"
-            className="absolute left-full ml-2 -translate-y-1/2 text-[12px] font-semibold text-[#ececea]"
+            className="absolute left-full ml-2 -translate-y-1/2 text-[12px] font-semibold text-ink"
             style={{ top: `${dots[last].y}%` }}
           >
             {dots[last].value}
@@ -188,16 +188,16 @@ export function StrengthChart({ points, unit }: StrengthChartProps) {
           {active && (
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute -top-1 z-10 rounded-lg border border-white/[0.14] bg-[#2a2a2c] px-2 py-1 whitespace-nowrap shadow-lg"
+              className="pointer-events-none absolute -top-1 z-10 rounded-lg border border-line/[0.14] bg-raised px-2 py-1 whitespace-nowrap shadow-lg"
               style={{
                 left: `${active.x}%`,
                 transform: `translate(${active.x > 60 ? "calc(-100% - 8px)" : "8px"}, 0)`,
               }}
             >
-              <div className="text-[12px] font-semibold text-[#ececea]">
+              <div className="text-[12px] font-semibold text-ink">
                 {active.value} {unit}
               </div>
-              <div className="text-[10px] text-[#a1a19e]">
+              <div className="text-[10px] text-ink-soft">
                 {formatDay(active.date)}
               </div>
             </div>
@@ -210,8 +210,8 @@ export function StrengthChart({ points, unit }: StrengthChartProps) {
         <span>{formatDay(dots[last].date)}</span>
       </div>
 
-      <details className="text-[11px] text-[#a1a19e]">
-        <summary className="cursor-pointer py-1 hover:text-[#ececea]">
+      <details className="text-[11px] text-ink-soft">
+        <summary className="cursor-pointer py-1 hover:text-ink">
           Show as table
         </summary>
         <div className="max-h-40 overflow-y-auto">
@@ -224,9 +224,9 @@ export function StrengthChart({ points, unit }: StrengthChartProps) {
             </thead>
             <tbody>
               {[...dots].reverse().map((d) => (
-                <tr key={d.id} className="border-t border-white/[0.06]">
+                <tr key={d.id} className="border-t border-line/[0.06]">
                   <td className="py-1">{d.date}</td>
-                  <td className="py-1 text-right text-[#ececea]">
+                  <td className="py-1 text-right text-ink">
                     {d.value} {unit}
                   </td>
                 </tr>
