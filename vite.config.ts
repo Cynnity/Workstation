@@ -11,7 +11,9 @@ const host = process.env.TAURI_DEV_HOST;
 export default defineConfig(({ mode }) => {
   const isGitHubPages =
     mode === "pages" || process.env.GITHUB_PAGES === "true";
-  const base = isGitHubPages ? "/my-workstation/" : "/";
+  // GitHub Pages serves a project from a folder named after its repository
+  const repository = process.env.GITHUB_REPOSITORY?.split("/")[1];
+  const base = isGitHubPages ? `/${repository ?? "workstation"}/` : "/";
 
   return {
     base,

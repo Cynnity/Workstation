@@ -256,7 +256,8 @@ export function WorkoutsView({ tracker }: WorkoutsViewProps) {
                     </div>
                     <p className="mt-0.5 font-mono text-[11px] text-ink-muted">
                       {entry.date} · {formatDurationClock(entry.durationSeconds)}{" "}
-                      · {entry.setsCompleted} sets ·{" "}
+                      · {entry.setsCompleted}{" "}
+                      {entry.setsCompleted === 1 ? "set" : "sets"} ·{" "}
                       {entry.totalVolume.toLocaleString()} {entry.unit}
                     </p>
                   </div>

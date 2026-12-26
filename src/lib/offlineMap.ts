@@ -12,7 +12,10 @@ const STYLE_URL = `${HOST}/styles/dark`;
 const CACHE_NAME = "ws-offline-map";
 const SETTING_KEY = "trip.offlineMap";
 const PARALLEL = 4;
-const MAX_BYTES = 50 * 1024 * 1024;
+/** The terms allow 50 MB; the rest is room for requests already under way. */
+const MAX_DOWNLOAD_BYTES = 46_000_000;
+/** Hill shading is only a backdrop, so its largest zoom level is skipped. */
+const SHADING_MAX_ZOOM = 5;
 /** Latin, macron vowels and punctuation. Japanese is drawn with system fonts. */
 const GLYPH_RANGES = ["0-255", "256-511", "8192-8447"];
 
@@ -20,6 +23,8 @@ export interface OfflineMapInfo {
   savedAt: number;
   tiles: number;
   bytes: number;
+  /** The size limit was reached before all close-up tiles were saved */
+  trimmed: boolean;
   /** Stops the download covered, to tell when new ones were added */
   areaKey: string;
 }
@@ -159,7 +164,7 @@ export async function saveOfflineMap(
   }
   for (const source of Object.values(style.sources)) {
     if (source.type !== "raster" || !source.tiles) continue;
-    const maxzoom = source.maxzoom ?? 6;
+    const maxzoom = Math.min(source.maxzoom ?? 6, SHADING_MAX_ZOOM);
     for (const t of tiles) {
       if (t.z <= maxzoom) urls.push(fill(source.tiles[0], t));
     }
@@ -172,6 +177,7 @@ export async function saveOfflineMap(
   await caches.delete(nextName);
   const next = await caches.open(nextName);
   let bytes = 0;
+  let downloaded = 0;
   let done = 0;
   let cursor = 0;
   onProgress(0, urls.length);
@@ -179,13 +185,16 @@ export async function saveOfflineMap(
   const worker = async () => {
     while (cursor < urls.length) {
       // Tiles are ordered by zoom, so the limit only trims close-up detail
-      if (bytes >= MAX_BYTES) return;
+      if (downloaded >= MAX_DOWNLOAD_BYTES) return;
       const position = cursor++;
       const url = urls[position];
       const res = await fetch(url, { signal });
       if (res.ok) {
         const body = await res.arrayBuffer();
         bytes += body.byteLength;
+        // Compressed size, where the server reports it
+        downloaded +=
+          Number(res.headers.get("Content-Length")) || body.byteLength;
         await next.put(
           mapCacheKey(url),
           new Response(body, {
@@ -222,6 +231,7 @@ export async function saveOfflineMap(
     savedAt: Date.now(),
     tiles: tiles.length,
     bytes,
+    trimmed: done < urls.length,
     areaKey: offlineAreaKey(points),
   };
   await setSetting(SETTING_KEY, info);

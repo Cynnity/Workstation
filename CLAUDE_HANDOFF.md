@@ -1,18 +1,18 @@
 # My Workstation — Handoff Summary
 
 A local-first, matte-dark Notion-style personal workstation running from a single shared frontend as both:
-1. **Tauri v2 desktop app (Windows)** — reads/writes directly to a user-configured local Dropbox folder via Rust FS commands.
-2. **Installable PWA (GitHub Pages)** — offline-first via Dexie.js (IndexedDB) + optional Dropbox OAuth 2.0 PKCE sync.
+1. **Tauri v2 desktop app (Windows)** — keeps data in IndexedDB and syncs both ways with a user-chosen local Dropbox folder via Rust FS commands.
+2. **Installable PWA (GitHub Pages)** — offline-first via Dexie.js (IndexedDB) + optional two-way Dropbox sync (OAuth 2.0 PKCE).
 
 ---
 
 ## Stack & Key Config
 - **Frontend:** React 19, TypeScript 6 (`strict`, no `baseUrl`), Vite 8, Tailwind CSS v4 (`@tailwindcss/vite`)
 - **UI & Motion:** `shadcn/ui` (`radix-nova` preset, offline-bundled Geist Variable font), `motion/react`, `lucide-react`
-- **Rich Text & Maps:** TipTap v2 (`StarterKit`, `TaskList`, `TaskItem`), Leaflet + free OpenStreetMap tiles (matte-dark CSS filter `.ws-dark-tiles`)
-- **Storage & PWA:** Dexie.js v2 (`my-workstation-db`), `vite-plugin-pwa` (Workbox SW, `autoUpdate`), dual build modes (`/` vs `/my-workstation/`)
-- **Desktop:** Tauri v2 (Rust), `src-tauri/src/lib.rs` with `read_workstation_file` & `write_workstation_file` (path-traversal guarded)
-- **CI/Deploy:** `.github/workflows/deploy-pages.yml` builds `--mode pages` and deploys to GitHub Pages
+- **Rich Text & Maps:** TipTap v3 (`StarterKit`, `TaskList`, `TaskItem`, `@tiptap/markdown`), Leaflet with an OpenFreeMap vector layer (MapLibre), falling back to OpenStreetMap image tiles (`.ws-dark-tiles`) without WebGL 2
+- **Storage & PWA:** Dexie.js (`my-workstation-db`), `vite-plugin-pwa` (Workbox SW, `autoUpdate`), dual build modes (`/` vs `/<repository name>/`, `/workstation/` by default)
+- **Desktop:** Tauri v2 (Rust), `src-tauri/src/lib.rs` with commands to list, read, write and delete workstation files (path-traversal guarded; writes and deletes are refused if the file changed since it was read)
+- **CI/Deploy:** `.github/workflows/deploy-pages.yml` runs the tests, builds `--mode pages` and deploys to GitHub Pages on every push to `main`
 
 > **Windows PowerShell note:** `npm.ps1` is blocked by execution policy on this machine — use `npm.cmd` and `npx.cmd`.
 
@@ -20,8 +20,9 @@ A local-first, matte-dark Notion-style personal workstation running from a singl
 ```powershell
 npm.cmd run dev          # Vite dev server (http://localhost:1420)
 npx.cmd tsc --noEmit     # Type-check
+npm.cmd test             # Vitest unit tests (Rust tests: cargo test --lib in src-tauri)
 npm.cmd run build        # Standard build for Tauri / root preview
-npm.cmd run build:pages  # GitHub Pages build (/my-workstation/ base)
+npm.cmd run build:pages  # GitHub Pages build (/workstation/ base)
 npm.cmd run tauri dev    # Launch Tauri desktop window (ensure port 1420 is free)
 npm.cmd run tauri build  # Build standalone .exe / .msi installer
 ```
@@ -47,6 +48,7 @@ npm.cmd run tauri build  # Build standalone .exe / .msi installer
 2. **Budget (Rocket Money–style)** (`src/components/budget/`, `src/hooks/useBudgetState.ts`, `src/lib/budget.ts`)
    - Persisted to `data/budget.json`.
    - Month switcher, inline-editable Predicted Income, auto-deducted Recurring Bills (shadcn `Switch`), hero **Safe to Spend + Daily Pace**, animated stacked allocation bar, editable Category Budgets with click-to-filter Expenses, inline Quick Expense Log, plus global **`Quick Log Expense ($)`** modal from `⌘K`.
+   - **Spending by month** chart (`SpendingTrendCard.tsx`) and **bank CSV import** (`CsvImportDialog.tsx`, `src/lib/csvImport.ts`): guesses columns, date order, sign and categories, and unticks likely duplicates.
 
 3. **Travel Currency Converter** (`src/components/CurrencyConverter.tsx`, `src/lib/currency.ts`)
    - Accessible from the top-right `⇄` icon on every tab, the Budget `FX Converter` pill, and `⌘K`.
@@ -54,24 +56,30 @@ npm.cmd run tauri build  # Build standalone .exe / .msi installer
 
 4. **Planner & Journal (Shared Engine + TipTap Drawer)** (`src/components/workspace/`, `src/hooks/useModuleRecords.ts`)
    - Reusable **Calendar Grid**, **Gallery Grid**, **Structured Table (`Week | Month | List`)**, tag filters, search, and slide-over **TipTap Note Drawer** (`createPortal` to `document.body` so `fixed` isn't trapped by `motion.div` transforms).
-   - Auto-saves structured data to `data/planner.json` / `data/journal.json` and note bodies to `pages/<id>.md`.
+   - Auto-saves structured data to `data/planner.json` / `data/journal.json` and note bodies to `pages/<id>.md` as Markdown. Notes saved as HTML by older versions are converted when read (`src/lib/legacyNotes.ts`).
+   - Planner tasks can have a time, a **repeat rule** (`src/lib/recurrence.ts`) and a **reminder** (`src/lib/reminders.ts`, `useReminders.ts`). Finishing a repeating task adds the next one with an id derived from the series and date, so two devices can't add it twice. Reminders only fire while the app is open; there is no push server.
 
 5. **Workouts (Liftoff-style Tracker)** (`src/components/workouts/`, `src/hooks/useWorkoutTracker.ts`, `src/lib/exercises.ts`, `src/lib/ranks.ts`)
    - Persisted to `data/workouts-pro.json`.
    - **49 commercial gym exercises** + custom exercise creator, **6 pre-made templates** (*Push, Pull, Legs, Upper, Lower & Core, Arms & Shoulders*), plus **Save Active Workout as Template**.
    - Live session logger (weight/reps/sets, `PR` flame detection, `90s` rest timer, **editable/pausable/endable workout timer**), **Floating Workout + Rest Mini-Pill** across tabs, and **Barbell Plate Calculator** (`lb`/`kg` visual Olympic bar sleeve).
    - Dual **anterior/posterior anatomical SVG Muscle Map** (`MuscleMap.tsx`) covering 17 muscle groups in highlight or rank-heatmap mode.
+   - **Strength chart** per exercise in the Library, last session's numbers under each set, and **editing past workouts** (`src/lib/workoutStats.ts`), which recalculates totals, PRs and personal bests.
    - **7-tier Liftoff-style Rank ladder** (`Bronze` → `Champion`, divisions `I/II/III`) calculated from Epley estimated 1RM normalized to editable bodyweight (`lb`/`kg`).
 
 6. **Japan Trip (Wanderlog-style)** (`src/components/trip/`, `src/hooks/useJapanTrip.ts`, `src/lib/tripParser.ts`, `src/lib/tripIcs.ts`)
    - Persisted to `data/japan-trip.json`.
-   - Live matte-dark **Leaflet + OpenStreetMap** map (switched from CARTO because CARTO returned `"API KEY REQUIRED"` tiles) with day-colored numbered pins, dashed route polylines, dark popups with Google Maps links, `fitBounds`, and smooth `flyTo` on stop click.
-   - Collapsible Day accordions, Day filter pills, reorder/delete/visited toggle, inline add day/stop with automatic **OpenStreetMap Nominatim** GPS lookup (`countrycodes=jp`), **Dual `Local ↔ Tokyo JST` Clock**, and **`.ics` Calendar Export**.
+   - Live matte-dark **Leaflet + OpenFreeMap** map with day-colored numbered pins, dashed route polylines, dark popups with Google Maps links, `fitBounds`, and smooth `flyTo` on stop click.
+   - Collapsible Day accordions, Day filter pills, reorder/edit/move/delete/visited toggle, inline add day/stop with automatic **OpenStreetMap Nominatim** GPS lookup (`countrycodes=jp`), **Dual `Local ↔ Tokyo JST` Clock**, and **`.ics` Calendar Export**.
    - **Gemini `.txt` Importer** (`TripImportDialog.tsx`) with one-click **`Copy Gemini Prompt`**, file upload or paste, pipe-delimited + natural bullet parser, 55+ built-in Japan landmark coords fallback, live preview, and Replace/Append toggle.
+   - **Bookings** strip with flights, hotels and confirmation codes (`TripBookings.tsx`), included in the `.ics` export.
+   - **Save map offline** (`src/lib/offlineMap.ts`, `mapTiles.ts`): downloads the area around each stop into the Cache API. Keep within the [OpenFreeMap terms](https://openfreemap.org/tos/): started by the user, at most 3,000 tiles and 50 MB, 4 requests at a time. OpenStreetMap's own tiles may not be downloaded in bulk.
    - Dedicated **Trip Budget (`¥` + `$`)** synced with the cached FX rate.
 
 7. **Sync, APIs & Data Hub** (`src/components/SyncSettingsDialog.tsx`, `src/lib/dropbox.ts`, `src/lib/storage.ts`, `src/lib/liveApis.ts`)
-   - Clickable bottom-left sidebar badge (`IndexedDB` / `Tauri FS`) or `⌘K`.
+   - Clickable bottom-left sidebar badge showing the sync state, or `⌘K`.
+   - **Two-way sync** (`src/lib/sync/`): IndexedDB is always the working copy. `engine.ts` compares each file with the last version both sides agreed on (`syncBases` table) and `merge.ts` merges JSON by record id. If a note was changed in the same place on both sides, both versions are kept. Runs shortly after a save, on focus, when back online and every 2 minutes.
+   - The Dropbox app needs the scopes `files.metadata.read`, `files.content.read` and `files.content.write`. Focus Mode layouts, UI settings and the activity log are not synced.
    - Weather city selector (Open-Meteo Geocoding), portable **Export / Restore full `.json` backup**, **Dropbox OAuth 2.0 PKCE** flow, and **Tauri Local Dropbox Folder** path config.
 
 8. **Mobile PWA Polish**
@@ -82,16 +90,13 @@ npm.cmd run tauri build  # Build standalone .exe / .msi installer
 ## Known Polish Opportunities (Great Areas for Review)
 1. **Live Spotify OAuth 2.0 PKCE** + global auto-hiding *"Now Playing"* mini-pill (currently a styled placeholder widget).
 2. **Custom Focus Mode Creator** (UI to create/edit/delete Focus Modes, pick tabs & custom accent).
-3. **Budget & Workouts Extras:** Spend breakdown chart / CSV import; per-exercise 1RM sparkline charts; editing past completed workouts.
-4. **Japan Trip Extras:** Flights / hotels / confirmation-code pinned card strip above Day 1; offline map tile caching strategy; edit existing stop details (not just add/delete/reorder).
-5. **Markdown vs HTML in `pages/<id>.md`:** TipTap currently reads/writes HTML via `getHTML()`; converting cleanly to/from real Markdown (e.g. `tiptap-markdown` or Turndown/Marked) would make Dropbox `.md` files cleaner in external editors like Obsidian.
-6. **Desktop/PWA Sync Two-Way Merge:** `syncAllToDropbox()` currently uploads local files (`overwrite`); adding timestamp/conflict-aware pull-and-merge would make true two-way multi-device sync airtight.
-7. **Installer icons:** `productName` is now `Workstation`; custom app icons are still to do.
+3. **Installer icons:** `productName` is now `Workstation`; custom app icons are still to do.
 
 ---
 
 ## Conventions Worth Knowing
-- **Destructive actions** go through `useConfirm()` (`src/components/ConfirmDialog.tsx`).
+- **Deleting one item** happens at once with an Undo message: `useUndo()` (`src/components/ToastProvider.tsx`) with `removeById()`. **Bigger deletions** ask first through `useConfirm()`.
+- **Saved state** goes through `usePersistedState`, which also merges changes from a sync or another window. New fields in saved files must be optional, because older files lack them.
 - **Editable numbers** in the workout logger use `NumberInput`, which allows an empty field while typing.
 - **Row actions** use the `reveal-on-hover` utility, so they stay visible on touch screens.
 - **Colors:** use `text-ink-muted`, `bg-canvas`, `bg-sidebar` and `bg-card` instead of hex values, so the Obsidian preset applies.

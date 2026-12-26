@@ -98,7 +98,7 @@ describe("offline map", () => {
   it("covers each stop at full detail and shares tiles between neighbours", () => {
     const one = offlineTiles([{ lat: 35.6812, lng: 139.7671 }]);
     expect(one).toContainEqual({ z: 14, x: 14552, y: 6451 });
-    expect(one.filter((t) => t.z === 14)).toHaveLength(9);
+    expect(one.filter((t) => t.z === 14)).toHaveLength(4);
     const twins = offlineTiles([
       { lat: 35.6812, lng: 139.7671 },
       { lat: 35.6813, lng: 139.7672 },

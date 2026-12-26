@@ -77,6 +77,7 @@ export function OfflineMapButton({ days }: { days: TripDay[] }) {
             <span className="inline-flex items-center gap-1.5 px-2">
               <Check className="h-3 w-3 text-emerald-400" />
               Map saved offline · {Math.max(1, Math.round(info.bytes / 1e6))} MB
+              {info.trimmed && " · some street detail left out"}
             </span>
           ) : (
             points.length > 0 && (

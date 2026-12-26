@@ -654,7 +654,7 @@ export function ActiveWorkoutPanel({
                   style={{ backgroundColor: "var(--bg-card)" }}
                 >
                   {/* Exercise Header */}
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.07] px-4 py-3">
+                  <div className="flex items-center justify-between gap-2 border-b border-white/[0.07] px-4 py-3">
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
                         <h3 className="truncate text-[14px] font-semibold text-[#ececea]">

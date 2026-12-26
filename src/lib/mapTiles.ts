@@ -49,11 +49,13 @@ export function offlineTiles(
   for (const z of DETAIL_ZOOMS) {
     const last = 2 ** z - 1;
     for (const point of points) {
-      const center = tileAt(point.lat, point.lng, z);
-      for (let dx = -1; dx <= 1; dx++) {
-        for (let dy = -1; dy <= 1; dy++) {
-          const x = center.x + dx;
-          const y = center.y + dy;
+      // The four tiles around the stop: at least half a tile on every side.
+      // One zoom level down, the odd-numbered half says which side is nearer.
+      const half = tileAt(point.lat, point.lng, z + 1);
+      const left = Math.floor((half.x - 1) / 2);
+      const top = Math.floor((half.y - 1) / 2);
+      for (const x of [left, left + 1]) {
+        for (const y of [top, top + 1]) {
           if (x >= 0 && y >= 0 && x <= last && y <= last) add({ z, x, y });
         }
       }

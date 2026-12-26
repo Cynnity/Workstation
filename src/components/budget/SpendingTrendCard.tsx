@@ -77,7 +77,7 @@ export function SpendingTrendCard({
           : `${formatMonthLabel(selectedMonth)}: ${formatCurrency(
               Math.abs(change),
             )} ${change > 0 ? "more" : "less"} than the month before${
-              selectedMonth === currentMonthKey ? " so far" : ""
+              selectedMonth === currentMonthKey ? ", so far" : ""
             }.`}
       </p>
 

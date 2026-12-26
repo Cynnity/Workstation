@@ -223,8 +223,8 @@ export function CsvImportDialog({
                     }
                     className={FIELD}
                   >
-                    <option value="negative">Negative (−12.50)</option>
-                    <option value="positive">Positive (12.50)</option>
+                    <option value="negative">Negative (−)</option>
+                    <option value="positive">Positive (+)</option>
                   </select>
                 </label>
               )}
@@ -247,10 +247,10 @@ export function CsvImportDialog({
 
             <p role="status" className="text-[11px] text-[#a1a19e]">
               {[
-                `${preview.rows.length} expenses found`,
-                duplicates > 0 && `${duplicates} look already logged, so they're off`,
-                preview.moneyIn > 0 && `${preview.moneyIn} deposits or refunds skipped`,
-                preview.unreadable > 0 && `${preview.unreadable} lines couldn't be read`,
+                `${preview.rows.length} ${preview.rows.length === 1 ? "expense" : "expenses"} found`,
+                duplicates > 0 && `${duplicates} possibly logged already, so unticked`,
+                preview.moneyIn > 0 && `Deposits and refunds skipped: ${preview.moneyIn}`,
+                preview.unreadable > 0 && `Lines that couldn't be read: ${preview.unreadable}`,
               ]
                 .filter(Boolean)
                 .join(" · ")}
