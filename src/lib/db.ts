@@ -6,6 +6,7 @@ import type {
   FocusModeConfig,
   TabId,
 } from "../types/workstation";
+import type { SyncBase } from "./sync/engine";
 
 export interface SettingRecord {
   key: string;
@@ -31,20 +32,14 @@ export interface StructuredRecord {
   updatedAt: number;
 }
 
-export interface SyncQueueItem {
-  id?: number;
-  targetPath: string;
-  operation: "write" | "delete";
-  createdAt: number;
-}
-
 export class WorkstationDB extends Dexie {
   settings!: EntityTable<SettingRecord, "key">;
   focusModes!: EntityTable<FocusModeConfig, "id">;
   pages!: EntityTable<PageRecord, "id">;
   records!: EntityTable<StructuredRecord, "id">;
-  syncQueue!: EntityTable<SyncQueueItem, "id">;
   activityLog!: EntityTable<ActivityEntry, "date">;
+  /** Last version of each file that this device and Dropbox agreed on */
+  syncBases!: EntityTable<SyncBase, "path">;
 
   constructor() {
     super("my-workstation-db");
@@ -65,6 +60,9 @@ export class WorkstationDB extends Dexie {
       syncQueue: "++id, targetPath, createdAt",
       activityLog: "date, count, updatedAt",
     });
+
+    // syncBases replaced the old one-way upload queue
+    this.version(3).stores({ syncBases: "path", syncQueue: null });
   }
 }
 
@@ -79,6 +77,8 @@ export const PREF_KEYS = {
   accentPreset: "ui.accentPreset",
   soundEnabled: "ui.soundEnabled",
   dropboxFolder: "sync.dropboxFolder",
+  syncRemoteId: "sync.remoteId",
+  lastSyncAt: "sync.lastSyncAt",
   layoutVersion: "ui.layoutSeedVersion",
 } as const;
 
@@ -198,33 +198,6 @@ export async function recordActivity(
   });
 }
 
-/** Queues a file for the next sync, keeping one entry per path. */
-export async function markForSync(targetPath: string): Promise<void> {
-  await db.transaction("rw", db.syncQueue, async () => {
-    await db.syncQueue.where("targetPath").equals(targetPath).delete();
-    await db.syncQueue.add({
-      targetPath,
-      operation: "write",
-      createdAt: Date.now(),
-    });
-  });
-}
-
 export function dailyReflectionPageId(dateKey = getTodayDateKey()): string {
   return `daily-${dateKey}`;
-}
-
-/** Creates or updates today's page with its title and tag, then sets the body. */
-export async function saveDailyReflectionPage(
-  markdown: string,
-  dateKey: string,
-): Promise<void> {
-  await db.pages.put({
-    id: dailyReflectionPageId(dateKey),
-    tab: "journal",
-    title: `Daily Reflection · ${dateKey}`,
-    markdown,
-    tags: ["daily-reflection"],
-    updatedAt: Date.now(),
-  });
 }

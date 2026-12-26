@@ -134,7 +134,7 @@ export function formatDurationClock(totalSeconds: number): string {
 }
 
 export function useWorkoutTracker(onWorkoutCompleted?: () => void) {
-  const { state, hydrated, update: persist } =
+  const { state, settled, update: persist } =
     usePersistedState<WorkoutStoreState>({
       fileName: "workouts-pro.json",
       createInitial: createStarterWorkoutState,
@@ -710,7 +710,7 @@ export function useWorkoutTracker(onWorkoutCompleted?: () => void) {
   }, [state.history, todayKey]);
 
   return {
-    hydrated,
+    settled,
     workoutsLast7Days,
     deleteTemplate,
     state,

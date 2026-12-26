@@ -18,7 +18,7 @@ import type {
 } from "@/types/budget";
 
 export function useBudgetState(onLogActivity?: () => void) {
-  const { state, hydrated, update: persist } = usePersistedState<BudgetState>({
+  const { state, settled, update: persist } = usePersistedState<BudgetState>({
     fileName: "budget.json",
     createInitial: createStarterBudgetState,
     isValid: (stored) =>
@@ -196,7 +196,7 @@ export function useBudgetState(onLogActivity?: () => void) {
   }, [persist, selectedMonth]);
 
   return {
-    hydrated,
+    settled,
     state,
     selectedMonth,
     currentMonthKey,

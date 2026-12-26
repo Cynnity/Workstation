@@ -11,10 +11,22 @@ import {
 import { TAB_ORDER, TABS } from "@/config/tabs";
 import { useFocusTrap } from "@/hooks/useFocusTrap";
 import { COMMAND_KEY_LABEL } from "@/lib/platform";
-import { storage } from "@/lib/storage";
+import { useSyncStatus } from "@/hooks/useSyncStatus";
+import type { SyncStatus } from "@/lib/sync";
 import { Badge } from "@/components/ui/badge";
 import type { FocusModeConfig, TabId } from "@/types/workstation";
 import { TabIcon } from "./TabIcon";
+
+const SYNC_BADGES: Record<
+  SyncStatus["phase"],
+  { label: string; className: string }
+> = {
+  off: { label: "On device", className: "bg-white/[0.06] text-[#a1a19e]" },
+  idle: { label: "Synced", className: "bg-emerald-500/10 text-emerald-400" },
+  syncing: { label: "Syncing", className: "bg-emerald-500/10 text-emerald-400" },
+  offline: { label: "Offline", className: "bg-amber-500/10 text-amber-300" },
+  error: { label: "Check sync", className: "bg-red-500/10 text-red-300" },
+};
 
 interface SidebarProps {
   activeTab: TabId;
@@ -60,7 +72,8 @@ function SidebarInner({
     activeFocusMode.visibleTabs.includes(id),
   );
   const hiddenCount = TAB_ORDER.length - visibleTabs.length;
-  const status = storage.getStatus();
+  const sync = useSyncStatus();
+  const badge = SYNC_BADGES[sync.phase];
   const compact = !isMobile && collapsed;
 
   return (
@@ -306,7 +319,8 @@ function SidebarInner({
             onClick={onOpenSync}
             className="flex h-9 w-full items-center justify-center rounded-lg border border-white/[0.08] text-[#a1a19e] transition-colors hover:border-white/[0.18] hover:text-[#ececea]"
             style={{ backgroundColor: "var(--bg-card)" }}
-            title={`${status.adapterName} — Open Sync & Data Hub`}
+            title={`${sync.message} Open Sync & Data Hub`}
+            aria-label={`Sync settings. ${sync.message}`}
           >
             <Database className="h-3.5 w-3.5" />
           </button>
@@ -324,17 +338,19 @@ function SidebarInner({
             <div className="flex items-center justify-between gap-2">
               <div className="flex min-w-0 items-center gap-1.5 text-[11px] font-medium text-[#ececea]">
                 <Database className="h-3 w-3 shrink-0 text-[#a1a19e]" />
-                <span className="truncate">
-                  {status.environment === "tauri" ? "Tauri FS" : "IndexedDB"}
-                </span>
+                <span className="truncate">Your data</span>
               </div>
-              <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-500/10 px-1.5 py-0.5 text-[10px] font-medium text-emerald-400">
-                <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-                Ready
+              <span
+                className={`inline-flex shrink-0 items-center gap-1 rounded-full px-1.5 py-0.5 text-[10px] font-medium ${badge.className}`}
+              >
+                <span className="h-1.5 w-1.5 rounded-full bg-current" />
+                {badge.label}
               </span>
             </div>
             <p className="mt-1 truncate text-[10px] text-ink-muted">
-              Sync, Backup &amp; API Settings →
+              {sync.phase === "error"
+                ? sync.message
+                : "Sync, Backup & API Settings →"}
             </p>
           </button>
         )}

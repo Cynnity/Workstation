@@ -10,12 +10,12 @@ import {
   loadActivityMap,
   loadFocusModes,
   recordActivity,
-  saveDailyReflectionPage,
   saveFocusMode,
   setSetting,
 } from "../lib/db";
 import { playChime, playUiTick } from "../lib/sound";
 import { storage } from "../lib/storage";
+import { onFileChange } from "../lib/sync/fileEvents";
 import type {
   AccentPresetId,
   FocusModeConfig,
@@ -127,6 +127,17 @@ export function useWorkstationState() {
       .then((text) => setDailyReflectionState(text ?? ""));
   }, [todayKey]);
 
+  // Today's reflection may also be written on another device
+  useEffect(
+    () =>
+      onFileChange(({ path, next }) => {
+        if (path === `pages/${dailyReflectionPageId(todayKey)}.md`) {
+          setDailyReflectionState(next ?? "");
+        }
+      }),
+    [todayKey],
+  );
+
   const activeFocusMode = useMemo(
     () =>
       focusModes.find((m) => m.id === activeFocusModeId) ??
@@ -225,7 +236,6 @@ export function useWorkstationState() {
       const isFirstToday = dailyReflection.trim().length === 0;
       setDailyReflectionState(text);
       const today = getTodayDateKey();
-      await saveDailyReflectionPage(text, today);
       await storage.writeMarkdown(dailyReflectionPageId(today), text);
       setReflectionSavedAt(Date.now());
       // Edits to the same reflection don't add to the streak again

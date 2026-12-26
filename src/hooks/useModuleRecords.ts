@@ -2,24 +2,10 @@ import { useCallback, useMemo } from "react";
 import { getTodayDateKey } from "@/config/widgets";
 import { usePersistedState } from "@/hooks/usePersistedState";
 import { makeId } from "@/lib/id";
+import { plainTextToMarkdown } from "@/lib/plainText";
 import { storage } from "@/lib/storage";
 import { getStarterRecords, MODULE_SCHEMAS } from "@/lib/workspaceSeed";
 import type { ModuleCollection, WorkspaceItem } from "@/types/records";
-
-/** Plain-text preview of a note; decodes entities like `&amp;` as it goes. */
-function stripHtml(html: string): string {
-  const spaced = html.replace(/<\/(p|h[1-6]|li|blockquote|pre)>/g, "$& ");
-  const text =
-    new DOMParser().parseFromString(spaced, "text/html").body.textContent ?? "";
-  return text.replace(/\s+/g, " ").trim().slice(0, 140);
-}
-
-function escapeHtml(text: string): string {
-  return text
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;");
-}
 
 interface StoredModuleFile {
   version: 1;
@@ -39,6 +25,7 @@ function useCollection(collection: ModuleCollection) {
     onSeed: async () => {
       const { notes } = getStarterRecords(collection);
       for (const [pageId, body] of Object.entries(notes)) {
+        await storage.markAsStarter(`pages/${pageId}.md`, body);
         await storage.writeMarkdown(pageId, body);
       }
     },
@@ -89,7 +76,7 @@ export function useModuleRecords(onLogActivity?: () => void) {
         updatedAt: Date.now(),
       };
       persistCollection(collection, (list) => [item, ...list]);
-      void storage.writeMarkdown(id, "<p></p>");
+      void storage.writeMarkdown(id, "");
       onLogActivity?.();
       return item;
     },
@@ -141,9 +128,14 @@ export function useModuleRecords(onLogActivity?: () => void) {
   );
 
   const saveNoteContent = useCallback(
-    async (collection: ModuleCollection, item: WorkspaceItem, html: string) => {
-      await storage.writeMarkdown(item.pageId, html);
-      const excerpt = stripHtml(html);
+    async (
+      collection: ModuleCollection,
+      item: WorkspaceItem,
+      markdown: string,
+      plainText: string,
+    ) => {
+      await storage.writeMarkdown(item.pageId, markdown);
+      const excerpt = plainText.replace(/\s+/g, " ").trim().slice(0, 140);
       if (excerpt !== item.excerpt) {
         updateItem(collection, item.id, { excerpt });
       }
@@ -163,7 +155,7 @@ export function useModuleRecords(onLogActivity?: () => void) {
         status: "Draft",
         excerpt: clean.slice(0, 140),
       });
-      void storage.writeMarkdown(item.pageId, `<p>${escapeHtml(clean)}</p>`);
+      void storage.writeMarkdown(item.pageId, plainTextToMarkdown(clean));
     },
     [createItem],
   );
@@ -178,7 +170,7 @@ export function useModuleRecords(onLogActivity?: () => void) {
   );
 
   return {
-    hydrated: planner.hydrated && workouts.hydrated && journal.hydrated,
+    settled: planner.settled && workouts.settled && journal.settled,
     byCollection,
     captureNote,
     createItem,

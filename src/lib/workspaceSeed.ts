@@ -121,11 +121,11 @@ export function getStarterRecords(collection: ModuleCollection): {
     ];
     const notes: Record<string, string> = {
       "plan-1":
-        "<h2>Travel Prep</h2><ul data-type=\"taskList\"><li data-type=\"taskItem\" data-checked=\"true\"><p>Refresh currency rates before flight</p></li><li data-type=\"taskItem\" data-checked=\"false\"><p>Download offline maps</p></li><li data-type=\"taskItem\" data-checked=\"false\"><p>Pack USB-C power bank</p></li></ul>",
+        "## Travel Prep\n\n- [x] Refresh currency rates before flight\n- [ ] Download offline maps\n- [ ] Pack USB-C power bank",
       "plan-2":
-        "<h2>Phase 4 Storage Notes</h2><p>Switch seamlessly between <code>Tauri Rust FS</code> and <code>IndexedDB + Dropbox API</code> using the same <code>pages/&lt;id&gt;.md</code> + <code>data/*.json</code> structure.</p>",
-      "plan-3": "<p>All stocked for the week. Budget updated in the Budget tab.</p>",
-      "plan-4": "<p>Aim for the 9:30 AM entry window to beat the afternoon crowd.</p>",
+        "## Phase 4 Storage Notes\n\nSwitch seamlessly between `Tauri Rust FS` and `IndexedDB + Dropbox API` using the same `pages/<id>.md` + `data/*.json` structure.",
+      "plan-3": "All stocked for the week. Budget updated in the Budget tab.",
+      "plan-4": "Aim for the 9:30 AM entry window to beat the afternoon crowd.",
     };
     return { items, notes };
   }
@@ -183,10 +183,10 @@ export function getStarterRecords(collection: ModuleCollection): {
     ];
     const notes: Record<string, string> = {
       "wo-1":
-        "<h2>Session Plan</h2><ul data-type=\"taskList\"><li data-type=\"taskItem\" data-checked=\"false\"><p>Incline Dumbbell Press — 4×8</p></li><li data-type=\"taskItem\" data-checked=\"false\"><p>Overhead Press — 4×6</p></li><li data-type=\"taskItem\" data-checked=\"false\"><p>Cable Lateral Raises — 4×15</p></li><li data-type=\"taskItem\" data-checked=\"false\"><p>Triceps Rope Pushdowns — 4×12</p></li></ul>",
-      "wo-2": "<p>Solid grip strength throughout. Keep 90s rest between weighted pull-up sets.</p>",
-      "wo-3": "<p>Depth felt consistent. Increase squat working weight slightly next cycle.</p>",
-      "wo-4": "<p>Easy conversational pace around the park loop + 10m stretching.</p>",
+        "## Session Plan\n\n- [ ] Incline Dumbbell Press — 4×8\n- [ ] Overhead Press — 4×6\n- [ ] Cable Lateral Raises — 4×15\n- [ ] Triceps Rope Pushdowns — 4×12",
+      "wo-2": "Solid grip strength throughout. Keep 90s rest between weighted pull-up sets.",
+      "wo-3": "Depth felt consistent. Increase squat working weight slightly next cycle.",
+      "wo-4": "Easy conversational pace around the park loop + 10m stretching.",
     };
     return { items, notes };
   }
@@ -232,11 +232,11 @@ export function getStarterRecords(collection: ModuleCollection): {
   ];
   const notes: Record<string, string> = {
     "jrn-1":
-      "<h2>Today</h2><p>Built out the Homescreen Bento Grid, Budget safe-to-spend tracking, and the TipTap note drawer. Having a <strong>local-first</strong> canvas with no popups or clutter makes planning genuinely enjoyable.</p><blockquote><p>Keep tools calm so thinking stays loud.</p></blockquote>",
+      "## Today\n\nBuilt out the Homescreen Bento Grid, Budget safe-to-spend tracking, and the TipTap note drawer. Having a **local-first** canvas with no popups or clutter makes planning genuinely enjoyable.\n\n> Keep tools calm so thinking stays loud.",
     "jrn-2":
-      "<p>Note to self: use the quick currency converter right from the top bar when grabbing coffee or transit passes abroad.</p>",
+      "Note to self: use the quick currency converter right from the top bar when grabbing coffee or transit passes abroad.",
     "jrn-3":
-      "<p>Three wins from the week:</p><ul data-type=\"taskList\"><li data-type=\"taskItem\" data-checked=\"true\"><p>Consistent workouts</p></li><li data-type=\"taskItem\" data-checked=\"true\"><p>Tracked spending daily</p></li><li data-type=\"taskItem\" data-checked=\"true\"><p>Kept desk clear before sleep</p></li></ul>",
+      "Three wins from the week:\n\n- [x] Consistent workouts\n- [x] Tracked spending daily\n- [x] Kept desk clear before sleep",
   };
   return { items, notes };
 }

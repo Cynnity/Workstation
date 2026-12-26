@@ -15,6 +15,8 @@ const DEVICE_ONLY_SETTINGS: ReadonlySet<string> = new Set([
   DROPBOX_KEY,
   DROPBOX_VERIFIER_KEY,
   PREF_KEYS.dropboxFolder,
+  PREF_KEYS.syncRemoteId,
+  PREF_KEYS.lastSyncAt,
 ]);
 
 export interface DropboxConfig {
@@ -23,8 +25,9 @@ export interface DropboxConfig {
   refreshToken?: string;
   /** Epoch ms when `accessToken` stops working (Dropbox issues ~4h tokens) */
   expiresAt?: number;
+  /** Tells one Dropbox account from another */
+  accountId?: string;
   connectedAt?: number;
-  lastSyncAt?: number;
 }
 
 function base64UrlEncode(buffer: ArrayBuffer): string {
@@ -65,6 +68,7 @@ interface TokenResponse {
   access_token?: string;
   refresh_token?: string;
   expires_in?: number;
+  account_id?: string;
 }
 
 function getRedirectUri(): string {
@@ -140,13 +144,14 @@ export async function completeDropboxPkceIfPresent(): Promise<boolean> {
     accessToken: token.access_token,
     refreshToken: token.refresh_token,
     expiresAt: expiryFrom(token),
+    accountId: token.account_id,
     connectedAt: Date.now(),
   });
   return true;
 }
 
 /** Returns a working access token, refreshing it when it is about to expire. */
-async function getValidAccessToken(): Promise<string | null> {
+export async function getValidAccessToken(): Promise<string | null> {
   const cfg = await getDropboxConfig();
   if (!cfg.accessToken) return null;
   const isFresh = cfg.expiresAt && cfg.expiresAt - Date.now() > 60_000;
@@ -166,39 +171,6 @@ async function getValidAccessToken(): Promise<string | null> {
     expiresAt: expiryFrom(token),
   });
   return token.access_token;
-}
-
-/** Maps a Dexie record id to its file name under `data/` */
-export function recordFileName(recordId: string): string {
-  return recordId.startsWith("json:") ? recordId.slice(5) : `${recordId}.json`;
-}
-
-/** Uploads a single JSON/Markdown file to Dropbox app folder */
-export async function uploadDropboxFile(
-  path: string,
-  contents: string,
-  accessToken: string,
-): Promise<void> {
-  const res = await fetch("https://content.dropboxapi.com/2/files/upload", {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${accessToken}`,
-      "Content-Type": "application/octet-stream",
-      "Dropbox-API-Arg": JSON.stringify({
-        path: path.startsWith("/") ? path : `/${path}`,
-        mode: "overwrite",
-        autorename: false,
-        mute: true,
-      }),
-    },
-    body: contents,
-  });
-  if (res.status === 401) {
-    throw new Error("Dropbox sign-in expired. Disconnect and connect again.");
-  }
-  if (!res.ok) {
-    throw new Error(`Dropbox upload failed (${res.status})`);
-  }
 }
 
 /** Exports the entire Dexie workstation database as a portable JSON backup */
@@ -254,49 +226,4 @@ export async function importFullBackupJson(rawJson: string): Promise<void> {
       if (parsed.activityLog?.length) await db.activityLog.bulkPut(parsed.activityLog);
     },
   );
-}
-
-/** Syncs all local records & Markdown pages straight to Dropbox when connected */
-export async function syncAllToDropbox(): Promise<{
-  uploaded: number;
-  message: string;
-}> {
-  const accessToken = await getValidAccessToken();
-  if (!accessToken) {
-    return {
-      uploaded: 0,
-      message: "Connect Dropbox with your App Key first to sync online.",
-    };
-  }
-
-  const startedAt = Date.now();
-  const [pages, records] = await Promise.all([
-    db.pages.toArray(),
-    db.records.toArray(),
-  ]);
-
-  let uploaded = 0;
-  for (const page of pages) {
-    await uploadDropboxFile(`pages/${page.id}.md`, page.markdown, accessToken);
-    uploaded += 1;
-  }
-  for (const rec of records) {
-    await uploadDropboxFile(
-      `data/${recordFileName(rec.id)}`,
-      JSON.stringify(rec.payload, null, 2),
-      accessToken,
-    );
-    uploaded += 1;
-  }
-
-  // Keep anything edited while the upload was running queued for next time
-  await db.syncQueue.where("createdAt").below(startedAt).delete();
-  await saveDropboxConfig({
-    ...(await getDropboxConfig()),
-    lastSyncAt: Date.now(),
-  });
-  return {
-    uploaded,
-    message: `Synced ${uploaded} files to Dropbox.`,
-  };
 }

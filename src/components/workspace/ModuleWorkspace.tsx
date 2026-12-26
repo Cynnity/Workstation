@@ -33,7 +33,7 @@ interface ModuleWorkspaceProps {
   ) => void;
   onCycleStatus: (id: string) => void;
   onDeleteItem: (id: string) => void;
-  onSaveNote: (item: WorkspaceItem, html: string) => Promise<void>;
+  onSaveNote: (item: WorkspaceItem, markdown: string, plainText: string) => Promise<void>;
 }
 
 const VIEWS: {
@@ -94,7 +94,7 @@ export function ModuleWorkspace({
     const target = items.find((i) => i.id === id);
     const ok = await confirm({
       title: `Delete “${target?.title || "Untitled"}”?`,
-      description: "The entry and its note are removed from this device.",
+      description: "The entry and its note are deleted here and on your synced devices.",
       confirmLabel: "Delete",
     });
     if (ok) onDeleteItem(id);

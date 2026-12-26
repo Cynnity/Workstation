@@ -12,7 +12,7 @@ import {
 } from "@/types/trip";
 
 export function useJapanTrip(onActivity?: () => void) {
-  const { state, hydrated, update: persist } =
+  const { state, settled, update: persist } =
     usePersistedState<JapanTripState>({
       fileName: "japan-trip.json",
       createInitial: createStarterJapanTrip,
@@ -271,7 +271,7 @@ export function useJapanTrip(onActivity?: () => void) {
   );
 
   return {
-    hydrated,
+    settled,
     state,
     stats,
     syncFxRate,

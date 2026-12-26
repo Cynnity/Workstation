@@ -2,9 +2,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "motion/react";
 import { EditorContent, useEditor, useEditorState } from "@tiptap/react";
-import StarterKit from "@tiptap/starter-kit";
-import TaskList from "@tiptap/extension-task-list";
-import TaskItem from "@tiptap/extension-task-item";
 import {
   Bold,
   Check,
@@ -20,7 +17,11 @@ import {
 } from "lucide-react";
 import { useConfirm } from "@/components/ConfirmDialog";
 import { useFocusTrap } from "@/hooks/useFocusTrap";
+import { toNoteMarkdown } from "@/lib/legacyNotes";
+import { noteExtensions } from "@/lib/noteMarkdown";
 import { storage } from "@/lib/storage";
+import { onFileChange } from "@/lib/sync/fileEvents";
+import { mergeText } from "@/lib/sync/merge";
 import type { ModuleSchema, WorkspaceItem } from "@/types/records";
 
 interface NoteDrawerProps {
@@ -32,7 +33,11 @@ interface NoteDrawerProps {
     patch: Partial<Omit<WorkspaceItem, "id" | "collection" | "pageId">>,
   ) => void;
   onDeleteItem: (id: string) => void;
-  onSaveNote: (item: WorkspaceItem, html: string) => Promise<void>;
+  onSaveNote: (
+    item: WorkspaceItem,
+    markdown: string,
+    plainText: string,
+  ) => Promise<void>;
 }
 
 export function NoteDrawer({
@@ -49,7 +54,8 @@ export function NoteDrawer({
   /** Latest unsaved edit, tied to the item it was typed into */
   const pendingRef = useRef<{
     item: WorkspaceItem;
-    html: string;
+    markdown: string;
+    plainText: string;
     timer: number;
   } | null>(null);
   const currentItemRef = useRef<WorkspaceItem | null>(item);
@@ -78,13 +84,15 @@ export function NoteDrawer({
         setSavedState(state);
       }
     };
-    onSaveNoteRef.current(pending.item, pending.html).then(
-      () => report("saved"),
-      (err) => {
-        console.warn("[notes] Save failed:", err);
-        report("error");
-      },
-    );
+    onSaveNoteRef
+      .current(pending.item, pending.markdown, pending.plainText)
+      .then(
+        () => report("saved"),
+        (err) => {
+          console.warn("[notes] Save failed:", err);
+          report("error");
+        },
+      );
   }, [discardPending]);
 
   // Closing the tab or switching apps must not drop the last few keystrokes
@@ -101,12 +109,7 @@ export function NoteDrawer({
   }, [flushPending]);
 
   const editor = useEditor({
-    extensions: [
-      StarterKit,
-      TaskList,
-      TaskItem.configure({ nested: true }),
-    ],
-    content: "<p></p>",
+    extensions: noteExtensions,
     editorProps: {
       attributes: {
         class: "ws-tiptap min-h-[260px] focus:outline-none",
@@ -122,7 +125,8 @@ export function NoteDrawer({
       discardPending();
       pendingRef.current = {
         item: target,
-        html: ed.getHTML(),
+        markdown: ed.getMarkdown().trim(),
+        plainText: ed.getText({ blockSeparator: " " }),
         timer: window.setTimeout(flushPending, 320),
       };
     },
@@ -141,7 +145,7 @@ export function NoteDrawer({
     }),
   });
 
-  // Load linked Markdown/HTML page whenever selected item changes
+  // Load the linked Markdown page whenever the selected item changes
   const itemId = item?.id;
   const pageId = item?.pageId;
   useEffect(() => {
@@ -150,12 +154,17 @@ export function NoteDrawer({
     setSavedState("idle");
     // Read-only until loaded, so typing can't overwrite a note we haven't read
     editor.setEditable(false, false);
-    editor.commands.setContent("<p></p>", { emitUpdate: false });
+    editor.commands.clearContent(false);
 
-    storage.readMarkdown(pageId).then(
+    const load = async () =>
+      toNoteMarkdown((await storage.readMarkdown(pageId)) ?? "");
+    load().then(
       (content) => {
         if (cancelled) return;
-        editor.commands.setContent(content ?? "<p></p>", { emitUpdate: false });
+        editor.commands.setContent(content, {
+          contentType: "markdown",
+          emitUpdate: false,
+        });
         editor.setEditable(true, false);
       },
       (err) => {
@@ -170,10 +179,33 @@ export function NoteDrawer({
     };
   }, [itemId, pageId, editor, flushPending]);
 
+  // The open note may also be edited on another device or in another window
+  useEffect(() => {
+    if (!pageId || !editor) return;
+    return onFileChange(({ path, previous, next }) => {
+      if (path !== `pages/${pageId}.md` || next === null) return;
+      const unsaved = pendingRef.current?.markdown;
+      const merged =
+        unsaved === undefined ? next : mergeText(path, previous, unsaved, next);
+      const cursor = editor.state.selection.anchor;
+      editor.commands.setContent(merged, {
+        contentType: "markdown",
+        // Anything merged in still has to be saved
+        emitUpdate: merged !== next,
+      });
+      if (merged === next) discardPending();
+      if (editor.isFocused) {
+        editor.commands.setTextSelection(
+          Math.min(cursor, editor.state.doc.content.size),
+        );
+      }
+    });
+  }, [pageId, editor, discardPending]);
+
   async function handleDelete(target: WorkspaceItem) {
     const ok = await confirm({
       title: `Delete “${target.title || "Untitled"}”?`,
-      description: "The entry and its note are removed from this device.",
+      description: "The entry and its note are deleted here and on your synced devices.",
       confirmLabel: "Delete",
     });
     if (!ok) return;

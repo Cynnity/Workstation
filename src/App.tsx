@@ -17,6 +17,7 @@ import { TABS } from "@/config/tabs";
 import { ACCENT_PRESETS } from "@/config/widgets";
 import { completeDropboxPkceIfPresent } from "@/lib/dropbox";
 import { COMMAND_KEY_LABEL } from "@/lib/platform";
+import { startAutoSync, syncNow } from "@/lib/sync";
 import {
   fetchLiveWeather,
   fetchUpcomingAnime,
@@ -181,13 +182,22 @@ function Workstation() {
       if (cachedW) setWeather(cachedW);
       if (cachedA.length > 0) setAnimeItems(cachedA);
       try {
-        await completeDropboxPkceIfPresent();
+        if (await completeDropboxPkceIfPresent()) void syncNow();
       } catch (err) {
         console.warn("[dropbox] Sign-in could not be completed:", err);
       }
       reloadLiveFeeds();
     })();
   }, [reloadLiveFeeds]);
+
+  // Syncing before starter data is in place would mistake it for real edits
+  const dataReady =
+    hydrated &&
+    budget.settled &&
+    records.settled &&
+    workouts.settled &&
+    japanTrip.settled;
+  useEffect(() => (dataReady ? startAutoSync() : undefined), [dataReady]);
 
   // An installed app can stay open for days, so refresh when it comes back
   useEffect(() => {
@@ -462,8 +472,8 @@ function Workstation() {
                 }
                 onCycleStatus={(id) => records.cycleStatus(activeTab, id)}
                 onDeleteItem={(id) => records.deleteItem(activeTab, id)}
-                onSaveNote={(item, html) =>
-                  records.saveNoteContent(activeTab, item, html)
+                onSaveNote={(item, markdown, plainText) =>
+                  records.saveNoteContent(activeTab, item, markdown, plainText)
                 }
               />
             )}

@@ -18,14 +18,14 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Separator } from "@/components/ui/separator";
-import { PREF_KEYS, db, getSetting, setSetting } from "@/lib/db";
+import { useSyncStatus } from "@/hooks/useSyncStatus";
+import { PREF_KEYS, getSetting } from "@/lib/db";
 import {
   exportFullBackupJson,
   getDropboxConfig,
   importFullBackupJson,
   saveDropboxConfig,
   startDropboxPkceAuth,
-  syncAllToDropbox,
 } from "@/lib/dropbox";
 import {
   getSavedWeatherCity,
@@ -34,7 +34,8 @@ import {
 } from "@/lib/liveApis";
 import { getTodayDateKey } from "@/config/widgets";
 import { downloadTextFile } from "@/lib/download";
-import { adoptDesktopFolder, storage } from "@/lib/storage";
+import { isTauriRuntime } from "@/lib/storage";
+import { connectFolder, syncNow } from "@/lib/sync";
 
 interface SyncSettingsDialogProps {
   open: boolean;
@@ -53,10 +54,8 @@ export function SyncSettingsDialog({
   onOpenChange,
   onWeatherCityChanged,
 }: SyncSettingsDialogProps) {
-  const [queueCount, setQueueCount] = useState(0);
   const [appKey, setAppKey] = useState("");
   const [connected, setConnected] = useState(false);
-  const [lastSyncAt, setLastSyncAt] = useState<number | null>(null);
   const [dropboxFolder, setDropboxFolder] = useState("");
   const [cityInput, setCityInput] = useState("");
   const [currentCity, setCurrentCity] = useState("Tokyo");
@@ -65,24 +64,21 @@ export function SyncSettingsDialog({
   const importRef = useRef<HTMLInputElement | null>(null);
 
   const confirm = useConfirm();
-  const envStatus = storage.getStatus();
-  const isDesktop = envStatus.environment === "tauri";
+  const sync = useSyncStatus();
+  const isDesktop = isTauriRuntime();
 
   useEffect(() => {
     if (!open) return;
     setStatusMsg(null);
     void (async () => {
-      const [cfg, folder, qCount, loc] = await Promise.all([
+      const [cfg, folder, loc] = await Promise.all([
         getDropboxConfig(),
         getSetting<string>(PREF_KEYS.dropboxFolder, ""),
-        db.syncQueue.count(),
         getSavedWeatherCity(),
       ]);
       setAppKey(cfg.appKey);
       setConnected(Boolean(cfg.accessToken));
-      setLastSyncAt(cfg.lastSyncAt ?? null);
       setDropboxFolder(folder);
-      setQueueCount(qCount);
       setCurrentCity(loc.city);
     })();
   }, [open]);
@@ -118,10 +114,6 @@ export function SyncSettingsDialog({
     setBusy(true);
     try {
       await importFullBackupJson(await file.text());
-      // On desktop the folder is read first, so it needs the restored files too
-      if (isDesktop && (await getSetting<string>(PREF_KEYS.dropboxFolder, ""))) {
-        await storage.syncNow();
-      }
       setStatusMsg("Backup imported! Reloading workspace…");
       reloadSoon();
     } catch (err) {
@@ -135,30 +127,12 @@ export function SyncSettingsDialog({
     const folder = dropboxFolder.trim();
     setBusy(true);
     try {
-      const { added, kept } = folder
-        ? await adoptDesktopFolder(folder)
-        : { added: 0, kept: 0 };
-      await setSetting(PREF_KEYS.dropboxFolder, folder);
+      const result = await connectFolder(folder);
       setStatusMsg(
-        folder
-          ? `Folder connected: ${added} files copied in, ${kept} existing files kept. Reloading…`
-          : "Folder disconnected. Reloading…",
+        folder ? `Folder connected. ${result.message}` : "Folder disconnected.",
       );
-      reloadSoon();
     } catch (err) {
       setStatusMsg(describeError(err, "That folder can't be used."));
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function handleMirrorNow() {
-    setBusy(true);
-    try {
-      setStatusMsg((await storage.syncNow()).message);
-      setQueueCount(await db.syncQueue.count());
-    } catch (err) {
-      setStatusMsg(describeError(err, "Mirroring failed."));
     } finally {
       setBusy(false);
     }
@@ -176,24 +150,16 @@ export function SyncSettingsDialog({
     }
   }
 
-  async function handleDropboxSync() {
-    setBusy(true);
-    try {
-      const res = await syncAllToDropbox();
-      setStatusMsg(res.message);
-      setQueueCount(await db.syncQueue.count());
-      if (res.uploaded > 0) setLastSyncAt(Date.now());
-    } catch (err) {
-      setStatusMsg(describeError(err, "Sync failed."));
-    } finally {
-      setBusy(false);
-    }
+  async function handleSyncNow() {
+    setStatusMsg(null);
+    await syncNow();
   }
 
   async function handleDisconnectDropbox() {
     await saveDropboxConfig({ appKey });
     setConnected(false);
-    setStatusMsg("Disconnected Dropbox token.");
+    await syncNow();
+    setStatusMsg("Dropbox disconnected. Your data stays on this device.");
   }
 
   async function handleSetCity(e: React.FormEvent) {
@@ -230,8 +196,9 @@ export function SyncSettingsDialog({
             Sync, APIs &amp; Data Hub
           </DialogTitle>
           <DialogDescription className="text-[#a1a19e]">
-            {envStatus.adapterName} · {queueCount} queued local{" "}
-            {queueCount === 1 ? "change" : "changes"}
+            {sync.message}
+            {sync.lastSyncAt &&
+              ` Last synced ${new Date(sync.lastSyncAt).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}.`}
           </DialogDescription>
         </DialogHeader>
 
@@ -351,12 +318,14 @@ export function SyncSettingsDialog({
                 <Button
                   type="button"
                   size="sm"
-                  disabled={busy}
-                  onClick={() => void handleDropboxSync()}
+                  disabled={sync.phase === "syncing"}
+                  onClick={() => void handleSyncNow()}
                   className="gap-1.5 border-transparent text-[#141414]"
                   style={{ backgroundColor: "var(--ws-accent)" }}
                 >
-                  <RefreshCw className={`h-3.5 w-3.5 ${busy ? "animate-spin" : ""}`} />
+                  <RefreshCw
+                    className={`h-3.5 w-3.5 ${sync.phase === "syncing" ? "animate-spin" : ""}`}
+                  />
                   Sync Now
                 </Button>
                 <Button
@@ -368,11 +337,9 @@ export function SyncSettingsDialog({
                 >
                   Disconnect
                 </Button>
-                {lastSyncAt && (
-                  <span className="text-[10px] text-ink-muted">
-                    Last: {new Date(lastSyncAt).toLocaleTimeString()}
-                  </span>
-                )}
+                <span className="text-[10px] text-ink-muted">
+                  Syncs automatically while the app is open
+                </span>
               </div>
             )}
           </div>
@@ -409,11 +376,11 @@ export function SyncSettingsDialog({
                     type="button"
                     size="sm"
                     variant="outline"
-                    disabled={busy}
-                    onClick={() => void handleMirrorNow()}
+                    disabled={sync.phase === "off" || sync.phase === "syncing"}
+                    onClick={() => void handleSyncNow()}
                     className="border-white/[0.12] bg-white/[0.04]"
                   >
-                    Mirror now
+                    Sync now
                   </Button>
                 </div>
               </div>

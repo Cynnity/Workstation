@@ -56,23 +56,122 @@ fn read_workstation_file(base_dir: String, rel_path: String) -> Result<Option<St
     }
 }
 
+/// Returned when a file no longer has the contents the caller last saw.
+/// Must match `CHANGED` in src/lib/sync/folderRemote.ts
+const CHANGED: &str = "changed-elsewhere";
+
+#[derive(serde::Serialize, Debug, PartialEq)]
+struct FileEntry {
+    path: String,
+    rev: String,
+}
+
+/// Identifies file contents (64-bit FNV-1a plus length). It only has to notice
+/// edits, not resist tampering, and must stay the same between app versions.
+fn revision(contents: &[u8]) -> String {
+    let hash = contents.iter().fold(0xcbf2_9ce4_8422_2325_u64, |hash, byte| {
+        (hash ^ u64::from(*byte)).wrapping_mul(0x0100_0000_01b3)
+    });
+    format!("{hash:016x}-{}", contents.len())
+}
+
+fn current_revision(target: &Path) -> std::io::Result<Option<String>> {
+    match fs::read(target) {
+        Ok(contents) => Ok(Some(revision(&contents))),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
+        Err(e) => Err(e),
+    }
+}
+
+fn list_files(base_dir: &str) -> Result<Vec<FileEntry>, String> {
+    let mut entries = Vec::new();
+    for folder in ["data", "pages"] {
+        let dir = safe_join(base_dir, folder)?;
+        let files = match fs::read_dir(&dir) {
+            Ok(files) => files,
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => continue,
+            Err(e) => return Err(format!("Failed reading {folder}: {e}")),
+        };
+        for file in files {
+            let file = file.map_err(|e| format!("Failed reading {folder}: {e}"))?;
+            let Ok(name) = file.file_name().into_string() else {
+                continue;
+            };
+            if !file.path().is_file() || name.ends_with(".tmp") {
+                continue;
+            }
+            // A file removed since the listing began is simply not listed
+            if let Some(rev) = current_revision(&file.path())
+                .map_err(|e| format!("Failed reading {folder}/{name}: {e}"))?
+            {
+                entries.push(FileEntry {
+                    path: format!("{folder}/{name}"),
+                    rev,
+                });
+            }
+        }
+    }
+    Ok(entries)
+}
+
+fn write_checked(
+    target: &Path,
+    contents: &str,
+    expected_rev: Option<&str>,
+) -> Result<String, String> {
+    let current = current_revision(target).map_err(|e| e.to_string())?;
+    if current.as_deref() != expected_rev {
+        return Err(CHANGED.to_string());
+    }
+    write_atomic(target, contents).map_err(|e| e.to_string())?;
+    Ok(revision(contents.as_bytes()))
+}
+
+fn delete_checked(target: &Path, expected_rev: &str) -> Result<(), String> {
+    match current_revision(target).map_err(|e| e.to_string())? {
+        None => Ok(()),
+        Some(rev) if rev == expected_rev => fs::remove_file(target).map_err(|e| e.to_string()),
+        Some(_) => Err(CHANGED.to_string()),
+    }
+}
+
+#[tauri::command]
+fn list_workstation_files(base_dir: String) -> Result<Vec<FileEntry>, String> {
+    list_files(&base_dir)
+}
+
+/// Writes only if the file still has `expected_rev` (`None`: it must not exist).
 #[tauri::command]
 fn write_workstation_file(
     base_dir: String,
     rel_path: String,
     contents: String,
+    expected_rev: Option<String>,
+) -> Result<String, String> {
+    let target = safe_join(&base_dir, &rel_path)?;
+    write_checked(&target, &contents, expected_rev.as_deref())
+}
+
+#[tauri::command]
+fn delete_workstation_file(
+    base_dir: String,
+    rel_path: String,
+    expected_rev: String,
 ) -> Result<(), String> {
     let target = safe_join(&base_dir, &rel_path)?;
-    write_atomic(&target, &contents).map_err(|e| format!("Failed writing {rel_path}: {e}"))
+    delete_checked(&target, &expected_rev)
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_notification::init())
         .invoke_handler(tauri::generate_handler![
+            list_workstation_files,
             read_workstation_file,
-            write_workstation_file
+            write_workstation_file,
+            delete_workstation_file
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
@@ -120,5 +219,37 @@ mod tests {
         assert_eq!(fs::read_to_string(&target).unwrap(), "two");
         assert!(!target.with_file_name("a.json.tmp").exists());
         fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn checked_writes_refuse_to_overwrite_newer_contents() {
+        let dir = base().join("checked");
+        let target = dir.join("pages").join("a.md");
+        let first = write_checked(&target, "one", None).unwrap();
+        assert_eq!(write_checked(&target, "x", None).unwrap_err(), CHANGED);
+
+        let second = write_checked(&target, "two", Some(&first)).unwrap();
+        assert_eq!(write_checked(&target, "x", Some(&first)).unwrap_err(), CHANGED);
+        assert_eq!(delete_checked(&target, &first).unwrap_err(), CHANGED);
+        assert_eq!(fs::read_to_string(&target).unwrap(), "two");
+
+        let listed = list_files(dir.to_str().unwrap()).unwrap();
+        assert_eq!(
+            listed,
+            vec![FileEntry {
+                path: "pages/a.md".to_string(),
+                rev: second.clone()
+            }]
+        );
+        delete_checked(&target, &second).unwrap();
+        assert!(!target.exists());
+        fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn lists_nothing_in_an_empty_folder_and_rejects_relative_ones() {
+        let dir = base().join("empty");
+        assert_eq!(list_files(dir.to_str().unwrap()).unwrap(), vec![]);
+        assert!(list_files("relative").is_err());
     }
 }
