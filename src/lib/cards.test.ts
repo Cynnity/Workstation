@@ -20,6 +20,7 @@ describe("searching", () => {
     ["charizard 4", true],
     ["Charizard 004/102", true],
     ["base charizard", true],
+    ["charizard 4/100", false],
     ["charizard 5", false],
     ["charizard jungle", false],
   ])("%s → %s", (q, expected) => expect(matchesQuery(charizard, q)).toBe(expected));

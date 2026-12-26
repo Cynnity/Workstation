@@ -52,7 +52,11 @@ export function matchesQuery(
     .every((word) => {
       const digits = word.replace(/^#/, "");
       if (/^\d+(\/\w+)?$/.test(digits)) {
-        return trimNumber(digits) === number || words.includes(digits);
+        // "4/102" also names the size of the set, where the card shows one
+        const size = digits.split("/")[1];
+        const setSize = card.number.split("/")[1];
+        const sizeFits = !size || !setSize || trimNumber(size) === trimNumber(setSize);
+        return (trimNumber(digits) === number && sizeFits) || words.includes(digits);
       }
       return text.includes(word) || trimNumber(digits) === number;
     });
