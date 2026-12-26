@@ -32,6 +32,10 @@ export function unitPrice(item: CardItem, book: PriceBook): number | null {
   return item.customUsd ?? book[priceKey(item)]?.usd[item.finish] ?? null;
 }
 
+/** A wishlist card that costs no more than the user wants to pay. */
+export const reachedTarget = (item: CardItem, price: number | null) =>
+  item.targetUsd !== undefined && price !== null && price <= item.targetUsd;
+
 export const plain = (text: string) =>
   text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 

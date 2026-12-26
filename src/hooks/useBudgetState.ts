@@ -17,6 +17,7 @@ import type {
   ExpenseEntry,
   MonthKey,
   RecurringBill,
+  SavingsGoal,
 } from "@/types/budget";
 
 export function useBudgetState(onLogActivity?: () => void) {
@@ -242,6 +243,42 @@ export function useBudgetState(onLogActivity?: () => void) {
     [persist, undo],
   );
 
+  const addGoal = useCallback(
+    (goal: Omit<SavingsGoal, "id" | "saved">) =>
+      persist((prev) => ({
+        ...prev,
+        goals: [...(prev.goals ?? []), { ...goal, id: makeId("goal"), saved: 0 }],
+      })),
+    [persist],
+  );
+
+  const saveToGoal = useCallback(
+    (id: string, amount: number) =>
+      persist((prev) => ({
+        ...prev,
+        goals: prev.goals?.map((g) =>
+          g.id === id
+            ? { ...g, saved: Math.max(0, Math.round((g.saved + amount) * 100) / 100) }
+            : g,
+        ),
+      })),
+    [persist],
+  );
+
+  const deleteGoal = useCallback(
+    (id: string) =>
+      persist((prev) => {
+        const goals = removeById(prev.goals ?? [], id);
+        if (goals.removed) {
+          undo(goals.removed.name, () =>
+            persist((now) => ({ ...now, goals: goals.restore(now.goals ?? []) })),
+          );
+        }
+        return { ...prev, goals: goals.rest };
+      }),
+    [persist, undo],
+  );
+
   const clearMonthExpenses = useCallback(() => {
     persist((prev) => ({
       ...prev,
@@ -271,5 +308,8 @@ export function useBudgetState(onLogActivity?: () => void) {
     toggleBillActive,
     deleteBill,
     clearMonthExpenses,
+    addGoal,
+    saveToGoal,
+    deleteGoal,
   };
 }

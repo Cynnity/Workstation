@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/button";
 import { useNow } from "@/hooks/useNow";
 import type { useJapanTrip } from "@/hooks/useJapanTrip";
 import { lookupJapanesePlace } from "@/lib/liveApis";
-import { dateInTokyo, getTripStatus } from "@/lib/today";
+import { dateInTokyo, getCurrentTripStatus } from "@/lib/today";
 import {
   bookingsOn,
   dailyYen,
@@ -44,7 +44,7 @@ export function TravelDay({ trip }: TravelDayProps) {
   const { state, stats } = trip;
   const now = useNow(30_000);
   const tokyoDate = dateInTokyo(now);
-  const status = getTripStatus(state.days, tokyoDate);
+  const status = getCurrentTripStatus(state.days, now);
   const travelling = status?.phase === "during";
 
   const [pickedId, setPickedId] = useState<string | null>(null);

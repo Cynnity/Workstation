@@ -1,10 +1,15 @@
 import {
   PREF_KEYS,
   db,
+  getDeviceId,
   getSetting,
   setSetting,
   type SettingRecord,
 } from "./db";
+import type { ActivityEntry, FocusModeConfig } from "@/types/workstation";
+import { generatePkcePair, getRedirectUri } from "./pkce";
+import { SPOTIFY_AUTH_KEY, SPOTIFY_PENDING_KEY } from "./spotify";
+import { activityFromLegacy, layoutsFromLegacy } from "./workspaceFiles";
 
 const DROPBOX_KEY = "sync.dropboxConfig";
 const DROPBOX_VERIFIER_KEY = "sync.dropboxPkceVerifier";
@@ -14,9 +19,12 @@ const TOKEN_URL = "https://api.dropboxapi.com/oauth2/token";
 const DEVICE_ONLY_SETTINGS: ReadonlySet<string> = new Set([
   DROPBOX_KEY,
   DROPBOX_VERIFIER_KEY,
+  SPOTIFY_AUTH_KEY,
+  SPOTIFY_PENDING_KEY,
   PREF_KEYS.dropboxFolder,
   PREF_KEYS.syncRemoteId,
   PREF_KEYS.lastSyncAt,
+  PREF_KEYS.deviceId,
 ]);
 
 export interface DropboxConfig {
@@ -28,27 +36,6 @@ export interface DropboxConfig {
   /** Tells one Dropbox account from another */
   accountId?: string;
   connectedAt?: number;
-}
-
-function base64UrlEncode(buffer: ArrayBuffer): string {
-  const bytes = new Uint8Array(buffer);
-  let binary = "";
-  for (let i = 0; i < bytes.byteLength; i++) {
-    binary += String.fromCharCode(bytes[i]);
-  }
-  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-}
-
-async function generatePkcePair(): Promise<{
-  verifier: string;
-  challenge: string;
-}> {
-  const random = new Uint8Array(32);
-  crypto.getRandomValues(random);
-  const verifier = base64UrlEncode(random.buffer);
-  const data = new TextEncoder().encode(verifier);
-  const digest = await crypto.subtle.digest("SHA-256", data);
-  return { verifier, challenge: base64UrlEncode(digest) };
 }
 
 export async function getDropboxConfig(): Promise<DropboxConfig> {
@@ -69,11 +56,6 @@ interface TokenResponse {
   refresh_token?: string;
   expires_in?: number;
   account_id?: string;
-}
-
-/** Dropbox only accepts the registered address, whatever page is open. */
-export function getRedirectUri(): string {
-  return `${window.location.origin}${import.meta.env.BASE_URL}`;
 }
 
 async function requestToken(
@@ -181,12 +163,10 @@ export async function getValidAccessToken(): Promise<string | null> {
 
 /** Exports the entire Dexie workstation database as a portable JSON backup */
 export async function exportFullBackupJson(): Promise<string> {
-  const [settings, focusModes, pages, records, activityLog] = await Promise.all([
+  const [settings, pages, records] = await Promise.all([
     db.settings.toArray(),
-    db.focusModes.toArray(),
     db.pages.toArray(),
     db.records.toArray(),
-    db.activityLog.toArray(),
   ]);
   return JSON.stringify(
     {
@@ -194,10 +174,8 @@ export async function exportFullBackupJson(): Promise<string> {
       version: 1,
       exportedAt: new Date().toISOString(),
       settings: settings.filter((s) => !DEVICE_ONLY_SETTINGS.has(s.key)),
-      focusModes,
       pages,
       records,
-      activityLog,
     },
     null,
     2,
@@ -209,10 +187,10 @@ export async function importFullBackupJson(rawJson: string): Promise<void> {
   const parsed = JSON.parse(rawJson) as {
     schema?: string;
     settings?: SettingRecord[];
-    focusModes?: Parameters<typeof db.focusModes.bulkPut>[0];
+    focusModes?: FocusModeConfig[];
     pages?: Parameters<typeof db.pages.bulkPut>[0];
     records?: Parameters<typeof db.records.bulkPut>[0];
-    activityLog?: Parameters<typeof db.activityLog.bulkPut>[0];
+    activityLog?: ActivityEntry[];
   };
   if (parsed.schema !== "my-workstation-backup") {
     throw new Error("Invalid Workstation backup file.");
@@ -221,15 +199,27 @@ export async function importFullBackupJson(rawJson: string): Promise<void> {
   const settings = (parsed.settings ?? []).filter(
     (s) => !DEVICE_ONLY_SETTINGS.has(s.key),
   );
-  await db.transaction(
-    "rw",
-    [db.settings, db.focusModes, db.pages, db.records, db.activityLog],
-    async () => {
-      if (settings.length) await db.settings.bulkPut(settings);
-      if (parsed.focusModes?.length) await db.focusModes.bulkPut(parsed.focusModes);
-      if (parsed.pages?.length) await db.pages.bulkPut(parsed.pages);
-      if (parsed.records?.length) await db.records.bulkPut(parsed.records);
-      if (parsed.activityLog?.length) await db.activityLog.bulkPut(parsed.activityLog);
-    },
-  );
+  // Older backups kept layouts and activity outside the data files
+  const records = [...(parsed.records ?? [])];
+  const addLegacy = (name: string, payload: object) => {
+    if (records.some((r) => r.id === `json:${name}`)) return;
+    records.push({
+      id: `json:${name}`,
+      collection: "misc",
+      payload: payload as Record<string, unknown>,
+      updatedAt: Date.now(),
+    });
+  };
+  if (parsed.focusModes?.length) {
+    const seed = settings.find((s) => s.key === "ui.layoutSeedVersion");
+    addLegacy("layouts.json", layoutsFromLegacy(parsed.focusModes, Number(seed?.value ?? 0)));
+  }
+  if (parsed.activityLog?.length) {
+    addLegacy("activity.json", activityFromLegacy(parsed.activityLog, await getDeviceId()));
+  }
+  await db.transaction("rw", [db.settings, db.pages, db.records], async () => {
+    if (settings.length) await db.settings.bulkPut(settings);
+    if (parsed.pages?.length) await db.pages.bulkPut(parsed.pages);
+    if (records.length) await db.records.bulkPut(records);
+  });
 }

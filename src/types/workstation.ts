@@ -23,6 +23,9 @@ export type WidgetType =
   | "workout-streak"
   | "journal-prompt"
   | "quick-capture"
+  | "habits"
+  | "countdowns"
+  | "cards"
   | "streak-heatmap";
 
 export type GridDensity = "cozy" | "compact";

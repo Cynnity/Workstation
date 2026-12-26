@@ -17,6 +17,9 @@ export const DEFAULT_FOCUS_MODES: FocusModeConfig[] = [
       { id: "def-planner", type: "planner-queue", size: "2x1" },
       { id: "def-workout", type: "workout-streak", size: "1x1" },
       { id: "def-journal", type: "journal-prompt", size: "1x1" },
+      { id: "default-habits", type: "habits", size: "2x1" },
+      { id: "default-countdowns", type: "countdowns", size: "1x1" },
+      { id: "default-cards", type: "cards", size: "1x1" },
     ],
   },
   {
@@ -32,6 +35,7 @@ export const DEFAULT_FOCUS_MODES: FocusModeConfig[] = [
       { id: "sch-streak", type: "streak-heatmap", size: "2x1" },
       { id: "sch-capture", type: "quick-capture", size: "2x1" },
       { id: "sch-journal", type: "journal-prompt", size: "2x1" },
+      { id: "school-habits", type: "habits", size: "2x1" },
     ],
   },
   {
@@ -47,6 +51,8 @@ export const DEFAULT_FOCUS_MODES: FocusModeConfig[] = [
       { id: "chl-workout", type: "workout-streak", size: "1x1" },
       { id: "chl-journal", type: "journal-prompt", size: "2x1" },
       { id: "chl-streak", type: "streak-heatmap", size: "2x1" },
+      { id: "chill-countdowns", type: "countdowns", size: "1x1" },
+      { id: "chill-cards", type: "cards", size: "1x1" },
     ],
   },
 ];

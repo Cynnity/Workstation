@@ -1,4 +1,5 @@
 import { Menu } from "lucide-react";
+import { motion } from "motion/react";
 import type { TabId } from "@/types/workstation";
 import { TabIcon } from "./TabIcon";
 
@@ -43,10 +44,17 @@ export function MobileBottomBar({
             type="button"
             onClick={() => onSelectTab(item.id)}
             aria-current={active ? "page" : undefined}
-            className={`flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-lg py-1 text-[10px] font-medium transition-colors ${
+            className={`relative flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-lg py-1 text-[10px] font-medium transition-colors ${
               active ? "text-[var(--ws-accent)]" : "text-ink-soft"
             }`}
           >
+            {active && (
+              <motion.span
+                layoutId="bottom-bar-active"
+                transition={{ type: "spring", stiffness: 480, damping: 36 }}
+                className="absolute inset-x-1 inset-y-1.5 -z-10 rounded-xl bg-[var(--ws-accent-soft)]"
+              />
+            )}
             <TabIcon tab={item.id} className="h-4.5 w-4.5" />
             <span>{item.label}</span>
           </button>

@@ -1,0 +1,114 @@
+import { plain } from "@/lib/cards";
+import type { AnimeShow } from "@/types/anime";
+import type { ExpenseEntry } from "@/types/budget";
+import type { CardItem } from "@/types/cards";
+import type { Habit } from "@/types/life";
+import type { WorkspaceItem } from "@/types/records";
+import type { JapanTripState } from "@/types/trip";
+import { formatCurrency } from "@/lib/budget";
+import { formatDay } from "@/lib/when";
+
+export type FoundKind =
+  | "task"
+  | "journal"
+  | "card"
+  | "expense"
+  | "stop"
+  | "booking"
+  | "show"
+  | "habit";
+
+export interface Found {
+  kind: FoundKind;
+  id: string;
+  title: string;
+  detail: string;
+  /** The day it belongs to, if any */
+  date?: string;
+}
+
+export interface SearchSources {
+  tasks: WorkspaceItem[];
+  journal: WorkspaceItem[];
+  cards: CardItem[];
+  expenses: ExpenseEntry[];
+  trip: JapanTripState;
+  shows: AnimeShow[];
+  habits: Habit[];
+}
+
+/** Everything in the app whose words match, best and newest first. */
+export function searchAll(query: string, from: SearchSources, limit = 8): Found[] {
+  const words = plain(query).split(/\s+/).filter(Boolean);
+  if (words.join("").length < 2) return [];
+
+  const hits: { found: Found; score: number }[] = [];
+  const consider = (found: Found, extra = "") => {
+    const title = plain(found.title);
+    const all = `${title} ${plain(extra)}`;
+    if (!words.every((w) => all.includes(w))) return;
+    const inTitle = words.every((w) => title.includes(w));
+    const starts = title.startsWith(words[0]);
+    hits.push({ found, score: (inTitle ? 2 : 0) + (starts ? 1 : 0) });
+  };
+
+  for (const t of from.tasks) {
+    consider(
+      { kind: "task", id: t.id, title: t.title, detail: formatDay(t.date), date: t.date },
+      `${t.tag} ${t.excerpt}`,
+    );
+  }
+  for (const j of from.journal) {
+    consider(
+      { kind: "journal", id: j.id, title: j.title, detail: formatDay(j.date), date: j.date },
+      `${j.tag} ${j.excerpt}`,
+    );
+  }
+  for (const c of from.cards) {
+    consider(
+      { kind: "card", id: c.id, title: c.name, detail: `${c.setName} ${c.number}`.trim() },
+      `${c.setName} ${c.number} ${c.notes ?? ""}`,
+    );
+  }
+  for (const e of from.expenses) {
+    consider(
+      {
+        kind: "expense",
+        id: e.id,
+        title: e.merchant,
+        detail: `${formatCurrency(e.amount, true)} · ${formatDay(e.date)}`,
+        date: e.date,
+      },
+      e.note,
+    );
+  }
+  for (const day of from.trip.days) {
+    for (const stop of day.stops) {
+      consider(
+        { kind: "stop", id: stop.id, title: stop.title, detail: `Day ${day.dayNumber} · ${day.city}` },
+        `${day.city} ${stop.notes ?? ""}`,
+      );
+    }
+  }
+  for (const b of from.trip.bookings ?? []) {
+    consider(
+      { kind: "booking", id: b.id, title: b.title, detail: b.date ? formatDay(b.date) : b.type },
+      `${b.type} ${b.confirmation} ${b.notes ?? ""}`,
+    );
+  }
+  for (const s of from.shows) {
+    consider({ kind: "show", id: s.id, title: s.title, detail: "Anime" });
+  }
+  for (const h of from.habits) {
+    consider({ kind: "habit", id: h.id, title: h.name, detail: "Habit" });
+  }
+
+  return hits
+    .sort(
+      (a, b) =>
+        b.score - a.score ||
+        (b.found.date ?? "").localeCompare(a.found.date ?? ""),
+    )
+    .slice(0, limit)
+    .map((hit) => hit.found);
+}

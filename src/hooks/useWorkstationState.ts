@@ -1,21 +1,30 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { cloneFocusModes, DEFAULT_FOCUS_MODES } from "../config/focusModes";
+import { DEFAULT_FOCUS_MODES } from "../config/focusModes";
 import { getTodayDateKey, WIDGET_CATALOG } from "../config/widgets";
 import { useTodayKey } from "./useNow";
 import {
   PREF_KEYS,
   dailyReflectionPageId,
   ensureSeedData,
+  getDeviceId,
   getSetting,
-  loadActivityMap,
-  loadFocusModes,
-  recordActivity,
-  saveFocusMode,
   setSetting,
 } from "../lib/db";
 import { playChime, playUiTick } from "../lib/sound";
 import { storage } from "../lib/storage";
 import { onFileChange } from "../lib/sync/fileEvents";
+import {
+  LAYOUT_SEED_VERSION,
+  addActivity,
+  createActivity,
+  createLayouts,
+  sortModes,
+  totalActivity,
+  upgradeModes,
+  type ActivityState,
+  type LayoutsState,
+} from "../lib/workspaceFiles";
+import { usePersistedState } from "./usePersistedState";
 import type {
   AccentPresetId,
   FocusModeConfig,
@@ -35,9 +44,34 @@ function makeWidgetInstanceId(type: WidgetType): string {
 
 export function useWorkstationState() {
   const [hydrated, setHydrated] = useState(false);
-  const [focusModes, setFocusModes] = useState<FocusModeConfig[]>(() =>
-    cloneFocusModes(),
-  );
+  const {
+    state: layouts,
+    settled: layoutsSettled,
+    update: updateLayouts,
+  } = usePersistedState<LayoutsState>({
+    fileName: "layouts.json",
+    createInitial: createLayouts,
+    isValid: (s) => s.version === 1 && Array.isArray(s.modes) && s.modes.length > 0,
+  });
+  const {
+    state: activity,
+    settled: activitySettled,
+    update: updateActivity,
+  } = usePersistedState<ActivityState>({
+    fileName: "activity.json",
+    createInitial: createActivity,
+    isValid: (s) => s.version === 1 && typeof s.days === "object" && s.days !== null,
+  });
+  useEffect(() => {
+    if (!layoutsSettled || layouts.seedVersion >= LAYOUT_SEED_VERSION) return;
+    updateLayouts((prev) => ({
+      ...prev,
+      seedVersion: LAYOUT_SEED_VERSION,
+      modes: upgradeModes(prev.modes, prev.seedVersion),
+    }));
+  }, [layoutsSettled, layouts.seedVersion, updateLayouts]);
+  const focusModes = useMemo(() => sortModes(layouts.modes), [layouts.modes]);
+  const activityMap = useMemo(() => totalActivity(activity), [activity]);
   const [activeFocusModeId, setActiveFocusModeId] =
     useState<FocusModeId>("default");
   const [activeTab, setActiveTabState] = useState<TabId>("homescreen");
@@ -47,7 +81,6 @@ export function useWorkstationState() {
   const [surface, setSurfaceState] = useState<SurfaceStyle>("charcoal");
   const [accentPreset, setAccentPresetState] = useState<AccentPresetId>("auto");
   const [soundEnabled, setSoundEnabledState] = useState(false);
-  const [activityMap, setActivityMap] = useState<Record<string, number>>({});
   const [dailyReflection, setDailyReflectionState] = useState("");
   const [reflectionSavedAt, setReflectionSavedAt] = useState<number | null>(
     null,
@@ -61,7 +94,7 @@ export function useWorkstationState() {
         await ensureSeedData();
         const today = getTodayDateKey();
         const [
-          modes,
+          savedLayouts,
           savedTab,
           savedMode,
           savedCollapsed,
@@ -69,10 +102,9 @@ export function useWorkstationState() {
           savedSurface,
           savedAccent,
           savedSound,
-          savedActivity,
           savedReflection,
         ] = await Promise.all([
-          loadFocusModes(),
+          storage.readJson<LayoutsState>("layouts.json"),
           getSetting<TabId>(PREF_KEYS.activeTab, "homescreen"),
           getSetting<FocusModeId>(PREF_KEYS.activeFocusMode, "default"),
           getSetting<boolean>(PREF_KEYS.sidebarCollapsed, false),
@@ -80,22 +112,18 @@ export function useWorkstationState() {
           getSetting<SurfaceStyle>(PREF_KEYS.surface, "charcoal"),
           getSetting<AccentPresetId>(PREF_KEYS.accentPreset, "auto"),
           getSetting<boolean>(PREF_KEYS.soundEnabled, false),
-          loadActivityMap(),
           storage.readMarkdown(dailyReflectionPageId(today)),
         ]);
 
         if (cancelled) return;
 
-        const resolvedModes = modes.length > 0 ? modes : cloneFocusModes();
-        const modeObj =
-          resolvedModes.find((m) => m.id === savedMode) ?? resolvedModes[0];
-        const safeTab = modeObj.visibleTabs.includes(savedTab)
-          ? savedTab
-          : "homescreen";
-
-        setFocusModes(resolvedModes);
-        setActiveFocusModeId(modeObj.id);
-        setActiveTabState(safeTab);
+        const modes = savedLayouts?.modes ?? DEFAULT_FOCUS_MODES;
+        const mode = modes.find((m) => m.id === savedMode) ?? modes[0];
+        setActiveFocusModeId(mode.id);
+        // Sections hidden in this Focus Mode can be opened, but not started on
+        setActiveTabState(
+          mode.visibleTabs.includes(savedTab) ? savedTab : "homescreen",
+        );
         setSidebarCollapsedState(Boolean(savedCollapsed));
         setDensityState(savedDensity === "compact" ? "compact" : "cozy");
         setSurfaceState(
@@ -105,7 +133,6 @@ export function useWorkstationState() {
         );
         setAccentPresetState(savedAccent || "auto");
         setSoundEnabledState(Boolean(savedSound));
-        setActivityMap(savedActivity);
         setDailyReflectionState(savedReflection ?? "");
       } catch (err) {
         console.warn("[workstation] Failed to hydrate Dexie state:", err);
@@ -223,16 +250,17 @@ export function useWorkstationState() {
 
   const bumpActivity = useCallback(
     async (amount = 1, celebrate = false) => {
-      const today = getTodayDateKey();
-      const nextCount = await recordActivity(amount, today);
-      setActivityMap((prev) => ({ ...prev, [today]: nextCount }));
+      const deviceId = await getDeviceId();
+      updateActivity((prev) =>
+        addActivity(prev, deviceId, getTodayDateKey(), amount),
+      );
       if (celebrate) {
         playChime(soundEnabled);
       } else {
         playUiTick(soundEnabled, 880);
       }
     },
-    [soundEnabled],
+    [soundEnabled, updateActivity],
   );
 
   const saveReflection = useCallback(
@@ -252,19 +280,16 @@ export function useWorkstationState() {
 
   const updateCurrentLayout = useCallback(
     (updater: (current: WidgetInstance[]) => WidgetInstance[]) => {
-      setFocusModes((prev) =>
-        prev.map((mode) => {
-          if (mode.id !== activeFocusMode.id) return mode;
-          const updated: FocusModeConfig = {
-            ...mode,
-            layout: updater(mode.layout),
-          };
-          void saveFocusMode(updated);
-          return updated;
-        }),
-      );
+      updateLayouts((prev) => ({
+        ...prev,
+        modes: prev.modes.map((mode) =>
+          mode.id === activeFocusMode.id
+            ? { ...mode, layout: updater(mode.layout) }
+            : mode,
+        ),
+      }));
     },
-    [activeFocusMode.id],
+    [activeFocusMode.id, updateLayouts],
   );
 
   const addWidget = useCallback(
@@ -335,11 +360,11 @@ export function useWorkstationState() {
       visibleTabs: [...preset.visibleTabs],
       layout: preset.layout.map((widget) => ({ ...widget })),
     };
-    setFocusModes((prev) =>
-      prev.map((m) => (m.id === restored.id ? restored : m)),
-    );
-    void saveFocusMode(restored);
-  }, [activeFocusMode.id, soundEnabled]);
+    updateLayouts((prev) => ({
+      ...prev,
+      modes: prev.modes.map((m) => (m.id === restored.id ? restored : m)),
+    }));
+  }, [activeFocusMode.id, soundEnabled, updateLayouts]);
 
   const toggleCustomizing = useCallback(() => {
     playUiTick(soundEnabled, 620);
@@ -347,7 +372,7 @@ export function useWorkstationState() {
   }, [soundEnabled]);
 
   return {
-    hydrated,
+    hydrated: hydrated && layoutsSettled && activitySettled,
     focusModes,
     activeFocusMode,
     activeTab,

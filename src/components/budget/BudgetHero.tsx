@@ -1,3 +1,4 @@
+import { AnimatedNumber } from "@/components/AnimatedNumber";
 import { useEffect, useState } from "react";
 import { motion } from "motion/react";
 import { Check, Pencil, TrendingDown, TrendingUp } from "lucide-react";
@@ -73,16 +74,15 @@ export function BudgetHero({ metrics, onUpdateIncome }: BudgetHeroProps) {
           </div>
 
           <div className="mt-2 flex flex-wrap items-baseline gap-3">
-            <motion.div
-              key={`${metrics.monthKey}-${Math.round(metrics.safeToSpend)}`}
-              initial={{ opacity: 0.6, y: 4 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.2 }}
+            <div
               className="font-mono text-4xl font-semibold tracking-tight sm:text-5xl"
               style={{ color: isNegative ? "var(--danger)" : "var(--text-primary)" }}
             >
-              {formatCurrency(metrics.safeToSpend, true)}
-            </motion.div>
+              <AnimatedNumber
+                value={metrics.safeToSpend}
+                format={(n) => formatCurrency(n, true)}
+              />
+            </div>
 
             <span
               className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-mono text-[12px] font-medium"

@@ -1,30 +1,11 @@
 import { useEffect, useRef } from "react";
 import { useToast } from "@/components/ToastProvider";
-import { db } from "@/lib/db";
 import { notify } from "@/lib/notify";
-import { dueReminders, type DueReminder } from "@/lib/reminders";
+import { dueReminders } from "@/lib/reminders";
+import { claimReminders } from "@/lib/shownReminders";
 import type { WorkspaceItem } from "@/types/records";
 
 const CHECK_MS = 20_000;
-const SHOWN_KEY = "planner.shownReminders";
-const MAX_REMEMBERED = 300;
-
-/** Returns the reminders no other window has shown yet, and marks them shown. */
-function claim(due: DueReminder[]): Promise<DueReminder[]> {
-  return db.transaction("rw", db.settings, async () => {
-    const record = await db.settings.get(SHOWN_KEY);
-    const shown = (record?.value as string[] | undefined) ?? [];
-    const fresh = due.filter((r) => !shown.includes(r.key));
-    if (fresh.length > 0) {
-      await db.settings.put({
-        key: SHOWN_KEY,
-        value: [...shown, ...fresh.map((r) => r.key)].slice(-MAX_REMEMBERED),
-        updatedAt: Date.now(),
-      });
-    }
-    return fresh;
-  });
-}
 
 /** Shows planner reminders while the app is open, and recent missed ones on start. */
 export function useReminders(
@@ -43,7 +24,7 @@ export function useReminders(
     const check = async () => {
       const due = dueReminders(latest.current.items, Date.now());
       if (due.length === 0) return;
-      for (const { key, item } of await claim(due)) {
+      for (const { key, item } of await claimReminders(due)) {
         const title = item.title || "Untitled task";
         const detail = `Due ${item.date} at ${item.time}`;
         show({

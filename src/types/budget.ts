@@ -17,6 +17,15 @@ export interface RecurringBill {
   active: boolean;
 }
 
+export interface SavingsGoal {
+  id: string;
+  name: string;
+  target: number;
+  saved: number;
+  /** YYYY-MM-DD, when it should be reached */
+  by?: string;
+}
+
 export interface ExpenseEntry {
   id: string;
   monthKey: MonthKey;
@@ -36,6 +45,8 @@ export interface BudgetState {
   categories: BudgetCategory[];
   recurringBills: RecurringBill[];
   expenses: ExpenseEntry[];
+  /** Missing in files saved before goals existed */
+  goals?: SavingsGoal[];
   updatedAt: number;
 }
 

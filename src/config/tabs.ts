@@ -69,7 +69,7 @@ export const TABS: Record<TabId, TabDefinition> = {
   japan: {
     id: "japan",
     label: "Japan Trip",
-    subtitle: "Live map, day itinerary, Gemini import & ¥ budget",
+    subtitle: "Live map, day plan, packing and ¥ budget",
     accent: "#e07a8f",
     bannerStyle:
       "radial-gradient(ellipse 85% 78% at 18% 18%, rgba(224, 122, 143, 0.34), transparent 62%), radial-gradient(ellipse 72% 85% at 85% 18%, rgba(128, 44, 62, 0.42), transparent 66%), linear-gradient(135deg, #27151a 0%, #1e1417 48%, #161415 78%, #141414 100%)",

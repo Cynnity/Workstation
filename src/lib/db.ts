@@ -1,5 +1,4 @@
 import Dexie, { type EntityTable } from "dexie";
-import { cloneFocusModes } from "../config/focusModes";
 import { getTodayDateKey } from "../config/widgets";
 import type {
   ActivityEntry,
@@ -7,6 +6,8 @@ import type {
   TabId,
 } from "../types/workstation";
 import type { SyncBase } from "./sync/engine";
+import { serializeJson } from "./sync/merge";
+import { activityFromLegacy, layoutsFromLegacy } from "./workspaceFiles";
 
 export interface SettingRecord {
   key: string;
@@ -63,10 +64,44 @@ export class WorkstationDB extends Dexie {
 
     // syncBases replaced the old one-way upload queue
     this.version(3).stores({ syncBases: "path", syncQueue: null });
+
+    // Layouts and activity became files, so they sync like everything else.
+    // The two old tables stay behind untouched as a fallback copy.
+    this.version(4)
+      .stores({ settings: "key, updatedAt" })
+      .upgrade(async (tx) => {
+        const [modes, rows, seed] = await Promise.all([
+          tx.table<FocusModeConfig>("focusModes").toArray(),
+          tx.table<ActivityEntry>("activityLog").toArray(),
+          tx.table<SettingRecord>("settings").get("ui.layoutSeedVersion"),
+        ]);
+        const deviceId = makeDeviceId();
+        await tx.table("settings").put({
+          key: PREF_KEYS.deviceId,
+          value: deviceId,
+          updatedAt: Date.now(),
+        });
+        const layouts = layoutsFromLegacy(modes, Number(seed?.value ?? 0));
+        const files = { "layouts.json": layouts, "activity.json": activityFromLegacy(rows, deviceId) };
+        for (const [name, payload] of Object.entries(files)) {
+          await tx.table("records").put({
+            id: `json:${name}`,
+            collection: "misc",
+            payload,
+            updatedAt: Date.now(),
+          });
+        }
+        // Never customised here: another device's layout should win
+        if (layouts.updatedAt === 0) {
+          await tx.table("syncBases").put({
+            path: "data/layouts.json",
+            contents: serializeJson(layouts),
+            rev: null,
+          });
+        }
+      });
   }
 }
-
-export const db = new WorkstationDB();
 
 export const PREF_KEYS = {
   activeTab: "ui.activeTab",
@@ -79,70 +114,15 @@ export const PREF_KEYS = {
   dropboxFolder: "sync.dropboxFolder",
   syncRemoteId: "sync.remoteId",
   lastSyncAt: "sync.lastSyncAt",
-  layoutVersion: "ui.layoutSeedVersion",
+  deviceId: "sync.deviceId",
 } as const;
 
-const CURRENT_LAYOUT_SEED_VERSION = 5;
+const makeDeviceId = () => crypto.randomUUID().slice(0, 8);
 
-/** Ensures built-in Focus Modes and initial preference keys exist on first boot. */
+export const db = new WorkstationDB();
+
+/** Ensures the initial preference keys exist on first boot. */
 export async function ensureSeedData(): Promise<void> {
-  const existingCount = await db.focusModes.count();
-  const layoutVersion = await db.settings.get(PREF_KEYS.layoutVersion);
-
-  if (existingCount === 0) {
-    await db.focusModes.bulkPut(cloneFocusModes());
-    await db.settings.put({
-      key: PREF_KEYS.layoutVersion,
-      value: CURRENT_LAYOUT_SEED_VERSION,
-      updatedAt: Date.now(),
-    });
-  } else if (
-    !layoutVersion ||
-    Number(layoutVersion.value) < CURRENT_LAYOUT_SEED_VERSION
-  ) {
-    // Bring existing Focus Modes up to date with newer tabs and widgets
-    const from = Number(layoutVersion?.value ?? 0);
-    const modes = await db.focusModes.toArray();
-    const updated = modes.map((mode) => {
-      // Steps already applied stay out, or a removed widget would come back
-      const nextLayout = from >= 3 || mode.layout.some((w) => w.type === "streak-heatmap")
-        ? mode.layout
-        : [
-            ...mode.layout,
-            {
-              id: `${mode.id}-streak`,
-              type: "streak-heatmap" as const,
-              size: "2x1" as const,
-            },
-          ];
-      const shouldShowJapan =
-        from < 3 &&
-        (mode.id === "default" || mode.id === "chill") &&
-        !mode.visibleTabs.includes("japan");
-      const shouldShowCards =
-        (mode.id === "default" || mode.id === "chill") &&
-        !mode.visibleTabs.includes("cards");
-      const nextTabs = [
-        ...mode.visibleTabs,
-        ...(shouldShowJapan ? ["japan" as const] : []),
-        ...(shouldShowCards ? ["cards" as const] : []),
-      ];
-      return {
-        ...mode,
-        visibleTabs: nextTabs.includes("today")
-          ? nextTabs
-          : ["homescreen" as const, "today" as const, ...nextTabs.filter((t) => t !== "homescreen")],
-        layout: nextLayout,
-      };
-    });
-    await db.focusModes.bulkPut(updated);
-    await db.settings.put({
-      key: PREF_KEYS.layoutVersion,
-      value: CURRENT_LAYOUT_SEED_VERSION,
-      updatedAt: Date.now(),
-    });
-  }
-
   const now = Date.now();
   const defaults: SettingRecord[] = [
     { key: PREF_KEYS.activeTab, value: "homescreen", updatedAt: now },
@@ -173,38 +153,14 @@ export async function setSetting<T>(key: string, value: T): Promise<void> {
   await db.settings.put({ key, value, updatedAt: Date.now() });
 }
 
-export async function saveFocusMode(mode: FocusModeConfig): Promise<void> {
-  await db.focusModes.put(mode);
-}
-
-export async function loadFocusModes(): Promise<FocusModeConfig[]> {
-  const modes = await db.focusModes.toArray();
-  const order: Record<string, number> = { default: 0, school: 1, chill: 2 };
-  return modes.sort((a, b) => (order[a.id] ?? 99) - (order[b.id] ?? 99));
-}
-
-export async function loadActivityMap(): Promise<Record<string, number>> {
-  const rows = await db.activityLog.toArray();
-  const map: Record<string, number> = {};
-  for (const row of rows) {
-    map[row.date] = row.count;
-  }
-  return map;
-}
-
-export async function recordActivity(
-  amount = 1,
-  dateKey = getTodayDateKey(),
-): Promise<number> {
-  return db.transaction("rw", db.activityLog, async () => {
-    const existing = await db.activityLog.get(dateKey);
-    const nextCount = (existing?.count ?? 0) + amount;
-    await db.activityLog.put({
-      date: dateKey,
-      count: nextCount,
-      updatedAt: Date.now(),
-    });
-    return nextCount;
+/** Tells this device's activity apart from the others'. */
+export function getDeviceId(): Promise<string> {
+  return db.transaction("rw", db.settings, async () => {
+    const saved = await db.settings.get(PREF_KEYS.deviceId);
+    if (saved) return saved.value as string;
+    const value = makeDeviceId();
+    await db.settings.put({ key: PREF_KEYS.deviceId, value, updatedAt: Date.now() });
+    return value;
   });
 }
 

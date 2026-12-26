@@ -1,3 +1,4 @@
+import { AnimatedNumber } from "@/components/AnimatedNumber";
 import { useMemo, useRef, useState } from "react";
 import { motion } from "motion/react";
 import {
@@ -33,6 +34,7 @@ import {
   finishLabel,
   matchesQuery,
   sortCards,
+  reachedTarget,
   summarize,
   unitPrice,
   type CardSort,
@@ -57,9 +59,6 @@ const SORTS: { id: CardSort; label: string }[] = [
 
 const PAGE = 60;
 
-const isAtTarget = (item: CardItem, price: number | null) =>
-  item.targetUsd !== undefined && price !== null && price <= item.targetUsd;
-
 export function CardsView({ collection }: { collection: CardCollection }) {
   const { cards, book, progress, failed } = collection;
   const [tab, setTab] = useState<CardsTab>("collection");
@@ -77,7 +76,7 @@ export function CardsView({ collection }: { collection: CardCollection }) {
   const wishTab = tab === "wishlist";
   const summary = useMemo(() => summarize(cards, book), [cards, book]);
   const reached = cards.filter(
-    (c) => c.wish && isAtTarget(c, unitPrice(c, book)),
+    (c) => c.wish && reachedTarget(c, unitPrice(c, book)),
   ).length;
   const here = cards.filter((c) => Boolean(c.wish) === wishTab);
   const games = CARD_GAMES.filter((g) => here.some((c) => c.game === g.id));
@@ -89,7 +88,7 @@ export function CardsView({ collection }: { collection: CardCollection }) {
         matchesQuery({ ...c, setName: `${c.setName} ${c.notes ?? ""}` }, query),
     );
     const sorted = sortCards(matching, book, sort);
-    const atTarget = (c: CardItem) => isAtTarget(c, unitPrice(c, book));
+    const atTarget = (c: CardItem) => reachedTarget(c, unitPrice(c, book));
     return wishTab
       ? [...sorted.filter(atTarget), ...sorted.filter((c) => !atTarget(c))]
       : sorted;
@@ -259,7 +258,7 @@ export function CardsView({ collection }: { collection: CardCollection }) {
           <div>
             <p className="text-[12px] text-ink-soft">Collection value</p>
             <p className="text-[32px] leading-tight font-semibold tracking-tight text-ink tabular-nums">
-              {formatCurrency(summary.value, true)}
+              <AnimatedNumber value={summary.value} format={(n) => formatCurrency(n, true)} />
             </p>
             {summary.gain !== null && (
               <p className="text-[12px] text-ink-soft">
@@ -391,10 +390,10 @@ export function CardsView({ collection }: { collection: CardCollection }) {
                       {item.targetUsd !== undefined && (
                         <span
                           className={`mt-0.5 block text-[11px] ${
-                            isAtTarget(item, price) ? "font-medium text-good" : "text-ink-soft"
+                            reachedTarget(item, price) ? "font-medium text-good" : "text-ink-soft"
                           }`}
                         >
-                          {isAtTarget(item, price) ? "At your price of " : "Target "}
+                          {reachedTarget(item, price) ? "At your price of " : "Target "}
                           {formatCurrency(item.targetUsd, true)}
                         </span>
                       )}

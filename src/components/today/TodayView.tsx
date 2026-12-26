@@ -7,21 +7,32 @@ import {
   Check,
   Dumbbell,
   Flame,
+  Layers,
   MapPin,
   Play,
   Plus,
   Receipt,
+  Repeat,
+  Tv,
   Wallet,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { AnimatedNumber } from "@/components/AnimatedNumber";
+import { HabitList } from "@/components/habits/HabitList";
+import { CardsSummary } from "@/components/home/CardsSummary";
+import { getTodayDateKey } from "@/config/widgets";
+import type { AnimeShows } from "@/hooks/useAnimeShows";
+import type { CardCollection } from "@/hooks/useCardCollection";
+import type { Habits } from "@/hooks/useHabits";
 import { useNow, useTodayKey } from "@/hooks/useNow";
+import { sortShows, unwatched } from "@/lib/anime";
+import type { Habit } from "@/types/life";
 import { formatCurrency } from "@/lib/budget";
 import { COMMAND_KEY_LABEL } from "@/lib/platform";
 import {
-  dateInTokyo,
   getAgenda,
   getRecapWeek,
-  getTripStatus,
+  getCurrentTripStatus,
   getUpcomingBills,
   getWeekRecap,
   greeting,
@@ -48,7 +59,23 @@ interface TodayViewProps {
   onQuickAdd: () => void;
   onStartWorkout: (template: WorkoutTemplate) => void;
   onOpenTab: (tab: TabId) => void;
+  habits: Habits;
+  onEditHabit: (habit: Habit | null) => void;
+  cards: CardCollection;
+  anime: AnimeShows;
+  onOpenAnime: () => void;
 }
+
+/** Cards arrive one after the other when the section opens. */
+const COLUMN = { shown: { transition: { staggerChildren: 0.05 } } };
+const RISE = {
+  hidden: { opacity: 0, y: 14 },
+  shown: {
+    opacity: 1,
+    y: 0,
+    transition: { duration: 0.35, ease: [0.22, 1, 0.36, 1] as const },
+  },
+};
 
 function Card({
   icon: Icon,
@@ -62,7 +89,10 @@ function Card({
   children: ReactNode;
 }) {
   return (
-    <section className="rounded-2xl border border-line/[0.08] bg-card p-4 sm:p-5">
+    <motion.section
+      variants={RISE}
+      className="rounded-2xl border border-line/[0.08] bg-card p-4 sm:p-5"
+    >
       <div className="mb-3 flex items-center justify-between gap-3">
         <h2 className="flex min-w-0 items-center gap-2 text-[14px] font-semibold text-ink">
           <Icon className="h-4 w-4 shrink-0 text-[var(--ws-accent)]" />
@@ -71,7 +101,7 @@ function Card({
         {action}
       </div>
       {children}
-    </section>
+    </motion.section>
   );
 }
 
@@ -185,6 +215,11 @@ export function TodayView({
   onQuickAdd,
   onStartWorkout,
   onOpenTab,
+  habits,
+  onEditHabit,
+  cards,
+  anime,
+  onOpenAnime,
 }: TodayViewProps) {
   const today = useTodayKey();
   const now = useNow(60_000);
@@ -202,7 +237,16 @@ export function TodayView({
   const trained = workouts.history.find((h) => h.date === today);
   const session = workouts.activeSession;
   const suggestion = suggestWorkout(workouts.templates, workouts.history);
-  const status = getTripStatus(trip.days, dateInTokyo(now));
+  const status = getCurrentTripStatus(trip.days, now);
+
+  // Episodes left to watch, and ones that come out later today
+  const episodes = sortShows(anime.shows, anime.book, now).flatMap((show) => {
+    const info = anime.book[show.id];
+    const at = info?.next?.airingAt;
+    const later = at !== undefined && at * 1000 > now && getTodayDateKey(new Date(at * 1000)) === today;
+    const left = unwatched(show, info, now);
+    return left > 0 || later ? [{ show, left, at }] : [];
+  });
 
   const week = getRecapWeek(today);
   const recap = getWeekRecap(week, today, {
@@ -219,9 +263,8 @@ export function TodayView({
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 10 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+      initial="hidden"
+      animate="shown"
       className="space-y-4"
     >
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
@@ -258,7 +301,7 @@ export function TodayView({
       </div>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:items-start">
-        <div className="min-w-0 space-y-4 lg:col-span-7">
+        <motion.div variants={COLUMN} className="min-w-0 space-y-4 lg:col-span-7">
           <Card
             icon={CalendarCheck}
             title="Tasks"
@@ -315,6 +358,18 @@ export function TodayView({
           </Card>
 
           <Card
+            icon={Repeat}
+            title="Habits"
+            action={
+              habits.habits.length > 0 && (
+                <LinkButton onClick={() => onEditHabit(null)}>Add</LinkButton>
+              )
+            }
+          >
+            <HabitList habits={habits} onEdit={onEditHabit} />
+          </Card>
+
+          <Card
             icon={Flame}
             title={week.complete ? "Your week in review" : "This week so far"}
           >
@@ -358,9 +413,9 @@ export function TodayView({
                     } than ${week.complete ? "the week before" : "by this point last week"}.`)}
             </p>
           </Card>
-        </div>
+        </motion.div>
 
-        <div className="min-w-0 space-y-4 lg:col-span-5">
+        <motion.div variants={COLUMN} className="min-w-0 space-y-4 lg:col-span-5">
           <Card
             icon={Wallet}
             title="Money"
@@ -375,7 +430,7 @@ export function TodayView({
                 leftToday < 0 ? "text-danger" : "text-ink"
               }`}
             >
-              {formatCurrency(leftToday)}
+              <AnimatedNumber value={leftToday} format={formatCurrency} />
             </div>
             <p className="text-[13px] text-ink-soft">
               {leftToday < 0 ? "over today’s pace" : "left to spend today"}
@@ -459,6 +514,58 @@ export function TodayView({
             )}
           </Card>
 
+          {episodes.length > 0 && (
+            <Card
+              icon={Tv}
+              title="New episodes"
+              action={<LinkButton onClick={onOpenAnime}>My shows</LinkButton>}
+            >
+              <ul className="space-y-2">
+                {episodes.slice(0, 4).map(({ show, left, at }) => (
+                  <li key={show.id} className="flex items-center gap-3">
+                    <img
+                      src={show.image}
+                      alt=""
+                      loading="lazy"
+                      className="h-11 w-8 shrink-0 rounded object-cover"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-[13px] font-medium text-ink">
+                        {show.title}
+                      </p>
+                      <p className="text-[12px] text-ink-soft">
+                        {left > 0
+                          ? `Episode ${show.seen + 1}${left > 1 ? `, ${left} to watch` : " is out"}`
+                          : `Out at ${new Date(at! * 1000).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}`}
+                      </p>
+                    </div>
+                    {left > 0 && (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => anime.setSeen(show.id, show.seen + 1)}
+                        aria-label={`Mark episode ${show.seen + 1} of ${show.title} watched`}
+                        className="shrink-0 border-line/[0.12] bg-line/[0.04]"
+                      >
+                        Watched
+                      </Button>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </Card>
+          )}
+
+          {cards.cards.length > 0 && (
+            <Card
+              icon={Layers}
+              title="Cards"
+              action={<LinkButton onClick={() => onOpenTab("cards")}>Cards</LinkButton>}
+            >
+              <CardsSummary collection={cards} limit={3} />
+            </Card>
+          )}
+
           {status && status.phase !== "after" && (
             <Card
               icon={MapPin}
@@ -503,7 +610,7 @@ export function TodayView({
               )}
             </Card>
           )}
-        </div>
+        </motion.div>
       </div>
     </motion.div>
   );

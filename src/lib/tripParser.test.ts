@@ -1,4 +1,4 @@
-import { test, expect } from "vitest";
+import { describe, expect, it, test } from "vitest";
 import { parseTripTxt, GEMINI_PROMPT_TEMPLATE, createStarterJapanTrip } from "@/lib/tripParser";
 import { buildTripIcs, canExportTripIcs } from "@/lib/tripIcs";
 import { convertWeight } from "@/lib/ranks";
@@ -54,4 +54,47 @@ test("writeLatest coalesces, keeps order, survives failure", async () => {
   await Promise.all([w(1), w(2), w(3)]);
   expect(log).toEqual([3]);
   await expect(writeLatest("f", async () => { throw new Error("y"); })).rejects.toThrow("y");
+});
+
+describe("importing a full plan", () => {
+  it("reads bookings, packing and Japanese names", () => {
+    const trip = parseTripTxt(`\uFEFFTRIP: Japan
+DAY 1 | 2027-04-10 | Tokyo
+15:00 | Hotel Gracery | Hotel | 0 | 35.6949,139.7020 | Drop bags | ホテルグレイスリー新宿 | 東京都新宿区歌舞伎町1-19-1
+18:00 | Tiny bar | Food | 2000 | | No address yet
+20:00 | Oops | Activity | 0 | 48.8584,2.2945 | |
+BOOKING | Hotel | Hotel Gracery | X7Q2 | 2027-04-10 | 15:00 | 2027-04-13 | Breakfast included
+BOOKING | Ferry | Miyajima boat | | | |
+PACK | Documents | Passport`);
+    expect(trip.totalStops).toBe(3);
+    expect(trip.days[0].stops[0]).toMatchObject({
+      nameJa: "ホテルグレイスリー新宿",
+      addressJa: "東京都新宿区歌舞伎町1-19-1",
+    });
+    expect(trip.bookings).toMatchObject([
+      { type: "Hotel", confirmation: "X7Q2", date: "2027-04-10", time: "15:00", endDate: "2027-04-13" },
+      { type: "Other", title: "Miyajima boat", confirmation: "", date: "" },
+    ]);
+    expect(trip.packing).toMatchObject([{ group: "Documents", text: "Passport", packed: false }]);
+    expect(trip.warnings).toEqual([
+      "Map position outside Japan: Oops.",
+      "Map position is a guess for Tiny bar.",
+    ]);
+  });
+
+  it("understands headings the way Gemini writes them", () => {
+    const { days } = parseTripTxt(`Here is your trip!
+### **Day 1: Friday, April 9, 2027 - Arrival in Tokyo**
+* 3:00 PM - Check in
+## Day 2 (April 10, 2027): Asakusa
+* 9:00 AM - Senso-ji Temple
+**Day 3 – Kyoto**
+* 10:00 AM - Nishiki Market`);
+    expect(days.map((d) => [d.date, d.city])).toEqual([
+      ["2027-04-09", "Arrival in Tokyo"],
+      ["2027-04-10", "Asakusa"],
+      ["", "Kyoto"],
+    ]);
+    expect(days.map((d) => d.stops.length)).toEqual([1, 1, 1]);
+  });
 });

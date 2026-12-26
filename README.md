@@ -1,6 +1,6 @@
 # Workstation
 
-A local-first personal workspace: planner, budget, workouts, journal, a Japan trip planner and a trading card collection (Pokémon, Riftbound, Magic). It runs as a Windows desktop app (Tauri) and as an installable web app, and can sync both ways through Dropbox.
+A local-first personal workspace: planner, budget, workouts, journal, a Japan trip planner and a trading card collection (Pokémon, Riftbound, Magic), plus habits, countdowns, anime air dates and Spotify on the home screen. It runs as a Windows desktop app (Tauri) and as an installable web app, and can sync both ways through Dropbox.
 
 ## Run it
 

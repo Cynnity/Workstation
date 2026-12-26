@@ -1,0 +1,146 @@
+import { cloneFocusModes } from "../config/focusModes";
+import { WIDGET_CATALOG } from "../config/widgets";
+import type { ActivityEntry, FocusModeConfig, WidgetInstance, WidgetType } from "../types/workstation";
+
+/** Home layouts and visible tabs, in `data/layouts.json`. */
+export interface LayoutsState {
+  version: 1;
+  updatedAt: number;
+  /** Which additions to the built-in layouts this file already has */
+  seedVersion: number;
+  modes: FocusModeConfig[];
+}
+
+/**
+ * Activity per day, in `data/activity.json`. Every device keeps its own count,
+ * so two devices used on the same day add up instead of overwriting each other.
+ */
+export interface ActivityState {
+  version: 1;
+  updatedAt: number;
+  days: Record<string, Record<string, number>>;
+}
+
+export const LAYOUT_SEED_VERSION = 6;
+
+/** Widgets each built-in layout gained in version 6 */
+const ADDED_IN_6: Record<string, WidgetType[]> = {
+  default: ["habits", "countdowns", "cards"],
+  school: ["habits"],
+  chill: ["countdowns", "cards"],
+};
+const MODE_ORDER = ["default", "school", "chill"];
+
+export function createLayouts(): LayoutsState {
+  // A fixed time, so a device that never changed its layout has nothing newer
+  return {
+    version: 1,
+    updatedAt: 0,
+    seedVersion: LAYOUT_SEED_VERSION,
+    modes: cloneFocusModes(),
+  };
+}
+
+export function createActivity(): ActivityState {
+  return { version: 1, updatedAt: 0, days: {} };
+}
+
+/** Brings Focus Modes saved by an older version up to date with newer tabs. */
+export function upgradeModes(
+  modes: FocusModeConfig[],
+  from: number,
+): FocusModeConfig[] {
+  if (from >= LAYOUT_SEED_VERSION) return modes;
+  return modes.map((mode) => {
+    // Steps already applied stay out, or a removed widget would come back
+    const before =
+      from >= 3 || mode.layout.some((w) => w.type === "streak-heatmap")
+        ? mode.layout
+        : [
+            ...mode.layout,
+            {
+              id: `${mode.id}-streak`,
+              type: "streak-heatmap" as const,
+              size: "2x1" as const,
+            },
+          ];
+    const added = (ADDED_IN_6[mode.id] ?? [])
+      .filter((type) => !before.some((w) => w.type === type))
+      .map(
+        (type): WidgetInstance => ({
+          // The same id on every device, so syncing doesn't add it twice
+          id: `${mode.id}-${type}`,
+          type,
+          size: WIDGET_CATALOG[type].defaultSize,
+        }),
+      );
+    const everything = mode.id === "default" || mode.id === "chill";
+    const tabs = [...mode.visibleTabs];
+    if (from < 3 && everything && !tabs.includes("japan")) tabs.push("japan");
+    if (from < 5 && everything && !tabs.includes("cards")) tabs.push("cards");
+    return {
+      ...mode,
+      layout: [...before, ...added],
+      visibleTabs: from >= 5 || tabs.includes("today")
+        ? tabs
+        : ["homescreen", "today", ...tabs.filter((t) => t !== "homescreen")],
+    };
+  });
+}
+
+export function sortModes(modes: FocusModeConfig[]): FocusModeConfig[] {
+  const rank = (id: string) => {
+    const index = MODE_ORDER.indexOf(id);
+    return index === -1 ? MODE_ORDER.length : index;
+  };
+  return [...modes].sort((a, b) => rank(a.id) - rank(b.id));
+}
+
+export function layoutsFromLegacy(
+  modes: FocusModeConfig[],
+  seedVersion: number,
+): LayoutsState {
+  const fresh = createLayouts();
+  const upgraded = sortModes(upgradeModes(modes, seedVersion));
+  if (upgraded.length === 0) return fresh;
+  const untouched = JSON.stringify(upgraded) === JSON.stringify(fresh.modes);
+  return untouched ? fresh : { ...fresh, updatedAt: Date.now(), modes: upgraded };
+}
+
+export function activityFromLegacy(
+  rows: ActivityEntry[],
+  deviceId: string,
+): ActivityState {
+  return {
+    ...createActivity(),
+    updatedAt: Date.now(),
+    days: Object.fromEntries(
+      rows.filter((r) => r.count > 0).map((r) => [r.date, { [deviceId]: r.count }]),
+    ),
+  };
+}
+
+export function addActivity(
+  state: ActivityState,
+  deviceId: string,
+  date: string,
+  amount: number,
+): ActivityState {
+  const day = state.days[date] ?? {};
+  return {
+    ...state,
+    days: {
+      ...state.days,
+      [date]: { ...day, [deviceId]: (day[deviceId] ?? 0) + amount },
+    },
+  };
+}
+
+export function totalActivity(state: ActivityState): Record<string, number> {
+  return Object.fromEntries(
+    Object.entries(state.days).map(([date, devices]) => [
+      date,
+      Object.values(devices).reduce((sum, n) => sum + n, 0),
+    ]),
+  );
+}

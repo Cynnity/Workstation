@@ -2,10 +2,13 @@ import { getTodayDateKey } from "@/config/widgets";
 import { makeId } from "@/lib/id";
 import {
   ALL_TRIP_CATEGORIES,
+  TRIP_BOOKING_TYPES,
   TRIP_DAY_COLORS,
   type JapanTripState,
+  type TripBooking,
   type TripCategory,
   type TripDay,
+  type TripPackingItem,
   type TripStop,
 } from "@/types/trip";
 
@@ -138,6 +141,33 @@ export function parseTime24h(raw: string): string {
   return `${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`;
 }
 
+const MONTHS = "jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec";
+const WRITTEN_DATE = new RegExp(
+  `(?:\\b(?:mon|tue|wed|thu|fri|sat|sun)[a-z]*\\.?,?\\s+)?\\b(${MONTHS})[a-z]*\\.?\\s+(\\d{1,2})(?:st|nd|rd|th)?\\b(?:,?\\s+(\\d{4}))?`,
+  "i",
+);
+
+/**
+ * Finds "Friday, April 10" in a heading. Without a year it's the next time that
+ * date comes around, since trips are planned ahead.
+ */
+function takeWrittenDate(text: string): { date: string; rest: string } {
+  const match = text.match(WRITTEN_DATE);
+  if (!match) return { date: "", rest: text };
+  const month = MONTHS.split("|").indexOf(match[1].toLowerCase());
+  const day = Number(match[2]);
+  const today = getTodayDateKey();
+  let year = Number(match[3] ?? today.slice(0, 4));
+  let date = getTodayDateKey(new Date(year, month, day));
+  if (!match[3] && date < today) date = getTodayDateKey(new Date(++year, month, day));
+  const rest = text
+    .replace(match[0], " ")
+    .replace(/\(\s*\)|\[\s*\]/g, " ")
+    .replace(/\s{2,}/g, " ")
+    .replace(/^[\s:|,\-–—]+|[\s:|,\-–—]+$/g, "");
+  return { date, rest };
+}
+
 /** Accepts ISO dates or anything with an explicit year ("April 10, 2027"). */
 function parseTripDate(raw: string): string {
   const iso = raw.match(/\d{4}-\d{2}-\d{2}/)?.[0];
@@ -148,13 +178,16 @@ function parseTripDate(raw: string): string {
 }
 
 function parseLatLng(raw: string): [number, number] | null {
-  const match = raw.match(/(-?\d{2}\.\d+)\s*,\s*(-?\d{2,3}\.\d+)/);
+  const match = raw.match(/(-?\d{1,2}\.\d+)\s*,\s*(-?\d{1,3}\.\d+)/);
   if (!match) return null;
   const lat = Number.parseFloat(match[1]);
   const lng = Number.parseFloat(match[2]);
   if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
   return [lat, lng];
 }
+
+const isInJapan = ([lat, lng]: [number, number]) =>
+  lat > 20 && lat < 46 && lng > 122 && lng < 154;
 
 /**
  * Exact copy-paste prompt for Gemini so it outputs a 100% structured .txt file
@@ -173,7 +206,10 @@ DAY 1 | 2027-04-10 | Tokyo (Asakusa & Akihabara)
 
 Rules:
 - Each DAY line: DAY <number> | <YYYY-MM-DD> | <City / Area>
-- Each stop line: <HH:MM> | <Title> | <Category> | <Cost in JPY integer> | <lat,lng> | <Short note>
+- Each stop line: <HH:MM> | <Title> | <Category> | <Cost in JPY integer> | <lat,lng> | <Short note> | <Name in Japanese> | <Address in Japanese>
+- After the days, list any flights, hotels and trains: BOOKING | <Flight, Hotel, Train or Other> | <Title> | <Confirmation code> | <YYYY-MM-DD> | <HH:MM> | <End date> | <Note>
+- Then things to pack: PACK | <Group> | <Item>
+- Leave a field empty when you don't know it. Never make up a confirmation code.
 - Allowed categories: Sightseeing, Food, Transit, Hotel, Shopping, Activity
 - Use accurate real-world GPS coordinates (lat,lng) for every stop in Japan.
 
@@ -185,6 +221,32 @@ export interface ParsedTripResult {
   budgetUsd?: number;
   days: TripDay[];
   totalStops: number;
+  bookings: TripBooking[];
+  packing: TripPackingItem[];
+  /** Things worth a look before importing */
+  warnings: string[];
+}
+
+const names = (titles: string[]) =>
+  titles.slice(0, 3).join(", ") +
+  (titles.length > 3 ? ` and ${titles.length - 3} more` : "");
+
+function parseBooking(line: string): TripBooking | null {
+  const [, type = "", title = "", confirmation = "", date = "", time = "", endDate = "", notes = "", nameJa = "", addressJa = ""] =
+    line.split("|").map((p) => p.trim());
+  if (!title) return null;
+  return {
+    id: makeId("booking"),
+    type: TRIP_BOOKING_TYPES.find((t) => t.toLowerCase() === type.toLowerCase()) ?? "Other",
+    title,
+    confirmation,
+    date: parseTripDate(date),
+    time: parseTime24h(time),
+    ...(parseTripDate(endDate) && { endDate: parseTripDate(endDate) }),
+    ...(notes && { notes }),
+    ...(nameJa && { nameJa }),
+    ...(addressJa && { addressJa }),
+  };
 }
 
 /**
@@ -193,7 +255,8 @@ export interface ParsedTripResult {
  */
 export function parseTripTxt(rawText: string): ParsedTripResult {
   const lines = rawText
-    .replace(/\r\n/g, "\n")
+    .replace(/^\uFEFF/, "") // Google Docs starts its .txt files with one
+    .replace(/\r\n?|\u000B/g, "\n")
     .split("\n")
     .map((l) => l.replace(/\*\*|__/g, "").trim()) // bold markers
     // Keep "### Day 1" style headings, drop section titles such as "### Morning"
@@ -209,6 +272,10 @@ export function parseTripTxt(rawText: string): ParsedTripResult {
   let tripName: string | undefined;
   let budgetUsd: number | undefined;
   const days: TripDay[] = [];
+  const bookings: TripBooking[] = [];
+  const packing: TripPackingItem[] = [];
+  const guessed: string[] = [];
+  const outside: string[] = [];
   let currentDay: TripDay | null = null;
 
   function ensureDay(dayNum?: number, date = "", city = "Tokyo"): TripDay {
@@ -230,6 +297,21 @@ export function parseTripTxt(rawText: string): ParsedTripResult {
   const hasDayHeaders = lines.some((l) => /^DAY\s*\d+/i.test(l));
 
   for (const line of lines) {
+    if (/^BOOKING\s*\|/i.test(line)) {
+      const booking = parseBooking(line);
+      if (booking) bookings.push(booking);
+      continue;
+    }
+    const pack = line.match(/^PACK\s*\|\s*([^|]*)\|\s*(.+)$/i);
+    if (pack) {
+      packing.push({
+        id: makeId("pack"),
+        group: pack[1].trim() || "Other",
+        text: pack[2].trim(),
+        packed: false,
+      });
+      continue;
+    }
     // Optional metadata
     const nameMatch = line.match(/^TRIP\s*:\s*(.+)$/i);
     if (nameMatch) {
@@ -257,10 +339,11 @@ export function parseTripTxt(rawText: string): ParsedTripResult {
       /^DAY\s*(\d+)\s*[:\-–—]?\s*(\d{4}-\d{2}-\d{2})?\s*[:\-–—]?\s*(.*)$/i,
     );
     if (dayNatural) {
+      const written = takeWrittenDate(dayNatural[3]);
       ensureDay(
         Number.parseInt(dayNatural[1], 10),
-        dayNatural[2] ?? "",
-        dayNatural[3] || "Japan",
+        dayNatural[2] || written.date,
+        written.rest || "Japan",
       );
       continue;
     }
@@ -280,10 +363,13 @@ export function parseTripTxt(rawText: string): ParsedTripResult {
         .split("|")
         .map((p) => p.trim());
       if (/^time$/i.test(parts[0])) continue; // table header row
-      const [rawTime = "", rawTitle = "", rawCat = "", rawCost = "", rawCoords = "", rawNotes = ""] = parts;
+      const [rawTime = "", rawTitle = "", rawCat = "", rawCost = "", rawCoords = "", rawNotes = "", nameJa = "", addressJa = ""] = parts;
       const title = rawTitle || parts[0];
       if (!title) continue;
-      const coords = parseLatLng(rawCoords) ?? guessCoords(`${title} ${rawNotes}`, targetDay.city);
+      const exact = parseLatLng(rawCoords);
+      const coords = exact ?? guessCoords(`${title} ${rawNotes}`, targetDay.city);
+      if (!exact) guessed.push(title);
+      else if (!isInJapan(exact)) outside.push(title);
       const stop: TripStop = {
         id: makeId("stop"),
         time: parseTime24h(rawTime),
@@ -294,6 +380,8 @@ export function parseTripTxt(rawText: string): ParsedTripResult {
         lng: coords[1],
         notes: rawNotes || undefined,
         visited: false,
+        ...(nameJa && { nameJa }),
+        ...(addressJa && { addressJa }),
       };
       targetDay.stops.push(stop);
       continue;
@@ -316,6 +404,7 @@ export function parseTripTxt(rawText: string): ParsedTripResult {
     const [titlePart, ...noteParts] = body.split(/\s+[-–—]\s+/);
     const title = titlePart.trim() || "Stop";
     const notes = noteParts.join(" - ").trim() || undefined;
+    if (!coords) guessed.push(title);
     const finalCoords = coords ?? guessCoords(`${title} ${notes ?? ""}`, targetDay.city);
 
     targetDay.stops.push({
@@ -334,11 +423,34 @@ export function parseTripTxt(rawText: string): ParsedTripResult {
   const nonEmptyDays = days.filter((d) => d.stops.length > 0);
   const totalStops = nonEmptyDays.reduce((sum, d) => sum + d.stops.length, 0);
 
+  const warnings: string[] = [];
+  const undated = nonEmptyDays.filter((d) => !d.date);
+  if (undated.length > 0) {
+    warnings.push(
+      undated.length === nonEmptyDays.length
+        ? "No dates found, so Today and travel mode can’t follow along."
+        : `No date for ${names(undated.map((d) => `Day ${d.dayNumber}`))}.`,
+    );
+  }
+  const dates = nonEmptyDays.map((d) => d.date).filter(Boolean);
+  if (dates.some((d, i) => i > 0 && d <= dates[i - 1])) {
+    warnings.push("Some days are out of order or share a date.");
+  }
+  if (outside.length > 0) {
+    warnings.push(`Map position outside Japan: ${names(outside)}.`);
+  }
+  if (guessed.length > 0) {
+    warnings.push(`Map position is a guess for ${names(guessed)}.`);
+  }
+
   return {
     tripName,
     budgetUsd,
     days: nonEmptyDays,
     totalStops,
+    bookings,
+    packing,
+    warnings,
   };
 }
 

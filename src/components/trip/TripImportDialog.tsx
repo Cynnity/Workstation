@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from "react";
-import { Check, Copy, FileUp, Sparkles } from "lucide-react";
+import { Check, Copy, FileUp, Sparkles, TriangleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -8,8 +8,9 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { formatDay } from "@/lib/when";
 import { GEMINI_PROMPT_TEMPLATE, parseTripTxt } from "@/lib/tripParser";
-import type { TripDay } from "@/types/trip";
+import type { TripBooking, TripDay, TripPackingItem } from "@/types/trip";
 
 interface TripImportDialogProps {
   open: boolean;
@@ -19,7 +20,12 @@ interface TripImportDialogProps {
   onImport: (
     days: TripDay[],
     mode: "replace" | "append",
-    meta?: { tripName?: string; budgetUsd?: number },
+    meta?: {
+      tripName?: string;
+      budgetUsd?: number;
+      bookings?: TripBooking[];
+      packing?: TripPackingItem[];
+    },
   ) => void;
 }
 
@@ -67,6 +73,8 @@ export function TripImportDialog({
     onImport(preview.days, mode, {
       tripName: preview.tripName,
       budgetUsd: preview.budgetUsd,
+      bookings: preview.bookings,
+      packing: preview.packing,
     });
     setRawText("");
     onOpenChange(false);
@@ -74,19 +82,18 @@ export function TripImportDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="border-line/[0.1] bg-sidebar text-ink sm:max-w-xl">
+      <DialogContent className="grid-cols-1 border-line/[0.1] bg-sidebar text-ink sm:max-w-xl">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-lg">
             <Sparkles
               className="h-4 w-4"
               style={{ color: "var(--ws-accent)" }}
             />
-            Import Gemini .txt Itinerary
+            Import an itinerary
           </DialogTitle>
           <DialogDescription className="text-ink-soft">
-            Upload a .txt file or paste your Gemini itinerary below. Supports
-            both our structured format (exact map pins &amp; ¥ costs) and normal
-            bulleted day lists.
+            Paste your plan or choose a .txt file. You see what was found before
+            anything changes.
           </DialogDescription>
         </DialogHeader>
 
@@ -169,10 +176,41 @@ export function TripImportDialog({
                       ? ` · Budget $${preview.budgetUsd.toLocaleString()}`
                       : ""}
                   </div>
-                  <div className="truncate text-[11px] text-ink-soft">
-                    {preview.days
-                      .map((d) => `Day ${d.dayNumber}: ${d.city} (${d.stops.length})`)
-                      .join(" · ")}
+                  {(preview.bookings.length > 0 || preview.packing.length > 0) && (
+                    <p className="text-[12px] text-ink-soft">
+                      Bookings: {preview.bookings.length} · To pack:{" "}
+                      {preview.packing.length}
+                    </p>
+                  )}
+                  {preview.warnings.map((warning) => (
+                    <p key={warning} className="flex gap-1.5 text-[12px] text-warn">
+                      <TriangleAlert className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                      {warning}
+                    </p>
+                  ))}
+                  <div className="max-h-52 space-y-1 overflow-y-auto pt-1.5">
+                    {preview.days.map((day) => (
+                      <details key={day.id}>
+                        <summary className="cursor-pointer py-0.5 text-ink">
+                          Day {day.dayNumber}
+                          {day.date && ` · ${formatDay(day.date)}`} · {day.city}{" "}
+                          <span className="text-ink-muted">({day.stops.length})</span>
+                        </summary>
+                        <ul className="space-y-0.5 pb-1 pl-4 text-ink-soft">
+                          {day.stops.map((stop) => (
+                            <li key={stop.id} className="flex gap-2">
+                              <span className="w-10 shrink-0 font-mono text-[11px]">
+                                {stop.time}
+                              </span>
+                              <span className="min-w-0 truncate">
+                                {stop.title}
+                                {stop.costJpy > 0 && ` · ¥${stop.costJpy.toLocaleString()}`}
+                              </span>
+                            </li>
+                          ))}
+                        </ul>
+                      </details>
+                    ))}
                   </div>
                 </div>
               ) : (

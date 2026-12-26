@@ -1,0 +1,28 @@
+import { expect, it } from "vitest";
+import { searchAll, type SearchSources } from "./searchAll";
+import type { WorkspaceItem } from "@/types/records";
+
+const task = (id: string, title: string, date: string, excerpt = "") =>
+  ({ id, title, date, excerpt, tag: "" }) as WorkspaceItem;
+const sources = {
+  tasks: [
+    task("1", "Buy ramen", "2026-12-01"),
+    task("2", "Ramen night", "2026-12-02"),
+    task("3", "Groceries", "2026-12-03", "noodles and ramen eggs"),
+  ],
+  journal: [],
+  cards: [{ id: "c", name: "Flabébé", setName: "Flashfire", number: "63" }],
+  expenses: [{ id: "e", merchant: "Ramen bar", amount: 14, date: "2026-12-05" }],
+  trip: { days: [], bookings: [{ id: "b", title: "Hotel Gracery", type: "Hotel", confirmation: "X7Q2", date: "" }] },
+  shows: [],
+  habits: [],
+} as unknown as SearchSources;
+
+it("ranks titles that start with the words, then newest", () => {
+  expect(searchAll("ramen", sources).map((f) => f.id)).toEqual(["e", "2", "1", "3"]);
+});
+it("ignores accents and finds details such as booking codes", () => {
+  expect(searchAll("flabebe 63", sources).map((f) => f.id)).toEqual(["c"]);
+  expect(searchAll("x7q2", sources).map((f) => f.id)).toEqual(["b"]);
+  expect(searchAll("r", sources)).toEqual([]);
+});

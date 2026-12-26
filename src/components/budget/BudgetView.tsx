@@ -1,3 +1,5 @@
+import { SavingsGoalsCard } from "@/components/budget/SavingsGoalsCard";
+import type { SavingsGoal } from "@/types/budget";
 import { useMemo, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import {
@@ -59,6 +61,10 @@ interface BudgetViewProps {
   onDeleteBill: (id: string) => void;
   onClearMonthExpenses: () => void;
   onOpenCurrency: () => void;
+  goals: SavingsGoal[];
+  onAddGoal: (goal: Omit<SavingsGoal, "id" | "saved">) => void;
+  onSaveToGoal: (id: string, amount: number) => void;
+  onDeleteGoal: (id: string) => void;
 }
 
 export function BudgetView({
@@ -84,6 +90,10 @@ export function BudgetView({
   onDeleteBill,
   onClearMonthExpenses,
   onOpenCurrency,
+  goals,
+  onAddGoal,
+  onSaveToGoal,
+  onDeleteGoal,
 }: BudgetViewProps) {
   const [pickedCategoryId, setFilterCategoryId] = useState<string | null>(null);
   const [importOpen, setImportOpen] = useState(false);
@@ -339,6 +349,13 @@ export function BudgetView({
             selectedMonth={selectedMonth}
             currentMonthKey={currentMonthKey}
             onSelectMonth={onSelectMonth}
+          />
+
+          <SavingsGoalsCard
+            goals={goals}
+            onAdd={onAddGoal}
+            onSave={onSaveToGoal}
+            onDelete={onDeleteGoal}
           />
 
           <RecurringBillsCard

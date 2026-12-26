@@ -41,10 +41,14 @@ npm.cmd run tauri build  # Build standalone .exe / .msi installer
 ## Built Modules (All Live)
 
 1. **Homescreen + Focus Modes** (`App.tsx`, `BentoGrid.tsx`, `WidgetCard.tsx`, `FocusModeSwitcher.tsx`)
-   - Customizable dense Bento Grid (`1x1`, `2x1`, `2x2`) with `motion/react` `layout` animations (add/remove/reorder/resize/reset) persisted per Focus Mode in Dexie.
+   - Customizable dense Bento Grid (`1x1`, `2x1`, `2x2`) with `motion/react` `layout` animations (add/remove/reorder/resize/reset) persisted per Focus Mode in `data/layouts.json` (`src/lib/workspaceFiles.ts`). Raise `LAYOUT_SEED_VERSION` and extend `upgradeModes` to add a new widget to layouts people already have.
    - **Focus Modes** (`Default`, `School`, `Chill`) filter sidebar tabs, shift `--ws-accent`, and swap layouts.
-   - Live widgets: **Safe to Spend** (from Budget), **Focus Timer** (`25m/15m/5m` + floating cross-tab mini-pill), **Weather** (Open-Meteo), **Upcoming Anime** (AniList GraphQL with cover art & ticking countdowns), **Streak & Activity** (10-week Dexie heatmap + daily check-in), **Daily Reflection** (inline save to `pages/daily-<date>.md`), **Today's Agenda** (from Planner), **Training Split** (overall Lifter Rank from Workouts).
-   - **Spotify** card is currently a styled placeholder (awaiting user's Spotify Developer Client ID for OAuth PKCE).
+   - Live widgets: **Safe to Spend** (from Budget), **Focus Timer** (`25m/15m/5m` + floating cross-tab mini-pill), **Weather** (Open-Meteo), **Anime** (followed shows first, `src/components/anime/`), **Habits**, **Countdowns**, **Card collection**, **Streak & Activity** (10-week heatmap + daily check-in), **Daily Reflection** (inline save to `pages/daily-<date>.md`), **Today's Agenda** (from Planner), **Training Split** (overall Lifter Rank from Workouts).
+   - **Anime** (`src/lib/anilist.ts`, `useAnimeShows.ts`, `data/anime.json`): follow shows and count watched episodes. Air dates are cached on the device. A message appears when an episode airs while the app is open, or at the next launch within a day.
+   - **Spotify** (`src/components/music/`, `src/lib/spotify.ts`, `data/music.json`): pinned links play in Spotify's embedded player (`MusicDock.tsx`) without an account connection. Now playing and controls need Premium and the user's own Client ID (PKCE, no secret). Tokens stay on each device (`SPOTIFY_AUTH_KEY`).
+   - **Habits and countdowns** (`src/lib/life.ts`, `data/habits.json`, `data/countdowns.json`). The trip's start is added to the countdowns automatically.
+   - **Focus sounds** (`src/lib/focusSound.ts`) are generated with Web Audio, so they need no files or network.
+   - **Search** in `⌘K` (`src/lib/searchAll.ts`) covers tasks, notes' titles, expenses, trip stops, cards and more.
 
    - **Today** (`src/components/today/`, `src/lib/today.ts`): tasks, what's left to spend, suggested workout, trip countdown and the weekly recap.
 
@@ -52,6 +56,7 @@ npm.cmd run tauri build  # Build standalone .exe / .msi installer
    - Persisted to `data/budget.json`.
    - Month switcher, inline-editable Predicted Income, auto-deducted Recurring Bills (shadcn `Switch`), hero **Safe to Spend + Daily Pace**, animated stacked allocation bar, editable Category Budgets with click-to-filter Expenses, inline Quick Expense Log, plus global **`Quick Log Expense ($)`** modal from `⌘K`.
    - **Spending by month** chart (`SpendingTrendCard.tsx`) and **bank CSV import** (`CsvImportDialog.tsx`, `src/lib/csvImport.ts`): guesses columns, date order, sign and categories, and unticks likely duplicates.
+   - **Savings goals** (`SavingsGoalsCard.tsx`) are separate from the monthly budget.
 
 3. **Travel Currency Converter** (`src/components/CurrencyConverter.tsx`, `src/lib/currency.ts`)
    - Accessible from the top-right `⇄` icon on every tab, the Budget `FX Converter` pill, and `⌘K`.
@@ -74,7 +79,7 @@ npm.cmd run tauri build  # Build standalone .exe / .msi installer
    - Persisted to `data/japan-trip.json`.
    - Live matte-dark **Leaflet + OpenFreeMap** map with day-colored numbered pins, dashed route polylines, dark popups with Google Maps links, `fitBounds`, and smooth `flyTo` on stop click.
    - Collapsible Day accordions, Day filter pills, reorder/edit/move/delete/visited toggle, inline add day/stop with automatic **OpenStreetMap Nominatim** GPS lookup (`countrycodes=jp`), **Dual `Local ↔ Tokyo JST` Clock**, and **`.ics` Calendar Export**.
-   - **Gemini `.txt` Importer** (`TripImportDialog.tsx`) with one-click **`Copy Gemini Prompt`**, file upload or paste, pipe-delimited + natural bullet parser, 55+ built-in Japan landmark coords fallback, live preview, and Replace/Append toggle.
+   - **Itinerary importer** (`TripImportDialog.tsx`) with one-click **`Copy Gemini Prompt`**, file upload or paste, pipe-delimited + natural bullet parser, 55+ built-in Japan landmark coords fallback, live preview with warnings (missing dates, guessed map positions), Replace/Append, and Undo. The format is in `GEMINI_PROMPT_TEMPLATE`: stop lines may end with a Japanese name and address, and `BOOKING |` and `PACK |` lines are also read.
    - **Bookings** strip with flights, hotels and confirmation codes (`TripBookings.tsx`), included in the `.ics` export.
    - **Save map offline** (`src/lib/offlineMap.ts`, `mapTiles.ts`): downloads the area around each stop into the Cache API. Keep within the [OpenFreeMap terms](https://openfreemap.org/tos/): started by the user, at most 3,000 tiles and 50 MB, 4 requests at a time. OpenStreetMap's own tiles may not be downloaded in bulk.
    - **Day** view (`TravelDay.tsx`, `src/lib/travel.ts`): next stop, directions, hotel, yen logging and phrases. During the trip (Tokyo dates) the app opens here. **Japanese cards** (`JapaneseCard.tsx`) are large black-on-white text; `nameJa` / `addressJa` on stops and bookings are looked up in OpenStreetMap when the user asks, one per second, and saved for offline use.
@@ -89,7 +94,7 @@ npm.cmd run tauri build  # Build standalone .exe / .msi installer
 7. **Sync, APIs & Data Hub** (`src/components/SyncSettingsDialog.tsx`, `src/lib/dropbox.ts`, `src/lib/storage.ts`, `src/lib/liveApis.ts`)
    - Clickable bottom-left sidebar badge showing the sync state, or `⌘K`.
    - **Two-way sync** (`src/lib/sync/`): IndexedDB is always the working copy. `engine.ts` compares each file with the last version both sides agreed on (`syncBases` table) and `merge.ts` merges JSON by record id. If a note was changed in the same place on both sides, both versions are kept. Runs shortly after a save, on focus, when back online and every 2 minutes.
-   - The Dropbox app needs the scopes `files.metadata.read`, `files.content.read` and `files.content.write`. Focus Mode layouts, UI settings and the activity log are not synced.
+   - The Dropbox app needs the scopes `files.metadata.read`, `files.content.read` and `files.content.write`. Everything under `data/` and `pages/` is synced, including layouts and the activity log (counts per device, added together). Theme, active Focus Mode, weather city, card prices and sign-ins stay on each device.
    - Weather city selector (Open-Meteo Geocoding), portable **Export / Restore full `.json` backup**, **Dropbox OAuth 2.0 PKCE** flow, and **Tauri Local Dropbox Folder** path config.
 
 8. **Mobile PWA Polish**
@@ -98,8 +103,7 @@ npm.cmd run tauri build  # Build standalone .exe / .msi installer
 ---
 
 ## Known Polish Opportunities (Great Areas for Review)
-1. **Live Spotify OAuth 2.0 PKCE** + global auto-hiding *"Now Playing"* mini-pill (currently a styled placeholder widget).
-2. **Custom Focus Mode Creator** (UI to create/edit/delete Focus Modes, pick tabs & custom accent).
+1. **Custom Focus Mode Creator** (UI to create/edit/delete Focus Modes, pick tabs & custom accent).
 
 ---
 

@@ -15,8 +15,12 @@ import { TABS } from "@/config/tabs";
 import { ACCENT_PRESETS } from "@/config/widgets";
 import { completeDropboxPkceIfPresent } from "@/lib/dropbox";
 import { COMMAND_KEY_LABEL } from "@/lib/platform";
-import { dateInTokyo, getTripStatus } from "@/lib/today";
+import { getCurrentTripStatus } from "@/lib/today";
 import { useTheme } from "@/hooks/useTheme";
+import { searchAll, type Found } from "@/lib/searchAll";
+import type { Habit } from "@/types/life";
+import type { MonthKey } from "@/types/budget";
+import { completeSpotifySignIn } from "@/lib/spotify";
 import { startAutoSync, syncNow } from "@/lib/sync";
 import {
   fetchLiveWeather,
@@ -27,11 +31,16 @@ import {
   type AnimeAiringItem,
   type WeatherData,
 } from "@/lib/liveApis";
+import { useAnimeShows } from "@/hooks/useAnimeShows";
 import { useBudgetState } from "@/hooks/useBudgetState";
 import { useFocusTimer } from "@/hooks/useFocusTimer";
 import { useCardCollection } from "@/hooks/useCardCollection";
 import { useJapanTrip } from "@/hooks/useJapanTrip";
 import { useModuleRecords } from "@/hooks/useModuleRecords";
+import { useCountdowns } from "@/hooks/useCountdowns";
+import { useFocusSound } from "@/hooks/useFocusSound";
+import { useHabits } from "@/hooks/useHabits";
+import { useMusic } from "@/hooks/useMusic";
 import { useQuickAdd } from "@/hooks/useQuickAdd";
 import { useReminders } from "@/hooks/useReminders";
 import { useWorkoutTracker } from "@/hooks/useWorkoutTracker";
@@ -44,6 +53,7 @@ import { CoverBanner } from "@/components/CoverBanner";
 import { CurrencyConverterPopover } from "@/components/CurrencyConverter";
 import { FloatingTimerPill } from "@/components/FloatingTimerPill";
 import { FloatingWorkoutPill } from "@/components/FloatingWorkoutPill";
+import { MusicDock } from "@/components/music/MusicDock";
 import { FocusModeSwitcher } from "@/components/FocusModeSwitcher";
 import { MobileBottomBar } from "@/components/MobileBottomBar";
 import { QuickLogExpenseDialog } from "@/components/QuickLogExpenseDialog";
@@ -70,6 +80,23 @@ const loadCardsView = () => import("@/components/cards/CardsView");
 const CardsView = lazy(() =>
   loadCardsView().then((m) => ({ default: m.CardsView })),
 );
+const loadAnimeDialog = () => import("@/components/anime/AnimeDialog");
+const AnimeDialog = lazy(() =>
+  loadAnimeDialog().then((m) => ({ default: m.AnimeDialog })),
+);
+const loadMusicDialog = () => import("@/components/music/MusicDialog");
+const MusicDialog = lazy(() =>
+  loadMusicDialog().then((m) => ({ default: m.MusicDialog })),
+);
+const loadHabitDialog = () => import("@/components/habits/HabitDialog");
+const HabitDialog = lazy(() =>
+  loadHabitDialog().then((m) => ({ default: m.HabitDialog })),
+);
+const loadCountdownDialog = () =>
+  import("@/components/countdowns/CountdownDialog");
+const CountdownDialog = lazy(() =>
+  loadCountdownDialog().then((m) => ({ default: m.CountdownDialog })),
+);
 const loadTodayView = () => import("@/components/today/TodayView");
 const TodayView = lazy(() =>
   loadTodayView().then((m) => ({ default: m.TodayView })),
@@ -88,6 +115,10 @@ function preloadViews() {
     loadWorkoutsView,
     loadJapanTripView,
     loadCardsView,
+    loadAnimeDialog,
+    loadMusicDialog,
+    loadHabitDialog,
+    loadCountdownDialog,
   ]) {
     // Offline and not cached yet: the section reports it when opened
     load().catch(() => {});
@@ -165,6 +196,27 @@ function Workstation() {
     void bumpActivity(1, false);
   });
 
+  const anime = useAnimeShows();
+  const [animeOpen, setAnimeOpen] = useState(false);
+  const music = useMusic();
+  const [musicOpen, setMusicOpen] = useState(false);
+  const focusSound = useFocusSound(timer.running);
+  const habits = useHabits(() => {
+    void bumpActivity(1, false);
+  });
+  /** Null closes the dialog, an empty id adds a new habit */
+  const [habitOpen, setHabitOpen] = useState<string | null>(null);
+  const editHabit = (habit: Habit | null) => setHabitOpen(habit?.id ?? "");
+  const countdowns = useCountdowns();
+  const [countdownsOpen, setCountdownsOpen] = useState(false);
+  const tripStart = japanTrip.state.days
+    .map((d) => d.date)
+    .filter(Boolean)
+    .sort()[0];
+  const tripCountdown = tripStart
+    ? [{ id: "trip", title: japanTrip.state.tripName, date: tripStart, yearly: false }]
+    : [];
+
   const quickAdd = useQuickAdd(budget, records, japanTrip);
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -215,6 +267,17 @@ function Workstation() {
       if (cachedW) setWeather(cachedW);
       if (cachedA.length > 0) setAnimeItems(cachedA);
       try {
+        if (await completeSpotifySignIn()) {
+          showToast({ message: "Spotify connected", durationMs: 6_000 });
+        }
+      } catch (err) {
+        console.warn("[spotify] Sign-in could not be completed:", err);
+        showToast({
+          message: "Spotify isn’t connected",
+          detail: err instanceof Error ? err.message : undefined,
+        });
+      }
+      try {
         if (await completeDropboxPkceIfPresent()) {
           void syncNow();
           showToast({ message: "Dropbox connected", detail: "Your data is syncing", durationMs: 6_000 });
@@ -237,7 +300,11 @@ function Workstation() {
     records.settled &&
     workouts.settled &&
     japanTrip.settled &&
-    cardCollection.settled;
+    cardCollection.settled &&
+    anime.settled &&
+    music.settled &&
+    habits.settled &&
+    countdowns.settled;
   useEffect(() => (dataReady ? startAutoSync() : undefined), [dataReady]);
 
   // On a travel day the app opens on the trip
@@ -245,7 +312,7 @@ function Workstation() {
   useEffect(() => {
     if (!dataReady || tripOpenedRef.current) return;
     tripOpenedRef.current = true;
-    const status = getTripStatus(japanTrip.state.days, dateInTokyo());
+    const status = getCurrentTripStatus(japanTrip.state.days);
     if (
       status?.phase === "during" &&
       activeFocusMode.visibleTabs.includes("japan")
@@ -281,11 +348,43 @@ function Workstation() {
     [setActiveTab, setCustomizing],
   );
 
-  const [openTaskId, setOpenTaskId] = useState<string | null>(null);
-  const clearOpenTask = useCallback(() => setOpenTaskId(null), []);
-  function openTask(id: string) {
-    handleSelectTab("planner");
-    setOpenTaskId(id);
+  const [openRequest, setOpenRequest] = useState<{ tab: TabId; id: string } | null>(null);
+  const clearOpenRequest = useCallback(() => setOpenRequest(null), []);
+  function openItem(tab: "planner" | "journal", id: string) {
+    handleSelectTab(tab);
+    setOpenRequest({ tab, id });
+  }
+  const openTask = (id: string) => openItem("planner", id);
+
+  const search = (text: string) =>
+    searchAll(text, {
+      tasks: records.byCollection.planner,
+      journal: records.byCollection.journal,
+      cards: cardCollection.cards,
+      expenses: budget.state.expenses,
+      trip: japanTrip.state,
+      shows: anime.shows,
+      habits: habits.habits,
+    });
+  function openFound({ kind, id, date }: Found) {
+    switch (kind) {
+      case "task":
+        return openItem("planner", id);
+      case "journal":
+        return openItem("journal", id);
+      case "card":
+        return handleSelectTab("cards");
+      case "expense":
+        if (date) budget.selectMonth(date.slice(0, 7) as MonthKey);
+        return handleSelectTab("budget");
+      case "stop":
+      case "booking":
+        return handleSelectTab("japan");
+      case "show":
+        return setAnimeOpen(true);
+      case "habit":
+        return setHabitOpen(id);
+    }
   }
   useReminders(records.byCollection.planner, dataReady, openTask);
 
@@ -427,7 +526,13 @@ function Workstation() {
           }
         />
 
-        <div className="mx-auto max-w-[1400px] px-4 pt-6 pb-[calc(8.5rem+env(safe-area-inset-bottom))] sm:px-7 md:pb-20 lg:px-10">
+        <div
+          className={`mx-auto max-w-[1400px] px-4 pt-6 sm:px-7 lg:px-10 ${
+            music.docked
+              ? "pb-[calc(14rem+env(safe-area-inset-bottom))] md:pb-40"
+              : "pb-[calc(8.5rem+env(safe-area-inset-bottom))] md:pb-20"
+          }`}
+        >
           <Suspense fallback={<TabFallback />}>
             <AnimatePresence mode="wait">
               {!hydrated ? (
@@ -476,6 +581,17 @@ function Workstation() {
                       hasActiveWorkout: Boolean(workouts.state.activeSession),
                       weather,
                       animeItems,
+                      anime,
+                      onOpenAnime: () => setAnimeOpen(true),
+                      music,
+                      onOpenMusic: () => setMusicOpen(true),
+                      focusSound,
+                      habits,
+                      onEditHabit: editHabit,
+                      countdowns: [...countdowns.items, ...tripCountdown],
+                      onOpenCountdowns: () => setCountdownsOpen(true),
+                      cardCollection,
+                      onOpenCards: () => handleSelectTab("cards"),
                       feedErrors,
                       onCaptureNote: records.captureNote,
                       onOpenSync: () => setSyncOpen(true),
@@ -512,6 +628,11 @@ function Workstation() {
                     handleSelectTab("workouts");
                   }}
                   onOpenTab={handleSelectTab}
+                  habits={habits}
+                  onEditHabit={editHabit}
+                  cards={cardCollection}
+                  anime={anime}
+                  onOpenAnime={() => setAnimeOpen(true)}
                 />
               ) : activeTab === "budget" ? (
                 <BudgetView
@@ -538,6 +659,10 @@ function Workstation() {
                   onDeleteBill={budget.deleteBill}
                   onClearMonthExpenses={budget.clearMonthExpenses}
                   onOpenCurrency={openCurrency}
+                  goals={budget.state.goals ?? []}
+                  onAddGoal={budget.addGoal}
+                  onSaveToGoal={budget.saveToGoal}
+                  onDeleteGoal={budget.deleteGoal}
                 />
               ) : activeTab === "workouts" ? (
                 <WorkoutsView key="workouts" tracker={workouts} />
@@ -550,8 +675,8 @@ function Workstation() {
                   key={activeTab}
                   collection={activeTab}
                   items={records.byCollection[activeTab]}
-                  openRequest={activeTab === "planner" ? openTaskId : null}
-                  onOpenHandled={clearOpenTask}
+                  openRequest={openRequest?.tab === activeTab ? openRequest.id : null}
+                  onOpenHandled={clearOpenRequest}
                   onCreateItem={(overrides) =>
                     records.createItem(activeTab, overrides)
                   }
@@ -603,6 +728,10 @@ function Workstation() {
           onReset={timer.reset}
           onFocusHome={() => handleSelectTab("homescreen")}
         />
+
+        {music.docked && (
+          <MusicDock music={music.docked} onClose={music.closeDock} />
+        )}
       </div>
 
       <CommandPalette
@@ -632,6 +761,8 @@ function Workstation() {
         onOpenQuickExpense={() => setQuickExpenseOpen(true)}
         onQuickAdd={quickAdd.add}
         expenseCategoryOf={quickAdd.categoryOf}
+        search={search}
+        onOpenFound={openFound}
       />
 
       <QuickLogExpenseDialog
@@ -640,6 +771,29 @@ function Workstation() {
         categories={budget.state.categories}
         onLogExpense={budget.addExpense}
       />
+
+      <Suspense fallback={null}>
+        {animeOpen && (
+          <AnimeDialog anime={anime} onClose={() => setAnimeOpen(false)} />
+        )}
+        {musicOpen && (
+          <MusicDialog music={music} onClose={() => setMusicOpen(false)} />
+        )}
+        {habitOpen !== null && (
+          <HabitDialog
+            habits={habits}
+            habitId={habitOpen || null}
+            onClose={() => setHabitOpen(null)}
+          />
+        )}
+        {countdownsOpen && (
+          <CountdownDialog
+            countdowns={countdowns}
+            automatic={tripCountdown}
+            onClose={() => setCountdownsOpen(false)}
+          />
+        )}
+      </Suspense>
 
       <SyncSettingsDialog
         open={syncOpen}

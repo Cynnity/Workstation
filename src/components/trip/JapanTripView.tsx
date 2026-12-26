@@ -24,7 +24,7 @@ import { useConfirm } from "@/components/ConfirmDialog";
 import { Button } from "@/components/ui/button";
 import { useNow } from "@/hooks/useNow";
 import { geocodeJapanPlace } from "@/lib/liveApis";
-import { dateInTokyo, getTripStatus } from "@/lib/today";
+import { getCurrentTripStatus } from "@/lib/today";
 import { canExportTripIcs, downloadTripIcs } from "@/lib/tripIcs";
 import type { useJapanTrip } from "@/hooks/useJapanTrip";
 import {
@@ -53,7 +53,7 @@ export function JapanTripView({ trip }: JapanTripViewProps) {
   const [subTab, setSubTab] = useState<
     "travel" | "itinerary" | "packing" | "budget"
   >(() =>
-    getTripStatus(state.days, dateInTokyo())?.phase === "during"
+    getCurrentTripStatus(state.days)?.phase === "during"
       ? "travel"
       : "itinerary",
   );
@@ -283,7 +283,7 @@ export function JapanTripView({ trip }: JapanTripViewProps) {
               style={{ backgroundColor: "var(--ws-accent)" }}
             >
               <FileUp className="h-3.5 w-3.5" />
-              Import .txt
+              Import
             </Button>
           )}
         </div>

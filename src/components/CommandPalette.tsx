@@ -37,6 +37,8 @@ import type {
   WidgetType,
 } from "@/types/workstation";
 import { parseQuickAdd, type QuickEntry } from "@/lib/quickAdd";
+import type { Found } from "@/lib/searchAll";
+import { FoundItems, scoreFound } from "./FoundItems";
 import { QuickAddItems, scoreQuickAdd } from "./QuickAddItems";
 import { TabIcon } from "./TabIcon";
 
@@ -67,10 +69,12 @@ interface CommandPaletteProps {
   onOpenQuickExpense: () => void;
   onQuickAdd: (entry: QuickEntry) => void;
   expenseCategoryOf: (merchant: string) => string;
+  search: (text: string) => Found[];
+  onOpenFound: (item: Found) => void;
 }
 
 function rank(value: string, search: string, keywords?: string[]) {
-  return scoreQuickAdd(value) ?? defaultFilter(value, search, keywords);
+  return scoreQuickAdd(value) ?? scoreFound(value) ?? defaultFilter(value, search, keywords);
 }
 
 export function CommandPalette({
@@ -100,6 +104,8 @@ export function CommandPalette({
   onOpenQuickExpense,
   onQuickAdd,
   expenseCategoryOf,
+  search,
+  onOpenFound,
 }: CommandPaletteProps) {
   const [text, setText] = useState("");
   useEffect(() => {
@@ -145,6 +151,10 @@ export function CommandPalette({
           </p>
         )}
         {quickAdd.confident && addItems}
+        <FoundItems
+          found={search(text)}
+          onOpen={(item) => run(() => onOpenFound(item))}
+        />
 
         <CommandGroup heading="Quick Actions">
           <CommandItem onSelect={() => run(onOpenQuickExpense)}>

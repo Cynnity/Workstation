@@ -23,7 +23,6 @@ import { PREF_KEYS, getSetting } from "@/lib/db";
 import {
   exportFullBackupJson,
   getDropboxConfig,
-  getRedirectUri,
   importFullBackupJson,
   saveDropboxConfig,
   startDropboxPkceAuth,
@@ -35,6 +34,7 @@ import {
 } from "@/lib/liveApis";
 import { getTodayDateKey } from "@/config/widgets";
 import { downloadTextFile } from "@/lib/download";
+import { getRedirectUri } from "@/lib/pkce";
 import { isTauriRuntime } from "@/lib/storage";
 import { connectFolder, syncNow } from "@/lib/sync";
 

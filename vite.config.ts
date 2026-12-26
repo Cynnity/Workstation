@@ -62,7 +62,7 @@ export default defineConfig(({ mode }) => {
         workbox: {
           globPatterns: ["**/*.{js,mjs,css,html,svg,png,ico,woff2}"],
           navigateFallback: `${base}index.html`,
-          // Card pictures seen once stay available offline
+          // Pictures seen once stay available offline
           runtimeCaching: [
             {
               urlPattern:
@@ -71,6 +71,16 @@ export default defineConfig(({ mode }) => {
               options: {
                 cacheName: "card-images",
                 expiration: { maxEntries: 1500, purgeOnQuotaError: true },
+              },
+            },
+            {
+              urlPattern:
+                /^https:\/\/(s4\.anilist\.co|i\.scdn\.co|mosaic\.scdn\.co|[a-z0-9-]+\.spotifycdn\.com)\//,
+              handler: "CacheFirst",
+              options: {
+                cacheName: "covers",
+                expiration: { maxEntries: 300, purgeOnQuotaError: true },
+                cacheableResponse: { statuses: [0, 200] },
               },
             },
           ],

@@ -10,11 +10,14 @@ import {
   CloudSun,
   Dumbbell,
   Flame,
+  Hourglass,
+  Layers,
   Maximize2,
   Music2,
   Pause,
   PenLine,
   Play,
+  Repeat,
   RotateCcw,
   Timer,
   Tv,
@@ -22,14 +25,22 @@ import {
   X,
 } from "lucide-react";
 import { getTodayDateKey, getTodayPrompt, WIDGET_CATALOG } from "@/config/widgets";
-import { useNow } from "@/hooks/useNow";
+import { AnimeWidget } from "@/components/anime/AnimeWidget";
+import { AnimatedNumber } from "@/components/AnimatedNumber";
+import { CountdownWidget } from "@/components/countdowns/CountdownWidget";
+import { HabitList } from "@/components/habits/HabitList";
+import { CardsSummary } from "@/components/home/CardsSummary";
+import { FocusSoundButton } from "@/components/home/FocusSoundButton";
+import type { CardCollection } from "@/hooks/useCardCollection";
+import type { Habits } from "@/hooks/useHabits";
+import type { FocusSoundId } from "@/lib/focusSound";
+import type { Countdown, Habit } from "@/types/life";
+import { SpotifyWidget } from "@/components/music/SpotifyWidget";
+import type { Music } from "@/hooks/useMusic";
+import type { AnimeShows } from "@/hooks/useAnimeShows";
 import { TIMER_PRESETS } from "@/hooks/useFocusTimer";
 import { formatCurrency } from "@/lib/budget";
-import {
-  formatCountdown,
-  type AnimeAiringItem,
-  type WeatherData,
-} from "@/lib/liveApis";
+import type { AnimeAiringItem, WeatherData } from "@/lib/liveApis";
 import type { BudgetMonthMetrics } from "@/types/budget";
 import type { WorkspaceItem } from "@/types/records";
 import type { RankInfo } from "@/types/workouts";
@@ -66,6 +77,17 @@ export interface LiveWidgetContext {
   hasActiveWorkout?: boolean;
   weather: WeatherData | null;
   animeItems: AnimeAiringItem[];
+  anime: AnimeShows;
+  onOpenAnime: () => void;
+  music: Music;
+  onOpenMusic: () => void;
+  focusSound: { sound: FocusSoundId; choose: (sound: FocusSoundId) => void };
+  habits: Habits;
+  onEditHabit: (habit: Habit | null) => void;
+  countdowns: Countdown[];
+  onOpenCountdowns: () => void;
+  cardCollection: CardCollection;
+  onOpenCards: () => void;
   feedErrors: { weather: boolean; anime: boolean };
   onCaptureNote: (text: string) => void;
   onOpenSync: () => void;
@@ -131,6 +153,12 @@ function getWidgetIcon(type: WidgetType) {
       return BookOpen;
     case "quick-capture":
       return PenLine;
+    case "habits":
+      return Repeat;
+    case "countdowns":
+      return Hourglass;
+    case "cards":
+      return Layers;
   }
 }
 
@@ -288,79 +316,6 @@ function QuickCaptureBody({ onSave }: { onSave: (text: string) => void }) {
   );
 }
 
-function AnimeBody({
-  size,
-  items,
-  failed,
-}: {
-  size: WidgetSize;
-  items: AnimeAiringItem[];
-  failed: boolean;
-}) {
-  // Ticks the countdowns and drops episodes once they have aired
-  const now = useNow(30_000);
-  const upcoming = items
-    .filter((row) => row.airingAt * 1000 > now)
-    .slice(0, size === "2x2" ? 4 : 2);
-
-  return (
-    <div className="mt-3 flex flex-1 flex-col justify-between gap-2">
-      <div className="space-y-2">
-        {upcoming.length === 0 ? (
-          <div className="rounded-lg border border-dashed border-line/[0.1] px-3 py-4 text-center text-[11px] text-ink-muted">
-            {failed
-              ? "Couldn't reach AniList. It will retry when you're back online."
-              : items.length > 0
-                ? "No upcoming episodes in the last update."
-                : "Loading live schedule from AniList…"}
-          </div>
-        ) : (
-          upcoming.map((row) => (
-            <a
-              key={row.id}
-              href={row.siteUrl}
-              target="_blank"
-              rel="noreferrer"
-              className="flex items-center justify-between gap-3 rounded-lg border border-line/[0.06] bg-line/[0.025] px-2.5 py-2 transition-colors hover:border-line/[0.16] hover:bg-line/[0.05]"
-            >
-              <div className="flex min-w-0 items-center gap-2.5">
-                <img
-                  src={row.coverImage}
-                  alt=""
-                  loading="lazy"
-                  className="h-9 w-7 shrink-0 rounded object-cover"
-                />
-                <div className="min-w-0">
-                  <div className="truncate text-[12px] font-medium text-ink">
-                    {row.title}
-                  </div>
-                  <div className="text-[10px] text-ink-muted">
-                    Ep {row.episode} · {row.format}
-                  </div>
-                </div>
-              </div>
-              <span
-                className="shrink-0 rounded-md px-2 py-0.5 font-mono text-[10px] font-medium"
-                style={{
-                  backgroundColor: "var(--ws-accent-soft)",
-                  color: "var(--ws-accent)",
-                }}
-              >
-                {formatCountdown(row.airingAt)}
-              </span>
-            </a>
-          ))
-        )}
-      </div>
-      <div className="text-[10px] text-ink-muted">
-        {failed && upcoming.length > 0
-          ? "Offline · showing the last update"
-          : "Live feed · AniList"}
-      </div>
-    </div>
-  );
-}
-
 function WidgetPreviewBody({
   type,
   size,
@@ -406,6 +361,10 @@ function WidgetPreviewBody({
               {live.timer.formatted}
             </span>
             <div className="flex items-center gap-1.5">
+              <FocusSoundButton
+                sound={live.focusSound.sound}
+                onChoose={live.focusSound.choose}
+              />
               {live.timer.isDirty && (
                 <button
                   type="button"
@@ -571,39 +530,63 @@ function WidgetPreviewBody({
 
     case "spotify":
       return (
-        <div className="mt-auto flex flex-col gap-3">
-          <div className="flex items-center gap-3">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-line/[0.09] bg-gradient-to-br from-line/[0.09] to-transparent">
-              <Music2
-                className="h-5 w-5 transition-colors duration-300"
-                style={{ color: "var(--ws-accent)" }}
-              />
-            </div>
-            <div className="min-w-0 flex-1">
-              <div className="truncate text-[13px] font-medium text-ink">
-                Connect Spotify
-              </div>
-              <div className="truncate text-[11px] text-ink-muted">
-                Coming later
-              </div>
-            </div>
-          </div>
-          <div className="h-1 w-full overflow-hidden rounded-full bg-line/[0.07]">
-            <div
-              className="h-full w-1/3 rounded-full opacity-75 transition-colors duration-300"
-              style={{ backgroundColor: "var(--ws-accent)" }}
-            />
-          </div>
-        </div>
+        <SpotifyWidget
+          music={live.music}
+          small={size === "1x1"}
+          onOpen={live.onOpenMusic}
+        />
       );
 
     case "anime":
       return (
-        <AnimeBody
-          size={size}
-          items={live.animeItems}
+        <AnimeWidget
+          limit={size === "2x2" ? 4 : 2}
+          upcoming={live.animeItems}
           failed={live.feedErrors.anime}
+          anime={live.anime}
+          onOpen={live.onOpenAnime}
         />
+      );
+
+    case "habits":
+      return (
+        <div className="mt-2 flex flex-1 flex-col justify-between gap-1">
+          <HabitList
+            habits={live.habits}
+            limit={size === "2x2" ? 6 : 3}
+            onEdit={live.onEditHabit}
+          />
+          {live.habits.habits.length > 0 && (
+            <button
+              type="button"
+              onClick={() => live.onEditHabit(null)}
+              className="self-start px-2.5 py-1 text-[12px] font-medium text-ink-soft hover:text-ink"
+            >
+              Add a habit
+            </button>
+          )}
+        </div>
+      );
+
+    case "countdowns":
+      return (
+        <CountdownWidget
+          items={live.countdowns}
+          limit={size === "2x1" ? 3 : 2}
+          onOpen={live.onOpenCountdowns}
+        />
+      );
+
+    case "cards":
+      return (
+        <button
+          type="button"
+          onClick={live.onOpenCards}
+          title="Open Cards"
+          className="mt-auto w-full pt-2.5 text-left transition-opacity hover:opacity-90"
+        >
+          <CardsSummary collection={live.cardCollection} limit={size === "2x1" ? 3 : 2} />
+        </button>
       );
 
     case "budget-snapshot": {
@@ -627,7 +610,7 @@ function WidgetPreviewBody({
                 className="font-mono text-2xl font-semibold tracking-tight"
                 style={{ color: isNegative ? "var(--danger)" : "var(--text-primary)" }}
               >
-                {formatCurrency(m.safeToSpend, false)}
+                <AnimatedNumber value={m.safeToSpend} format={formatCurrency} />
               </div>
             </div>
             <div className="text-right">
@@ -785,7 +768,6 @@ export function WidgetCard({
   const def = WIDGET_CATALOG[instance.type];
   const Icon = getWidgetIcon(instance.type);
   const canResize = def.allowedSizes.length > 1;
-  const isLiveCard = instance.type !== "spotify";
 
   return (
     <motion.article
@@ -828,9 +810,11 @@ export function WidgetCard({
             <h3 className="truncate text-[13px] font-medium text-ink">
               {def.title}
             </h3>
-            <p className="truncate text-[10px] text-ink-muted">
-              {def.category} · {instance.size}
-            </p>
+            {customizing && (
+              <p className="truncate text-[10px] text-ink-muted">
+                {def.category} · {instance.size}
+              </p>
+            )}
           </div>
         </div>
 
@@ -882,26 +866,7 @@ export function WidgetCard({
               <X className="h-3 w-3" />
             </button>
           </div>
-        ) : (
-          <span
-            className="shrink-0 rounded-full border px-2 py-0.5 text-[10px]"
-            style={
-              isLiveCard
-                ? {
-                    borderColor: "transparent",
-                    backgroundColor: "var(--ws-accent-soft)",
-                    color: "var(--ws-accent)",
-                  }
-                : {
-                    borderColor: "rgb(var(--line-rgb) / 0.07)",
-                    backgroundColor: "rgb(var(--line-rgb) / 0.03)",
-                    color: "var(--text-muted)",
-                  }
-            }
-          >
-            {isLiveCard ? "Live" : "Preview"}
-          </span>
-        )}
+        ) : null}
       </div>
 
       {/* Body */}

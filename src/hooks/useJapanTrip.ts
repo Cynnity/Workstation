@@ -1,6 +1,6 @@
 import { useCallback, useMemo } from "react";
 import { usePersistedState } from "@/hooks/usePersistedState";
-import { useUndo } from "@/components/ToastProvider";
+import { useToast } from "@/components/ToastProvider";
 import { makeId } from "@/lib/id";
 import { removeById } from "@/lib/removeById";
 import { sortBookings, updateTripStop, type StopPatch } from "@/lib/tripEdits";
@@ -16,6 +16,8 @@ import {
   type TripStop,
 } from "@/types/trip";
 
+const SAMPLE_EXPENSES = ["jpx-1", "jpx-2"];
+
 export function useJapanTrip(onActivity?: () => void) {
   const { state, settled, update: persist } =
     usePersistedState<JapanTripState>({
@@ -24,7 +26,7 @@ export function useJapanTrip(onActivity?: () => void) {
       isValid: (stored) => stored.version === 1 && Array.isArray(stored.days),
     });
 
-  const undo = useUndo();
+  const { show, undo } = useToast();
 
   /** Adopts the latest cached FX rate so ¥ and $ totals agree with the converter */
   const syncFxRate = useCallback(
@@ -337,12 +339,57 @@ export function useJapanTrip(onActivity?: () => void) {
     (
       importedDays: TripDay[],
       mode: "replace" | "append",
-      meta?: { tripName?: string; budgetUsd?: number },
+      meta?: {
+        tripName?: string;
+        budgetUsd?: number;
+        bookings?: TripBooking[];
+        packing?: TripPackingItem[];
+      },
     ) => {
       persist((prev) => {
+        // Importing twice shouldn't list the same flight or socks twice
+        const newBookings = (meta?.bookings ?? []).filter(
+          (b) =>
+            !prev.bookings?.some(
+              (x) => x.type === b.type && x.title === b.title && x.date === b.date,
+            ),
+        );
+        const newPacking = (meta?.packing ?? []).filter(
+          (p) =>
+            !prev.packing?.some((x) => x.text.toLowerCase() === p.text.toLowerCase()),
+        );
+        const extras = {
+          ...(newBookings.length > 0 && {
+            bookings: sortBookings([...(prev.bookings ?? []), ...newBookings]),
+          }),
+          ...(newPacking.length > 0 && {
+            packing: [...(prev.packing ?? []), ...newPacking],
+          }),
+        };
+        show({
+          key: "undo",
+          message: "Itinerary imported",
+          durationMs: 12_000,
+          action: {
+            label: "Undo",
+            run: () =>
+              persist((now) => ({
+                ...now,
+                tripName: prev.tripName,
+                totalBudgetUsd: prev.totalBudgetUsd,
+                days: prev.days,
+                expenses: prev.expenses,
+                bookings: prev.bookings,
+                packing: prev.packing,
+              })),
+          },
+        });
         if (mode === "replace") {
           return {
             ...prev,
+            ...extras,
+            // The sample trip's spending goes with the sample trip
+            expenses: prev.expenses.filter((e) => !SAMPLE_EXPENSES.includes(e.id)),
             tripName: meta?.tripName ?? prev.tripName,
             totalBudgetUsd: meta?.budgetUsd ?? prev.totalBudgetUsd,
             days: importedDays.map((d, i) => ({
@@ -360,12 +407,13 @@ export function useJapanTrip(onActivity?: () => void) {
         }));
         return {
           ...prev,
+          ...extras,
           days: [...prev.days, ...appended],
         };
       });
       onActivity?.();
     },
-    [persist, onActivity],
+    [persist, onActivity, show],
   );
 
   return {

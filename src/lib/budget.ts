@@ -3,6 +3,7 @@ import type {
   BudgetState,
   CategoryBreakdown,
   MonthKey,
+  SavingsGoal,
 } from "@/types/budget";
 
 export function toMonthKey(date = new Date()): MonthKey {
@@ -36,6 +37,13 @@ export function formatCurrency(amount: number, showCents = false): string {
   // Amounts that round to zero shouldn't read as "-$0"
   const roundsToZero = abs < (showCents ? 0.005 : 0.5);
   return amount < 0 && !roundsToZero ? `-${formatted}` : formatted;
+}
+
+/** What to put aside each month to reach a goal in time; null without a date. */
+export function savingPerMonth(goal: SavingsGoal, today: string): number | null {
+  if (!goal.by || goal.by <= today || goal.saved >= goal.target) return null;
+  const months = (Date.parse(goal.by) - Date.parse(today)) / (86_400_000 * 30.44);
+  return (goal.target - goal.saved) / Math.max(1, months);
 }
 
 export function formatDueDay(day: number): string {

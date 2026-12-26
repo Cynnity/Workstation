@@ -1,3 +1,4 @@
+import { getTodayDateKey } from "@/config/widgets";
 import { formatClock, shiftDateKey } from "@/lib/when";
 import type { ExpenseEntry, RecurringBill } from "@/types/budget";
 import type { WorkspaceItem } from "@/types/records";
@@ -110,6 +111,20 @@ export function getTripStatus(
 export function dateInTokyo(now = Date.now()): string {
   // The Swedish format is YYYY-MM-DD
   return new Date(now).toLocaleDateString("sv-SE", { timeZone: "Asia/Tokyo" });
+}
+
+/**
+ * Follows Japan's date once the trip starts. Until then you're still at home, so
+ * the countdown uses your own date, like every other countdown.
+ */
+export function getCurrentTripStatus(
+  days: TripDay[],
+  now = Date.now(),
+): TripStatus | null {
+  const status = getTripStatus(days, dateInTokyo(now));
+  return status?.phase === "before"
+    ? getTripStatus(days, getTodayDateKey(new Date(now)))
+    : status;
 }
 
 export interface WeekRange {
