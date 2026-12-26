@@ -1,3 +1,4 @@
+import { inkOf } from "@/lib/utils";
 import { useEffect, useRef } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
@@ -23,7 +24,7 @@ function createPinIcon(
   const size = focused ? 30 : 24;
   const pin = document.createElement("div");
   pin.className = "ws-map-pin-dot";
-  pin.style.background = stop.visited ? "#262626" : day.color;
+  pin.style.background = stop.visited ? "var(--bg-raised)" : day.color;
   pin.style.color = stop.visited ? "var(--text-primary)" : "#141414";
   pin.style.borderColor = focused ? "var(--text-primary)" : "#141414";
   pin.textContent = stop.visited ? "✓" : String(index + 1);
@@ -60,7 +61,7 @@ function createPopup(
     [`DAY ${day.dayNumber}`, stop.time, stop.category]
       .filter(Boolean)
       .join(" · "),
-  ).style.color = day.color;
+  ).style.color = inkOf(day.color);
   addLine("ws-map-popup-title", stop.title);
   addLine(
     "ws-map-popup-cost",
@@ -74,7 +75,7 @@ function createPopup(
   link.href = googleMapsUrl(stop, day.city);
   link.target = "_blank";
   link.rel = "noreferrer";
-  link.style.color = day.color;
+  link.style.color = inkOf(day.color);
   link.textContent = "Open in Google Maps →";
   root.append(link);
   return root;
@@ -228,7 +229,7 @@ export function JapanMap({
 
   return (
     // `isolate` keeps Leaflet's z-indexes (up to 1000) under the app's own chrome
-    <div className="relative isolate h-[min(240px,36dvh)] w-full overflow-hidden rounded-2xl border border-line/[0.09] bg-[#161618] lg:h-[calc(100dvh-220px)] lg:min-h-[460px]">
+    <div className="relative isolate h-[min(240px,36dvh)] w-full overflow-hidden rounded-2xl border border-line/[0.09] bg-popover lg:h-[calc(100dvh-220px)] lg:min-h-[460px]">
       <div
         ref={containerRef}
         role="region"

@@ -25,7 +25,7 @@ export type WidgetType =
   | "streak-heatmap";
 
 export type GridDensity = "cozy" | "compact";
-export type SurfaceStyle = "charcoal" | "obsidian";
+export type SurfaceStyle = "charcoal" | "obsidian" | "light" | "system";
 
 export type AccentPresetId =
   | "auto"
@@ -34,7 +34,13 @@ export type AccentPresetId =
   | "emerald"
   | "terracotta"
   | "iris"
-  | "rose";
+  | "rose"
+  | "crimson"
+  | "coral"
+  | "lime"
+  | "teal"
+  | "sky"
+  | "graphite";
 
 export interface AccentPreset {
   id: AccentPresetId;

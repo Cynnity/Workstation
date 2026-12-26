@@ -1,3 +1,4 @@
+import { inkOf } from "@/lib/utils";
 import { useMemo, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import {
@@ -19,6 +20,7 @@ import {
   Trophy,
   X,
 } from "lucide-react";
+import { EmptyState } from "@/components/EmptyState";
 import { useConfirm } from "@/components/ConfirmDialog";
 import { NumberInput } from "@/components/NumberInput";
 import { Button } from "@/components/ui/button";
@@ -629,15 +631,12 @@ export function ActiveWorkoutPanel({
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
         <div className="space-y-3.5 lg:col-span-8">
           {session.exercises.length === 0 ? (
-            <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-line/[0.12] px-6 py-12 text-center">
-              <Dumbbell className="mb-2 h-6 w-6 text-ink-muted" />
-              <p className="text-[13px] font-medium text-ink">
-                No exercises added yet
-              </p>
-              <p className="mt-1 text-[12px] text-ink-muted">
-                Tap &ldquo;Add Exercise&rdquo; to pick from 45+ commercial gym
-                lifts or your custom entries.
-              </p>
+            <div className="rounded-2xl border border-line/[0.08] bg-card">
+              <EmptyState
+                icon={Dumbbell}
+                title="No exercises added yet"
+                hint="Tap “Add Exercise” to pick from the library or your own."
+              />
             </div>
           ) : (
             session.exercises.map((wx) => {
@@ -667,7 +666,7 @@ export function ActiveWorkoutPanel({
                           className="rounded-full px-2 py-0.5 font-mono text-[10px] font-medium"
                           style={{
                             backgroundColor: rank.glow,
-                            color: rank.color,
+                            color: inkOf(rank.color),
                           }}
                         >
                           {rank.label}
@@ -716,7 +715,7 @@ export function ActiveWorkoutPanel({
                             <span>{idx + 1}</span>
                             {set.isPr && (
                               <Flame
-                                className="h-3 w-3 text-[#d99b43]"
+                                className="h-3 w-3 text-warn"
                                 aria-label="New PR!"
                               />
                             )}
@@ -770,7 +769,7 @@ export function ActiveWorkoutPanel({
                               aria-pressed={set.completed}
                               className={`flex h-8 w-8 items-center justify-center rounded-lg border transition-all active:scale-90 ${
                                 set.completed
-                                  ? "border-transparent bg-emerald-500 text-on-accent"
+                                  ? "border-transparent bg-good text-on-accent"
                                   : "border-line/[0.15] bg-line/[0.04] text-ink-soft hover:border-line/[0.3]"
                               }`}
                             >

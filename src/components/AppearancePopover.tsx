@@ -14,6 +14,17 @@ import type {
   SurfaceStyle,
 } from "@/types/workstation";
 
+const SURFACES: { id: SurfaceStyle; label: string; swatch: string }[] = [
+  { id: "light", label: "Light", swatch: "#f5f5f4" },
+  { id: "charcoal", label: "Charcoal", swatch: "#141414" },
+  { id: "obsidian", label: "Obsidian", swatch: "#0b0b0d" },
+  {
+    id: "system",
+    label: "Match device",
+    swatch: "linear-gradient(135deg, #f5f5f4 50%, #141414 50%)",
+  },
+];
+
 interface AppearancePopoverProps {
   accentPreset: AccentPresetId;
   density: GridDensity;
@@ -112,10 +123,10 @@ export function AppearancePopover({
           {/* Surface Tone */}
           <div className="space-y-2">
             <div className="text-[10px] font-medium tracking-wider text-ink-muted uppercase">
-              Canvas Surface
+              Theme
             </div>
             <div className="grid grid-cols-2 gap-1.5">
-              {(["charcoal", "obsidian"] as const).map((item) => {
+              {SURFACES.map(({ id: item, label, swatch }) => {
                 const active = surface === item;
                 return (
                   <button
@@ -123,7 +134,7 @@ export function AppearancePopover({
                     type="button"
                     onClick={() => onSetSurface(item)}
                     aria-pressed={active}
-                    className={`flex items-center justify-center gap-2 rounded-lg border py-1.5 text-[11px] font-medium capitalize transition-colors ${
+                    className={`flex items-center justify-center gap-2 rounded-lg border py-1.5 text-[11px] font-medium transition-colors ${
                       active
                         ? "border-line/25 bg-line/[0.09] text-ink"
                         : "border-line/[0.08] bg-card text-ink-soft hover:text-ink"
@@ -131,12 +142,9 @@ export function AppearancePopover({
                   >
                     <span
                       className="h-2.5 w-2.5 rounded-sm border border-line/20"
-                      style={{
-                        backgroundColor:
-                          item === "charcoal" ? "#141414" : "#0b0b0d",
-                      }}
+                      style={{ background: swatch }}
                     />
-                    {item}
+                    {label}
                   </button>
                 );
               })}

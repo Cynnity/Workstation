@@ -1,6 +1,8 @@
+import { inkOf } from "@/lib/utils";
 import { useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { CalendarClock, Plus, Trash2, X } from "lucide-react";
+import { EmptyState } from "@/components/EmptyState";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { formatCurrency, formatDueDay } from "@/lib/budget";
@@ -153,10 +155,11 @@ export function RecurringBillsCard({
 
       <div className="mt-4 space-y-2">
         {bills.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-line/[0.1] px-4 py-6 text-center text-[12px] text-ink-muted">
-            No recurring bills yet. Add rent, utilities, or subscriptions to
-            auto-deduct them from Safe to Spend.
-          </div>
+          <EmptyState
+            icon={CalendarClock}
+            title="No recurring bills yet"
+            hint="Add rent, utilities or subscriptions and they come off what’s safe to spend."
+          />
         ) : (
           bills.map((bill) => {
             const cat = categories.find((c) => c.id === bill.categoryId);
@@ -165,9 +168,7 @@ export function RecurringBillsCard({
               <div
                 key={bill.id}
                 className={`group flex items-center justify-between gap-3 rounded-xl border border-line/[0.06] px-3 py-2.5 transition-opacity ${
-                  bill.active
-                    ? "bg-line/[0.025]"
-                    : "bg-line/[0.01] opacity-55"
+                  bill.active ? "bg-line/[0.025]" : "bg-line/[0.01] opacity-55"
                 }`}
               >
                 <div className="flex min-w-0 items-center gap-2.5">
@@ -177,7 +178,7 @@ export function RecurringBillsCard({
                   >
                     <CalendarClock
                       className="h-3.5 w-3.5"
-                      style={{ color: cat?.color ?? "#d4a574" }}
+                      style={{ color: inkOf(cat?.color ?? "#d4a574") }}
                     />
                   </div>
                   <div className="min-w-0">

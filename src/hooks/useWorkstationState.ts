@@ -98,7 +98,11 @@ export function useWorkstationState() {
         setActiveTabState(safeTab);
         setSidebarCollapsedState(Boolean(savedCollapsed));
         setDensityState(savedDensity === "compact" ? "compact" : "cozy");
-        setSurfaceState(savedSurface === "obsidian" ? "obsidian" : "charcoal");
+        setSurfaceState(
+          (["obsidian", "light", "system"] as const).find(
+            (s) => s === savedSurface,
+          ) ?? "charcoal",
+        );
         setAccentPresetState(savedAccent || "auto");
         setSoundEnabledState(Boolean(savedSound));
         setActivityMap(savedActivity);

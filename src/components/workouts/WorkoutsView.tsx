@@ -1,3 +1,4 @@
+import { inkOf } from "@/lib/utils";
 import { useState } from "react";
 import { motion } from "motion/react";
 import {
@@ -10,6 +11,8 @@ import {
   Trash2,
   Trophy,
 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/EmptyState";
 import { useConfirm } from "@/components/ConfirmDialog";
 import { MUSCLE_LABELS } from "@/lib/exercises";
 import {
@@ -81,9 +84,7 @@ export function WorkoutsView({ tracker }: WorkoutsViewProps) {
                 aria-pressed={active}
                 onClick={() => setTab(t.id)}
                 className={`relative inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[12px] font-medium transition-colors ${
-                  active
-                    ? "text-ink"
-                    : "text-ink-soft hover:text-ink"
+                  active ? "text-ink" : "text-ink-soft hover:text-ink"
                 }`}
               >
                 {active && (
@@ -114,7 +115,7 @@ export function WorkoutsView({ tracker }: WorkoutsViewProps) {
             className="inline-flex items-center gap-1.5 rounded-full border border-line/[0.09] px-2.5 py-1 font-mono text-[11px] font-semibold transition-colors hover:border-line/[0.2]"
             style={{
               backgroundColor: tracker.overallRank.glow,
-              color: tracker.overallRank.color,
+              color: inkOf(tracker.overallRank.color),
             }}
           >
             <Trophy className="h-3 w-3" />
@@ -125,10 +126,7 @@ export function WorkoutsView({ tracker }: WorkoutsViewProps) {
             className="hidden items-center gap-1.5 rounded-full border border-line/[0.08] px-2.5 py-1 font-mono text-[10px] text-ink-soft sm:inline-flex"
             style={{ backgroundColor: "var(--bg-sidebar)" }}
           >
-            <Braces
-              className="h-3 w-3"
-              style={{ color: "var(--ws-accent)" }}
-            />
+            <Braces className="h-3 w-3" style={{ color: "var(--ws-accent)" }} />
             data/workouts-pro.json
           </span>
         </div>
@@ -227,12 +225,16 @@ export function WorkoutsView({ tracker }: WorkoutsViewProps) {
       {tab === "history" && (
         <div className="space-y-3">
           {state.history.length === 0 ? (
-            <div
-              className="rounded-2xl border border-dashed border-line/[0.1] px-6 py-12 text-center text-[13px] text-ink-muted"
-              style={{ backgroundColor: "var(--bg-sidebar)" }}
-            >
-              No completed workouts logged yet. Start a session in Train to
-              build your history and ranks!
+            <div className="rounded-2xl border border-line/[0.08] bg-card">
+              <EmptyState
+                icon={History}
+                title="No workouts yet"
+                hint="Finish a session and it shows up here, along with your ranks and records."
+              >
+                <Button variant="outline" onClick={() => setTab("train")}>
+                  Start training
+                </Button>
+              </EmptyState>
             </div>
           ) : (
             state.history.map((entry) => (
@@ -248,15 +250,16 @@ export function WorkoutsView({ tracker }: WorkoutsViewProps) {
                         {entry.name}
                       </h3>
                       {entry.prCount > 0 && (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-[#d99b43]/15 px-2 py-0.5 font-mono text-[10px] font-medium text-[#d99b43]">
+                        <span className="inline-flex items-center gap-1 rounded-full bg-[#d99b43]/15 px-2 py-0.5 font-mono text-[10px] font-medium text-warn">
                           <Flame className="h-3 w-3" />
                           {entry.prCount} PR{entry.prCount === 1 ? "" : "s"}
                         </span>
                       )}
                     </div>
                     <p className="mt-0.5 font-mono text-[11px] text-ink-muted">
-                      {entry.date} · {formatDurationClock(entry.durationSeconds)}{" "}
-                      · {entry.setsCompleted}{" "}
+                      {entry.date} ·{" "}
+                      {formatDurationClock(entry.durationSeconds)} ·{" "}
+                      {entry.setsCompleted}{" "}
                       {entry.setsCompleted === 1 ? "set" : "sets"} ·{" "}
                       {entry.totalVolume.toLocaleString()} {entry.unit}
                     </p>

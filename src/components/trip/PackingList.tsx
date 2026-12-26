@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Check, Luggage, Plus, RotateCcw, Trash2 } from "lucide-react";
+import { EmptyState } from "@/components/EmptyState";
 import { Button } from "@/components/ui/button";
 import { starterPacking } from "@/lib/travel";
 import type { TripPackingItem } from "@/types/trip";
@@ -27,23 +28,19 @@ export function PackingList({
 
   if (items.length === 0) {
     return (
-      <section className="flex flex-col items-center rounded-2xl border border-line/[0.08] bg-card px-6 py-14 text-center">
-        <span className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-[var(--ws-accent-soft)] text-[var(--ws-accent)]">
-          <Luggage className="h-6 w-6" />
-        </span>
-        <h2 className="text-[16px] font-semibold text-ink">
-          No packing list yet
-        </h2>
-        <p className="mt-1 max-w-sm text-[13px] text-ink-soft">
-          Start with the usual things for Japan, then add and remove what you
-          like.
-        </p>
-        <Button
-          onClick={() => onAdd(starterPacking())}
-          className="mt-5 border-transparent bg-[var(--ws-accent)] text-on-accent hover:bg-[var(--ws-accent)] hover:opacity-90"
+      <section className="rounded-2xl border border-line/[0.08] bg-card">
+        <EmptyState
+          icon={Luggage}
+          title="No packing list yet"
+          hint="Start with the usual things for Japan, then add and remove what you like."
         >
-          Use the starter list
-        </Button>
+          <Button
+            onClick={() => onAdd(starterPacking())}
+            className="border-transparent bg-[var(--ws-accent)] text-on-accent hover:bg-[var(--ws-accent)] hover:opacity-90"
+          >
+            Use the starter list
+          </Button>
+        </EmptyState>
       </section>
     );
   }

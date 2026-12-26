@@ -1,3 +1,4 @@
+import { inkOf } from "@/lib/utils";
 import { useState } from "react";
 import { MUSCLE_LABELS } from "@/lib/exercises";
 import type { MuscleGroupId, RankInfo } from "@/types/workouts";
@@ -100,7 +101,7 @@ export function MuscleMap({
                 className="rounded-full px-1.5 py-0.5 font-mono text-[10px] font-medium"
                 style={{
                   backgroundColor: inspectedRank.glow,
-                  color: inspectedRank.color,
+                  color: inkOf(inspectedRank.color),
                 }}
               >
                 {inspectedRank.label}

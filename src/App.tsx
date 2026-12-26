@@ -17,6 +17,7 @@ import { ACCENT_PRESETS } from "@/config/widgets";
 import { completeDropboxPkceIfPresent } from "@/lib/dropbox";
 import { COMMAND_KEY_LABEL } from "@/lib/platform";
 import { dateInTokyo, getTripStatus } from "@/lib/today";
+import { useTheme } from "@/hooks/useTheme";
 import { startAutoSync, syncNow } from "@/lib/sync";
 import {
   fetchLiveWeather,
@@ -53,31 +54,40 @@ import type { TabId } from "@/types/workstation";
 const FEED_MAX_AGE_MS = 30 * 60_000;
 
 // Code-split heavy route modules so initial mobile PWA load stays snappy
+const loadBudgetView = () => import("@/components/budget/BudgetView");
 const BudgetView = lazy(() =>
-  import("@/components/budget/BudgetView").then((m) => ({
-    default: m.BudgetView,
-  })),
+  loadBudgetView().then((m) => ({ default: m.BudgetView })),
 );
+const loadWorkoutsView = () => import("@/components/workouts/WorkoutsView");
 const WorkoutsView = lazy(() =>
-  import("@/components/workouts/WorkoutsView").then((m) => ({
-    default: m.WorkoutsView,
-  })),
+  loadWorkoutsView().then((m) => ({ default: m.WorkoutsView })),
 );
+const loadJapanTripView = () => import("@/components/trip/JapanTripView");
 const JapanTripView = lazy(() =>
-  import("@/components/trip/JapanTripView").then((m) => ({
-    default: m.JapanTripView,
-  })),
+  loadJapanTripView().then((m) => ({ default: m.JapanTripView })),
 );
+const loadTodayView = () => import("@/components/today/TodayView");
 const TodayView = lazy(() =>
-  import("@/components/today/TodayView").then((m) => ({
-    default: m.TodayView,
-  })),
+  loadTodayView().then((m) => ({ default: m.TodayView })),
 );
+const loadModuleWorkspace = () =>
+  import("@/components/workspace/ModuleWorkspace");
 const ModuleWorkspace = lazy(() =>
-  import("@/components/workspace/ModuleWorkspace").then((m) => ({
-    default: m.ModuleWorkspace,
-  })),
+  loadModuleWorkspace().then((m) => ({ default: m.ModuleWorkspace })),
 );
+
+function preloadViews() {
+  for (const load of [
+    loadTodayView,
+    loadModuleWorkspace,
+    loadBudgetView,
+    loadWorkoutsView,
+    loadJapanTripView,
+  ]) {
+    // Offline and not cached yet: the section reports it when opened
+    load().catch(() => {});
+  }
+}
 
 function TabFallback() {
   return (
@@ -155,7 +165,10 @@ function Workstation() {
   const [weather, setWeather] = useState<WeatherData | null>(null);
   const [animeItems, setAnimeItems] = useState<AnimeAiringItem[]>([]);
 
-  const [feedErrors, setFeedErrors] = useState({ weather: false, anime: false });
+  const [feedErrors, setFeedErrors] = useState({
+    weather: false,
+    anime: false,
+  });
   const mainRef = useRef<HTMLElement | null>(null);
   const feedsLoadedAtRef = useRef(0);
   const { syncFxRate } = japanTrip;
@@ -244,6 +257,7 @@ function Workstation() {
   const handleSelectTab = useCallback(
     (tab: TabId) => {
       setActiveTab(tab);
+      mainRef.current?.scrollTo({ top: 0 });
       if (tab !== "homescreen") setCustomizing(false);
     },
     [setActiveTab, setCustomizing],
@@ -285,15 +299,21 @@ function Workstation() {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, []);
 
-  // Apply surface preset attribute (charcoal / obsidian)
+  useTheme(surface, hydrated);
+
+  // Fetch the other sections while idle, so switching doesn't show a skeleton
   useEffect(() => {
-    document.documentElement.dataset.surface = surface;
-  }, [surface]);
+    if (!hydrated) return;
+    const timer = window.setTimeout(preloadViews, 1_500);
+    return () => window.clearTimeout(timer);
+  }, [hydrated]);
 
   const tabDef = TABS[activeTab];
   useEffect(() => {
     document.title =
-      activeTab === "homescreen" ? "Workstation" : `${tabDef.label} · Workstation`;
+      activeTab === "homescreen"
+        ? "Workstation"
+        : `${tabDef.label} · Workstation`;
   }, [activeTab, tabDef.label]);
 
   const customPreset = ACCENT_PRESETS.find((p) => p.id === accentPreset);
@@ -318,9 +338,7 @@ function Workstation() {
     Boolean(workouts.state.activeSession) && activeTab !== "workouts";
 
   return (
-    <div
-      className="flex h-dvh w-full overflow-hidden text-ink"
-    >
+    <div className="flex h-dvh w-full overflow-hidden text-ink">
       <Sidebar
         activeTab={activeTab}
         activeFocusMode={activeFocusMode}
@@ -395,139 +413,144 @@ function Workstation() {
           <Suspense fallback={<TabFallback />}>
             <AnimatePresence mode="wait">
               {!hydrated ? (
-              <motion.div
-                key="hydrating"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4"
-              >
-                {[2, 1, 1, 2, 2].map((span, idx) => (
-                  <Skeleton
-                    key={idx}
-                    className={`skeleton-shimmer h-[156px] rounded-2xl border border-line/[0.06] bg-line/[0.03] ${
-                      span === 2 ? "sm:col-span-2" : "col-span-1"
-                    }`}
+                <motion.div
+                  key="hydrating"
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4"
+                >
+                  {[2, 1, 1, 2, 2].map((span, idx) => (
+                    <Skeleton
+                      key={idx}
+                      className={`skeleton-shimmer h-[156px] rounded-2xl border border-line/[0.06] bg-line/[0.03] ${
+                        span === 2 ? "sm:col-span-2" : "col-span-1"
+                      }`}
+                    />
+                  ))}
+                </motion.div>
+              ) : activeTab === "homescreen" ? (
+                <motion.div
+                  key={`homescreen-${activeFocusMode.id}`}
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, transition: { duration: 0.1 } }}
+                  transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+                >
+                  <BentoGrid
+                    focusMode={activeFocusMode}
+                    customizing={customizing}
+                    density={density}
+                    live={{
+                      timer,
+                      activityMap,
+                      onCheckIn: () => void bumpActivity(1, true),
+                      dailyReflection,
+                      reflectionSavedAt,
+                      onSaveReflection: (text) => void saveReflection(text),
+                      budgetMetrics: budget.currentMonthMetrics,
+                      onOpenBudget: () => handleSelectTab("budget"),
+                      plannerItems: records.byCollection.planner,
+                      onOpenPlanner: () => handleSelectTab("planner"),
+                      onOpenWorkouts: () => handleSelectTab("workouts"),
+                      overallRank: workouts.overallRank,
+                      workoutsLast7Days: workouts.workoutsLast7Days,
+                      hasActiveWorkout: Boolean(workouts.state.activeSession),
+                      weather,
+                      animeItems,
+                      feedErrors,
+                      onCaptureNote: records.captureNote,
+                      onOpenSync: () => setSyncOpen(true),
+                    }}
+                    onToggleCustomize={toggleCustomizing}
+                    onAddWidget={addWidget}
+                    onRemoveWidget={removeWidget}
+                    onMoveWidget={moveWidget}
+                    onCycleSize={cycleWidgetSize}
+                    onResetLayout={() => void handleResetLayout()}
                   />
-                ))}
-              </motion.div>
-            ) : activeTab === "homescreen" ? (
-              <motion.div
-                key={`homescreen-${activeFocusMode.id}`}
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -6 }}
-                transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
-              >
-                <BentoGrid
-                  focusMode={activeFocusMode}
-                  customizing={customizing}
-                  density={density}
-                  live={{
-                    timer,
-                    activityMap,
-                    onCheckIn: () => void bumpActivity(1, true),
-                    dailyReflection,
-                    reflectionSavedAt,
-                    onSaveReflection: (text) => void saveReflection(text),
-                    budgetMetrics: budget.currentMonthMetrics,
-                    onOpenBudget: () => handleSelectTab("budget"),
-                    plannerItems: records.byCollection.planner,
-                    onOpenPlanner: () => handleSelectTab("planner"),
-                    onOpenWorkouts: () => handleSelectTab("workouts"),
-                    overallRank: workouts.overallRank,
-                    workoutsLast7Days: workouts.workoutsLast7Days,
-                    hasActiveWorkout: Boolean(workouts.state.activeSession),
-                    weather,
-                    animeItems,
-                    feedErrors,
-                    onCaptureNote: records.captureNote,
-                    onOpenSync: () => setSyncOpen(true),
+                </motion.div>
+              ) : activeTab === "today" ? (
+                <TodayView
+                  key="today"
+                  tasks={records.byCollection.planner}
+                  journal={records.byCollection.journal}
+                  budget={budget.state}
+                  metrics={budget.currentMonthMetrics}
+                  workouts={workouts.state}
+                  trip={japanTrip.state}
+                  activity={activityMap}
+                  onToggleTask={(task) => {
+                    const finished = task.status === "Done";
+                    records.updateItem("planner", task.id, {
+                      status: finished ? "To Do" : "Done",
+                    });
+                    if (!finished) void bumpActivity(1, false);
                   }}
-                  onToggleCustomize={toggleCustomizing}
-                  onAddWidget={addWidget}
-                  onRemoveWidget={removeWidget}
-                  onMoveWidget={moveWidget}
-                  onCycleSize={cycleWidgetSize}
-                  onResetLayout={() => void handleResetLayout()}
+                  onOpenTask={openTask}
+                  onQuickAdd={() => setCommandOpen(true)}
+                  onStartWorkout={(template) => {
+                    workouts.startTemplate(template);
+                    handleSelectTab("workouts");
+                  }}
+                  onOpenTab={handleSelectTab}
                 />
-              </motion.div>
-            ) : activeTab === "today" ? (
-              <TodayView
-                key="today"
-                tasks={records.byCollection.planner}
-                journal={records.byCollection.journal}
-                budget={budget.state}
-                metrics={budget.currentMonthMetrics}
-                workouts={workouts.state}
-                trip={japanTrip.state}
-                activity={activityMap}
-                onToggleTask={(task) => {
-                  const finished = task.status === "Done";
-                  records.updateItem("planner", task.id, {
-                    status: finished ? "To Do" : "Done",
-                  });
-                  if (!finished) void bumpActivity(1, false);
-                }}
-                onOpenTask={openTask}
-                onQuickAdd={() => setCommandOpen(true)}
-                onStartWorkout={(template) => {
-                  workouts.startTemplate(template);
-                  handleSelectTab("workouts");
-                }}
-                onOpenTab={handleSelectTab}
-              />
-            ) : activeTab === "budget" ? (
-              <BudgetView
-                key="budget"
-                metrics={budget.metrics}
-                categories={budget.state.categories}
-                expenses={budget.state.expenses}
-                recurringBills={budget.state.recurringBills}
-                selectedMonth={budget.selectedMonth}
-                currentMonthKey={budget.currentMonthKey}
-                onPrevMonth={budget.prevMonth}
-                onNextMonth={budget.nextMonth}
-                onGoToCurrentMonth={budget.goToCurrentMonth}
-                onUpdateIncome={(amt) => budget.setMonthIncome(amt)}
-                onAddExpense={budget.addExpense}
-                onImportExpenses={budget.importExpenses}
-                onSelectMonth={budget.selectMonth}
-                onDeleteExpense={budget.deleteExpense}
-                onUpdateCategoryLimit={budget.updateCategoryLimit}
-                onAddCategory={budget.addCategory}
-                onDeleteCategory={budget.deleteCategory}
-                onToggleBill={budget.toggleBillActive}
-                onAddBill={budget.addBill}
-                onDeleteBill={budget.deleteBill}
-                onClearMonthExpenses={budget.clearMonthExpenses}
-                onOpenCurrency={openCurrency}
-              />
-            ) : activeTab === "workouts" ? (
-              <WorkoutsView key="workouts" tracker={workouts} />
-            ) : activeTab === "japan" ? (
-              <JapanTripView key="japan" trip={japanTrip} />
-            ) : (
-              <ModuleWorkspace
-                key={activeTab}
-                collection={activeTab}
-                items={records.byCollection[activeTab]}
-                openRequest={activeTab === "planner" ? openTaskId : null}
-                onOpenHandled={clearOpenTask}
-                onCreateItem={(overrides) =>
-                  records.createItem(activeTab, overrides)
-                }
-                onUpdateItem={(id, patch) =>
-                  records.updateItem(activeTab, id, patch)
-                }
-                onCycleStatus={(id) => records.cycleStatus(activeTab, id)}
-                onDeleteItem={(id) => records.deleteItem(activeTab, id)}
-                onSaveNote={(item, markdown, plainText) =>
-                  records.saveNoteContent(activeTab, item, markdown, plainText)
-                }
-              />
-            )}
-          </AnimatePresence>
+              ) : activeTab === "budget" ? (
+                <BudgetView
+                  key="budget"
+                  metrics={budget.metrics}
+                  categories={budget.state.categories}
+                  expenses={budget.state.expenses}
+                  recurringBills={budget.state.recurringBills}
+                  selectedMonth={budget.selectedMonth}
+                  currentMonthKey={budget.currentMonthKey}
+                  onPrevMonth={budget.prevMonth}
+                  onNextMonth={budget.nextMonth}
+                  onGoToCurrentMonth={budget.goToCurrentMonth}
+                  onUpdateIncome={(amt) => budget.setMonthIncome(amt)}
+                  onAddExpense={budget.addExpense}
+                  onImportExpenses={budget.importExpenses}
+                  onSelectMonth={budget.selectMonth}
+                  onDeleteExpense={budget.deleteExpense}
+                  onUpdateCategoryLimit={budget.updateCategoryLimit}
+                  onAddCategory={budget.addCategory}
+                  onDeleteCategory={budget.deleteCategory}
+                  onToggleBill={budget.toggleBillActive}
+                  onAddBill={budget.addBill}
+                  onDeleteBill={budget.deleteBill}
+                  onClearMonthExpenses={budget.clearMonthExpenses}
+                  onOpenCurrency={openCurrency}
+                />
+              ) : activeTab === "workouts" ? (
+                <WorkoutsView key="workouts" tracker={workouts} />
+              ) : activeTab === "japan" ? (
+                <JapanTripView key="japan" trip={japanTrip} />
+              ) : (
+                <ModuleWorkspace
+                  key={activeTab}
+                  collection={activeTab}
+                  items={records.byCollection[activeTab]}
+                  openRequest={activeTab === "planner" ? openTaskId : null}
+                  onOpenHandled={clearOpenTask}
+                  onCreateItem={(overrides) =>
+                    records.createItem(activeTab, overrides)
+                  }
+                  onUpdateItem={(id, patch) =>
+                    records.updateItem(activeTab, id, patch)
+                  }
+                  onCycleStatus={(id) => records.cycleStatus(activeTab, id)}
+                  onDeleteItem={(id) => records.deleteItem(activeTab, id)}
+                  onSaveNote={(item, markdown, plainText) =>
+                    records.saveNoteContent(
+                      activeTab,
+                      item,
+                      markdown,
+                      plainText,
+                    )
+                  }
+                />
+              )}
+            </AnimatePresence>
           </Suspense>
         </div>
       </main>

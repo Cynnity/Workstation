@@ -279,7 +279,7 @@ export function SyncSettingsDialog({
           <div className="space-y-2">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-1.5 text-[11px] font-medium text-ink">
-                <Cloud className="h-3.5 w-3.5 text-[#5fa8c9]" />
+                <Cloud className="h-3.5 w-3.5 text-[color-mix(in_srgb,#5fa8c9_var(--tint-ink),var(--tint-toward))]" />
                 Dropbox API (OAuth 2.0 PKCE)
               </div>
               <span

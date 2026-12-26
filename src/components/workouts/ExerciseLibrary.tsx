@@ -1,3 +1,4 @@
+import { inkOf } from "@/lib/utils";
 import { useMemo, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { Plus, Search, X } from "lucide-react";
@@ -315,7 +316,7 @@ export function ExerciseLibrary({
                   className="shrink-0 rounded-full px-2 py-0.5 font-mono text-[10px] font-medium"
                   style={{
                     backgroundColor: rank.glow,
-                    color: rank.color,
+                    color: inkOf(rank.color),
                   }}
                 >
                   {rank.label}
@@ -350,7 +351,7 @@ export function ExerciseLibrary({
                   className="shrink-0 rounded-full px-2.5 py-1 font-mono text-[11px] font-semibold"
                   style={{
                     backgroundColor: selectedRank.glow,
-                    color: selectedRank.color,
+                    color: inkOf(selectedRank.color),
                   }}
                 >
                   {selectedRank.label}

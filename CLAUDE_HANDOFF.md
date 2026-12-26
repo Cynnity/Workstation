@@ -32,8 +32,9 @@ npm.cmd run tauri build  # Build standalone .exe / .msi installer
 ## Aesthetic & Theme Architecture
 - Deep matte charcoal canvas (`#141414` / Obsidian preset `#0b0b0d`), sidebar (`#191919`), elevated cards (`#202020`), crisp `1px` hairline borders (`rgba(255,255,255,0.08)`).
 - Dynamic brand accent tokens are **`--ws-accent`** and **`--ws-accent-soft`** (intentionally kept separate from shadcn's neutral `--accent` hover surface token).
+- **Themes** (`src/hooks/useTheme.ts`, `src/index.css`): Light, Charcoal, Obsidian and Match device. The resolved theme is on `<html data-surface>`; `public/theme.js` sets it before the first paint. `App.tsx` sets `--ws-accent-base`, and the CSS derives `--ws-accent` from it so it stays readable on either kind of surface.
 - Per-tab atmospheric gradient cover banners (`CoverBanner.tsx`) fading cleanly into `var(--bg-canvas)` with overlapping icon badge and dynamic texture overlay (`grid`, `dots`, `lines`).
-- Global **`⌘K` / `Ctrl+K`** Command Palette (`CommandPalette.tsx`). Note: `src/components/ui/command.tsx` was patched so `CommandDialog` wraps `{children}` inside `<Command>`.
+- Global **`⌘K` / `Ctrl+K`** Command Palette (`CommandPalette.tsx`). Note: `src/components/ui/command.tsx` was patched so `CommandDialog` wraps `{children}` inside `<Command>`. It also takes **quick adds in plain English** (`src/lib/quickAdd.ts`): “gym tomorrow 6pm”, “$14 ramen”, “¥1200 ramen”, “note: an idea”.
 
 ---
 
@@ -44,6 +45,8 @@ npm.cmd run tauri build  # Build standalone .exe / .msi installer
    - **Focus Modes** (`Default`, `School`, `Chill`) filter sidebar tabs, shift `--ws-accent`, and swap layouts.
    - Live widgets: **Safe to Spend** (from Budget), **Focus Timer** (`25m/15m/5m` + floating cross-tab mini-pill), **Weather** (Open-Meteo), **Upcoming Anime** (AniList GraphQL with cover art & ticking countdowns), **Streak & Activity** (10-week Dexie heatmap + daily check-in), **Daily Reflection** (inline save to `pages/daily-<date>.md`), **Today's Agenda** (from Planner), **Training Split** (overall Lifter Rank from Workouts).
    - **Spotify** card is currently a styled placeholder (awaiting user's Spotify Developer Client ID for OAuth PKCE).
+
+   - **Today** (`src/components/today/`, `src/lib/today.ts`): tasks, what's left to spend, suggested workout, trip countdown and the weekly recap.
 
 2. **Budget (Rocket Money–style)** (`src/components/budget/`, `src/hooks/useBudgetState.ts`, `src/lib/budget.ts`)
    - Persisted to `data/budget.json`.
@@ -74,6 +77,8 @@ npm.cmd run tauri build  # Build standalone .exe / .msi installer
    - **Gemini `.txt` Importer** (`TripImportDialog.tsx`) with one-click **`Copy Gemini Prompt`**, file upload or paste, pipe-delimited + natural bullet parser, 55+ built-in Japan landmark coords fallback, live preview, and Replace/Append toggle.
    - **Bookings** strip with flights, hotels and confirmation codes (`TripBookings.tsx`), included in the `.ics` export.
    - **Save map offline** (`src/lib/offlineMap.ts`, `mapTiles.ts`): downloads the area around each stop into the Cache API. Keep within the [OpenFreeMap terms](https://openfreemap.org/tos/): started by the user, at most 3,000 tiles and 50 MB, 4 requests at a time. OpenStreetMap's own tiles may not be downloaded in bulk.
+   - **Day** view (`TravelDay.tsx`, `src/lib/travel.ts`): next stop, directions, hotel, yen logging and phrases. During the trip (Tokyo dates) the app opens here. **Japanese cards** (`JapaneseCard.tsx`) are large black-on-white text; `nameJa` / `addressJa` on stops and bookings are looked up in OpenStreetMap when the user asks, one per second, and saved for offline use.
+   - **Packing** list (`PackingList.tsx`) with a starter list.
    - Dedicated **Trip Budget (`¥` + `$`)** synced with the cached FX rate.
 
 7. **Sync, APIs & Data Hub** (`src/components/SyncSettingsDialog.tsx`, `src/lib/dropbox.ts`, `src/lib/storage.ts`, `src/lib/liveApis.ts`)
@@ -90,16 +95,17 @@ npm.cmd run tauri build  # Build standalone .exe / .msi installer
 ## Known Polish Opportunities (Great Areas for Review)
 1. **Live Spotify OAuth 2.0 PKCE** + global auto-hiding *"Now Playing"* mini-pill (currently a styled placeholder widget).
 2. **Custom Focus Mode Creator** (UI to create/edit/delete Focus Modes, pick tabs & custom accent).
-3. **Installer icons:** `productName` is now `Workstation`; custom app icons are still to do.
 
 ---
 
 ## Conventions Worth Knowing
+- **App icon:** the source is `public/favicon.svg`. Regenerate the desktop icons with `npx tauri icon public/favicon.svg`; the PWA and maskable PNGs are in `public/`.
+- **Empty lists** use `EmptyState` (`src/components/EmptyState.tsx`).
 - **Deleting one item** happens at once with an Undo message: `useUndo()` (`src/components/ToastProvider.tsx`) with `removeById()`. **Bigger deletions** ask first through `useConfirm()`.
 - **Saved state** goes through `usePersistedState`, which also merges changes from a sync or another window. New fields in saved files must be optional, because older files lack them.
 - **Editable numbers** in the workout logger use `NumberInput`, which allows an empty field while typing.
 - **Row actions** use the `reveal-on-hover` utility, so they stay visible on touch screens.
-- **Colors:** use `text-ink-muted`, `bg-canvas`, `bg-sidebar` and `bg-card` instead of hex values, so the Obsidian preset applies.
+- **Colors:** use tokens instead of hex values, so every theme applies: `text-ink`, `text-ink-soft`, `text-ink-muted`, `text-on-accent`, `text-danger/good/warn`, `bg-canvas`, `bg-sidebar`, `bg-card`, `bg-raised` and `border-line/[0.08]`. Wrap category, rank or status colors used as text in `inkOf()`. Aim for 4.5:1 contrast.
 - **Backups** leave out device-only settings such as Dropbox tokens and the local folder path.
 - **Predicted Income** carries forward from the latest earlier month until a month has its own value.
 - **Desktop folder:** connecting one keeps files already in it and copies in only what is missing.

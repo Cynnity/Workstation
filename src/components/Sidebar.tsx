@@ -1,3 +1,4 @@
+import { inkOf } from "@/lib/utils";
 import { useEffect, useRef } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import {
@@ -89,18 +90,7 @@ function SidebarInner({
       >
         {!compact && (
           <div className="flex min-w-0 items-center gap-2.5 px-1">
-            <div
-              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-line/[0.1]"
-              style={{
-                backgroundColor: "var(--bg-card)",
-                boxShadow: "inset 0 1px 0 rgb(var(--line-rgb) / 0.06)",
-              }}
-            >
-              <span
-                className="block h-3 w-3 rounded-[3px] transition-colors duration-300"
-                style={{ backgroundColor: "var(--ws-accent)" }}
-              />
-            </div>
+            <img src="./favicon.svg" alt="" className="h-7 w-7 shrink-0" />
             <div className="min-w-0">
               <div className="truncate text-[13px] font-semibold tracking-tight text-ink">
                 Workstation
@@ -190,7 +180,7 @@ function SidebarInner({
             <div className="flex min-w-0 items-center gap-2">
               <Sparkles
                 className="h-3.5 w-3.5 shrink-0 transition-colors duration-300"
-                style={{ color: activeFocusMode.accent }}
+                style={{ color: inkOf(activeFocusMode.accent) }}
               />
               <span className="truncate text-[11px] font-medium text-ink">
                 {activeFocusMode.label} Mode

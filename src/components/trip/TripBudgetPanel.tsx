@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { motion } from "motion/react";
-import { Check, Pencil, Plus, Trash2 } from "lucide-react";
+import { Check, Pencil, Plus, Trash2, Wallet } from "lucide-react";
+import { EmptyState } from "@/components/EmptyState";
 import { Button } from "@/components/ui/button";
 import { getTodayDateKey } from "@/config/widgets";
 import {
@@ -186,7 +187,7 @@ export function TripBudgetPanel({
               style={{ backgroundColor: "var(--bg-sidebar)" }}
             >
               <div className="text-[10px] text-ink-muted uppercase">Planned</div>
-              <div className="mt-0.5 font-mono text-sm font-semibold text-[#d99b43]">
+              <div className="mt-0.5 font-mono text-sm font-semibold text-[color-mix(in_srgb,#d99b43_var(--tint-ink),var(--tint-toward))]">
                 ${Math.round(stats.plannedUsd).toLocaleString()}
               </div>
             </div>
@@ -311,9 +312,11 @@ export function TripBudgetPanel({
             Trip Expenses ({expenses.length})
           </h3>
           {expenses.length === 0 ? (
-            <p className="py-8 text-center text-[12px] text-ink-muted">
-              No expenses logged yet.
-            </p>
+            <EmptyState
+              icon={Wallet}
+              title="Nothing spent yet"
+              hint="Log what you pay in yen and see what’s left per day."
+            />
           ) : (
             <div className="space-y-1.5">
               {expenses.map((exp) => (

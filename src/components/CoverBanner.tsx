@@ -32,14 +32,14 @@ export function CoverBanner({
     <header className="relative w-full">
       {/* Full-width atmospheric cover */}
       <div className="relative h-44 w-full overflow-hidden sm:h-52">
-        <AnimatePresence mode="wait">
+        <AnimatePresence initial={false}>
           <motion.div
             key={`${tab.id}-${accent}`}
-            initial={{ opacity: 0.35, scale: 1.02 }}
-            animate={{ opacity: 1, scale: 1 }}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-            className="absolute inset-0"
+            className="cover-art absolute inset-0"
             style={{ backgroundImage: tab.bannerStyle }}
           />
         </AnimatePresence>
@@ -103,7 +103,7 @@ export function CoverBanner({
               <TabIcon
                 tab={tab.id}
                 className="h-7 w-7 transition-colors duration-300 sm:h-8 sm:w-8"
-                style={{ color: accent }}
+                style={{ color: "var(--ws-accent)" }}
               />
             </motion.div>
 

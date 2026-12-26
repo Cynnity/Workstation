@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { motion } from "motion/react";
-import { FileText, Plus, Trash2 } from "lucide-react";
+import { FileText, Plus, Trash2, ListTodo } from "lucide-react";
+import { EmptyState } from "@/components/EmptyState";
 import { getTodayDateKey } from "@/config/widgets";
 import { ItemWhen } from "./ItemWhen";
 import type { ModuleSchema, TableScope, WorkspaceItem } from "@/types/records";
@@ -73,9 +74,7 @@ export function StructuredTable({
                 aria-pressed={active}
                 onClick={() => setScope(s.id)}
                 className={`relative rounded-md px-3 py-1 text-[11px] font-medium transition-colors ${
-                  active
-                    ? "text-ink"
-                    : "text-ink-soft hover:text-ink"
+                  active ? "text-ink" : "text-ink-soft hover:text-ink"
                 }`}
               >
                 {active && (
@@ -124,13 +123,16 @@ export function StructuredTable({
           <tbody>
             {filtered.length === 0 ? (
               <tr>
-                <td
-                  colSpan={6}
-                  className="px-4 py-10 text-center text-[12px] text-ink-muted"
-                >
-                  {scope === "list"
-                    ? "Nothing here yet."
-                    : `No entries this ${scope}.`}
+                <td colSpan={6}>
+                  <EmptyState
+                    icon={ListTodo}
+                    title={
+                      scope === "list"
+                        ? "Nothing here yet"
+                        : `Nothing this ${scope}`
+                    }
+                    hint="Tap New to add something."
+                  />
                 </td>
               </tr>
             ) : (

@@ -71,11 +71,11 @@
   --border-hairline-strong: rgba(255, 255, 255, 0.14);
   --text-primary: #ececea;
   --text-secondary: #a1a19e;
-  --text-muted: #8c8c88; /* 4.5:1 or better on every card surface */
+  --text-muted: #92928e; /* 4.5:1 or better on every card surface */
 
   /* Dynamic Workstation brand accent (kept distinct from shadcn neutral --accent hover token) */
   --ws-accent-base: #d99b43;
-  --ws-accent: var(--ws-accent-base);
+  --ws-accent: color-mix(in srgb, var(--ws-accent-base) 88%, white);
   --ws-accent-soft: color-mix(in srgb, var(--ws-accent-base) 16%, transparent);
   --on-accent: #141414;
 
@@ -88,7 +88,8 @@
   --muscle-idle: #28282b;
   --muscle-rest: #1e1e21;
   /* How much of a category color its text keeps */
-  --tint-ink: 100%;
+  --tint-ink: 78%;
+  --tint-toward: white;
 
   /* shadcn/ui tokens mapped to our matte-charcoal palette */
   --background: #141414;
@@ -131,6 +132,88 @@
   --card: #16161a;
   --popover: #131316;
   --sidebar: #101013;
+}
+
+/* Light surfaces. The accents were picked for dark ones, so text and buttons
+   use a deeper shade of the same color. */
+:root[data-surface="light"] {
+  --bg-canvas: #f5f5f4;
+  --bg-sidebar: #eeeeec;
+  --bg-card: #ffffff;
+  --bg-card-hover: #fafaf9;
+  --border-hairline: rgba(20, 20, 18, 0.1);
+  --border-hairline-strong: rgba(20, 20, 18, 0.18);
+  --text-primary: #1d1d1b;
+  --text-secondary: #52524e;
+  --text-muted: #656560;
+
+  --ws-accent: color-mix(in srgb, var(--ws-accent-base) 58%, black);
+  --ws-accent-soft: color-mix(in srgb, var(--ws-accent-base) 20%, transparent);
+  --on-accent: #ffffff;
+
+  --bg-raised: #ffffff;
+  --line-rgb: 24 24 20;
+  --shadow-k: 0.28;
+  --danger: #b3261e;
+  --good: #1a7044;
+  --warn: #855400;
+  --muscle-idle: #dededa;
+  --muscle-rest: #ebebe8;
+  --tint-ink: 50%;
+  --tint-toward: black;
+
+  --background: #f5f5f4;
+  --foreground: #1d1d1b;
+  --card: #ffffff;
+  --card-foreground: #1d1d1b;
+  --popover: #ffffff;
+  --popover-foreground: #1d1d1b;
+  --primary: #1d1d1b;
+  --primary-foreground: #ffffff;
+  --secondary: #e9e9e6;
+  --secondary-foreground: #1d1d1b;
+  --muted: #e9e9e6;
+  --muted-foreground: #52524e;
+  --accent: #e6e6e3;
+  --accent-foreground: #1d1d1b;
+  --destructive: #b3261e;
+  --border: rgba(20, 20, 18, 0.12);
+  --input: rgba(20, 20, 18, 0.18);
+  --ring: rgba(20, 20, 18, 0.3);
+  --sidebar: #eeeeec;
+  --sidebar-foreground: #1d1d1b;
+  --sidebar-primary: #1d1d1b;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #e6e6e3;
+  --sidebar-accent-foreground: #1d1d1b;
+  --sidebar-border: rgba(20, 20, 18, 0.1);
+  --sidebar-ring: rgba(20, 20, 18, 0.3);
+  color-scheme: light;
+}
+
+/* Same idea, but keeps the color vivid where the browser can */
+@supports (color: oklch(from red 0.5 c h)) {
+  :root[data-surface="light"] {
+    --ws-accent: oklch(from var(--ws-accent-base) 0.49 calc(c * 1.2) h);
+  }
+}
+
+/* An installed iPhone app always gets white status bar text */
+:root[data-surface="light"] body::before {
+  content: "";
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 60;
+  height: env(safe-area-inset-top);
+  background: rgb(20 20 18 / 0.55);
+  pointer-events: none;
+}
+
+/* The banner art is drawn for dark surfaces; light ones get a wash of the accent */
+:root[data-surface="light"] .cover-art {
+  background-image:
+    radial-gradient(ellipse 80% 90% at 86% 6%, color-mix(in srgb, var(--ws-accent-base) 34%, transparent), transparent 66%),
+    linear-gradient(135deg, color-mix(in srgb, var(--ws-accent-base) 40%, white), color-mix(in srgb, var(--ws-accent-base) 14%, white) 70%) !important;
 }
 
 * {
@@ -346,6 +429,15 @@ body,
   color: var(--ws-accent);
 }
 
+/* The map style is a dark one; OpenStreetMap's image tiles are light */
+:root[data-surface="light"] .leaflet-container canvas {
+  filter: invert(1) hue-rotate(180deg) brightness(1.04) contrast(0.92);
+}
+
+:root[data-surface="light"] .ws-dark-tiles {
+  filter: saturate(70%);
+}
+
 /* Dark matte styling for Leaflet Japan Trip map */
 .leaflet-container {
   background: var(--popover) !important;
@@ -361,7 +453,7 @@ body,
   color: var(--text-primary);
   border: 1px solid rgb(var(--line-rgb) / 0.12);
   border-radius: 12px;
-  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.6);
+  box-shadow: 0 14px 36px rgb(0 0 0 / calc(0.6 * var(--shadow-k)));
 }
 
 .ws-dark-popup .leaflet-popup-tip {
@@ -380,7 +472,7 @@ body,
   justify-content: center;
   border: 2px solid;
   border-radius: 9999px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.55);
+  box-shadow: 0 4px 12px rgb(0 0 0 / calc(0.55 * var(--shadow-k)));
   font: 700 11px ui-monospace, monospace;
 }
 

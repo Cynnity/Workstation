@@ -10,6 +10,7 @@ import {
   Trash2,
   X,
 } from "lucide-react";
+import { EmptyState } from "@/components/EmptyState";
 import { useConfirm } from "@/components/ConfirmDialog";
 import { Button } from "@/components/ui/button";
 import { formatCurrency, formatMonthLabel } from "@/lib/budget";
@@ -186,10 +187,7 @@ export function BudgetView({
             style={{ backgroundColor: "var(--bg-sidebar)" }}
             title="Persisted to Dexie IndexedDB and queued for data/budget.json"
           >
-            <Braces
-              className="h-3 w-3"
-              style={{ color: "var(--ws-accent)" }}
-            />
+            <Braces className="h-3 w-3" style={{ color: "var(--ws-accent)" }} />
             data/budget.json
           </span>
         </div>
@@ -264,14 +262,15 @@ export function BudgetView({
 
             <div className="mt-3.5 space-y-1.5">
               {visibleExpenses.length === 0 ? (
-                <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-line/[0.1] px-4 py-8 text-center">
-                  <ReceiptText className="mb-2 h-5 w-5 text-ink-muted" />
-                  <p className="text-[12px] text-ink-soft">
-                    {filterCat
-                      ? `No expenses in ${filterCat.name} for ${formatMonthLabel(selectedMonth)}.`
-                      : `No expenses logged for ${formatMonthLabel(selectedMonth)} yet.`}
-                  </p>
-                </div>
+                <EmptyState
+                  icon={ReceiptText}
+                  title={
+                    filterCat
+                      ? `Nothing in ${filterCat.name} for ${formatMonthLabel(selectedMonth)}`
+                      : `No expenses in ${formatMonthLabel(selectedMonth)} yet`
+                  }
+                  hint="Add one above, or import a CSV file from your bank."
+                />
               ) : (
                 <AnimatePresence initial={false}>
                   {visibleExpenses.map((exp) => {
@@ -290,7 +289,8 @@ export function BudgetView({
                           <span
                             className="h-2.5 w-2.5 shrink-0 rounded-full"
                             style={{
-                              backgroundColor: cat?.color ?? "var(--text-secondary)",
+                              backgroundColor:
+                                cat?.color ?? "var(--text-secondary)",
                             }}
                           />
                           <div className="min-w-0">

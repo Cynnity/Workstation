@@ -1,3 +1,4 @@
+import { inkOf } from "@/lib/utils";
 import { useState } from "react";
 import { motion } from "motion/react";
 import { Check, Pencil, RotateCcw, Trophy } from "lucide-react";
@@ -75,7 +76,7 @@ export function RanksDashboard({
             >
               <Trophy
                 className="h-8 w-8"
-                style={{ color: overallRank.color }}
+                style={{ color: inkOf(overallRank.color) }}
               />
             </div>
 
@@ -85,7 +86,7 @@ export function RanksDashboard({
               </div>
               <div
                 className="text-3xl font-bold tracking-tight"
-                style={{ color: overallRank.color }}
+                style={{ color: inkOf(overallRank.color) }}
               >
                 {overallRank.label}
               </div>
@@ -252,7 +253,7 @@ export function RanksDashboard({
                     className="shrink-0 rounded-full px-2 py-0.5 font-mono text-[10px] font-semibold"
                     style={{
                       backgroundColor: rank.glow,
-                      color: rank.color,
+                      color: inkOf(rank.color),
                     }}
                   >
                     {rank.label}

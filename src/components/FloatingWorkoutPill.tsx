@@ -39,12 +39,12 @@ export function FloatingWorkoutPill({
               className="flex items-center gap-2 text-left"
             >
               <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#d4735a]/20">
-                <Dumbbell className="h-3.5 w-3.5 text-[#d4735a]" />
+                <Dumbbell className="h-3.5 w-3.5 text-[color-mix(in_srgb,#d4735a_var(--tint-ink),var(--tint-toward))]" />
               </span>
               <span className="max-w-[92px] truncate text-[11px] font-medium text-ink">
                 {name}
               </span>
-              <span className="font-mono text-[12px] font-semibold text-[#d4735a]">
+              <span className="font-mono text-[12px] font-semibold text-[color-mix(in_srgb,#d4735a_var(--tint-ink),var(--tint-toward))]">
                 {formatDurationClock(elapsedSeconds)}
               </span>
             </button>

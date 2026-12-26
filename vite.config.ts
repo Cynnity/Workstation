@@ -33,7 +33,7 @@ export default defineConfig(({ mode }) => {
           name: "Workstation",
           short_name: "Workstation",
           description:
-            "Local-first, matte-dark personal workstation for desktop (Tauri) and iPhone/iPad (PWA).",
+            "Local-first personal workstation for desktop (Tauri) and iPhone/iPad (PWA).",
           theme_color: "#141414",
           background_color: "#141414",
           display: "standalone",
@@ -52,7 +52,7 @@ export default defineConfig(({ mode }) => {
               type: "image/png",
             },
             {
-              src: "pwa-512x512.png",
+              src: "pwa-maskable-512x512.png",
               sizes: "512x512",
               type: "image/png",
               purpose: "maskable",

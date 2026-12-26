@@ -1,3 +1,4 @@
+import { inkOf } from "@/lib/utils";
 import { useEffect, useState } from "react";
 import { motion } from "motion/react";
 import {
@@ -426,7 +427,7 @@ function WidgetPreviewBody({
                   live.timer.running
                     ? {
                         backgroundColor: "var(--ws-accent)",
-                        color: "#141414",
+                        color: "var(--on-accent)",
                         borderColor: "transparent",
                       }
                     : {
@@ -731,7 +732,7 @@ function WidgetPreviewBody({
             </div>
             <div
               className="truncate text-lg font-semibold tracking-tight"
-              style={{ color: rank ? rank.color : "var(--text-primary)" }}
+              style={{ color: rank ? inkOf(rank.color) : "var(--text-primary)" }}
             >
               {rank ? rank.label : "Unranked"}
             </div>

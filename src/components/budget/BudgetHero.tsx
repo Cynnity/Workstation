@@ -188,7 +188,7 @@ export function BudgetHero({ metrics, onUpdateIncome }: BudgetHeroProps) {
             <div className="text-[10px] font-medium tracking-wider text-ink-muted uppercase">
               Bills
             </div>
-            <div className="mt-1 font-mono text-lg font-semibold text-[#d4a574]">
+            <div className="mt-1 font-mono text-lg font-semibold text-[color-mix(in_srgb,#d4a574_var(--tint-ink),var(--tint-toward))]">
               -{formatCurrency(metrics.activeBillsTotal)}
             </div>
           </div>

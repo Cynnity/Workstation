@@ -1,3 +1,4 @@
+import { inkOf } from "@/lib/utils";
 import { useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import {
@@ -237,7 +238,7 @@ export function JapanTripView({ trip }: JapanTripViewProps) {
             style={{ backgroundColor: "var(--bg-sidebar)" }}
             title="Live local time vs. Japan Standard Time (JST)"
           >
-            <Clock className="h-3 w-3 text-[#e07a8f]" />
+            <Clock className="h-3 w-3 text-[var(--ws-accent)]" />
             <span>{localTime}</span>
             <span className="text-ink-muted">↔</span>
             <span className="text-ink">{tokyoTime} JST</span>
@@ -616,7 +617,7 @@ export function JapanTripView({ trip }: JapanTripViewProps) {
                                     className="relative mt-0.5 flex h-5 w-5 before:absolute before:-inset-2.5 shrink-0 items-center justify-center rounded-full font-mono text-[10px] font-bold transition-transform active:scale-90"
                                     style={{
                                       backgroundColor: stop.visited
-                                        ? "#2a2a2d"
+                                        ? "var(--muscle-idle)"
                                         : day.color,
                                       color: stop.visited
                                         ? "var(--text-primary)"
@@ -646,8 +647,9 @@ export function JapanTripView({ trip }: JapanTripViewProps) {
                                         className="rounded px-1.5 py-0.2 text-[9px] font-medium"
                                         style={{
                                           backgroundColor: `${TRIP_CATEGORY_COLORS[stop.category]}22`,
-                                          color:
+                                          color: inkOf(
                                             TRIP_CATEGORY_COLORS[stop.category],
+                                          ),
                                         }}
                                       >
                                         {stop.category}
