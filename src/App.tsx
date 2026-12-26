@@ -53,6 +53,7 @@ import { CoverBanner } from "@/components/CoverBanner";
 import { CurrencyConverterPopover } from "@/components/CurrencyConverter";
 import { FloatingTimerPill } from "@/components/FloatingTimerPill";
 import { FloatingWorkoutPill } from "@/components/FloatingWorkoutPill";
+import { NowPlayingPill } from "@/components/music/NowPlayingPill";
 import { MusicDock } from "@/components/music/MusicDock";
 import { FocusModeSwitcher } from "@/components/FocusModeSwitcher";
 import { MobileBottomBar } from "@/components/MobileBottomBar";
@@ -449,6 +450,9 @@ function Workstation() {
   const hasTimerWidgetOnHome =
     activeTab === "homescreen" &&
     activeFocusMode.layout.some((w) => w.type === "focus-timer");
+  const hasSpotifyOnHome =
+    activeTab === "homescreen" &&
+    activeFocusMode.layout.some((w) => w.type === "spotify");
   const showFloatingTimer =
     (timer.running || timer.isDirty) && !hasTimerWidgetOnHome;
   const showFloatingWorkout =
@@ -727,6 +731,13 @@ function Workstation() {
           onToggle={timer.toggle}
           onReset={timer.reset}
           onFocusHome={() => handleSelectTab("homescreen")}
+        />
+
+        <NowPlayingPill
+          visible={
+            hydrated && music.connected && !music.docked && !hasSpotifyOnHome
+          }
+          onOpen={() => handleSelectTab("homescreen")}
         />
 
         {music.docked && (

@@ -6,9 +6,17 @@ const BREAK_MS = 60_000;
 /** Spotify reports the old song for a moment after a command */
 const SETTLE_MS = 700;
 
-/** What Spotify is playing on any device, while the widget is on screen. */
+/** Shown at once when the player moves between Home and the other sections */
+let latest: Playback | null = null;
+
+export type PlayerCommand = (
+  run: () => Promise<unknown>,
+  guess?: Partial<Playback>,
+) => Promise<void>;
+
+/** What Spotify is playing on any device, while `connected` (and on screen). */
 export function usePlayback(connected: boolean) {
-  const [playback, setPlayback] = useState<Playback | null>(null);
+  const [playback, setPlayback] = useState<Playback | null>(latest);
   const [error, setError] = useState<string | null>(null);
   const loadRef = useRef<() => Promise<void>>(async () => {});
 
@@ -23,6 +31,7 @@ export function usePlayback(connected: boolean) {
         try {
           const now = await getPlayback();
           if (stopped) return;
+          latest = now;
           setPlayback(now);
           setError(null);
           // Look again right after the song ends
@@ -54,8 +63,8 @@ export function usePlayback(connected: boolean) {
   }, [connected]);
 
   /** Runs a player command, then shows its effect. */
-  const command = useCallback(
-    async (run: () => Promise<unknown>, guess?: Partial<Playback>) => {
+  const command = useCallback<PlayerCommand>(
+    async (run, guess) => {
       if (guess) setPlayback((prev) => prev && { ...prev, ...guess, at: Date.now() });
       try {
         await run();

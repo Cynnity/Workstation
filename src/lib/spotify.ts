@@ -243,6 +243,8 @@ export interface Playback {
   title: string;
   by: string;
   image?: string;
+  /** The largest version */
+  cover?: string;
   url?: string;
   device: string;
   progressMs: number;
@@ -279,6 +281,7 @@ export async function getPlayback(): Promise<Playback | null> {
     title: item.name,
     by: item.artists?.map((a) => a.name).join(", ") ?? item.show?.name ?? "",
     image: (images[1] ?? images[0])?.url,
+    cover: images[0]?.url,
     url: item.external_urls?.spotify,
     device: data.device?.name ?? "",
     progressMs: data.progress_ms ?? 0,

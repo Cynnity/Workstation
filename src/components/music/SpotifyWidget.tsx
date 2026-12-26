@@ -1,23 +1,28 @@
-import { Music2, Pause, Play, Plus, SkipBack, SkipForward } from "lucide-react";
-import { useNow } from "@/hooks/useNow";
+import { Music2, Plus } from "lucide-react";
 import type { Music } from "@/hooks/useMusic";
 import { usePlayback } from "@/hooks/usePlayback";
-import { pause, resume, skip, type Playback } from "@/lib/spotify";
+import type { Playback } from "@/lib/spotify";
+import { Cover, PlayerControls, Progress } from "./PlayerParts";
 
-const CONTROL =
-  "flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-ink-soft transition-colors hover:bg-line/[0.08] hover:text-ink";
-
-function Progress({ playback }: { playback: Playback }) {
-  const now = useNow(1_000);
-  const at =
-    playback.progressMs + (playback.playing ? Math.max(0, now - playback.at) : 0);
-  const percent = Math.min(100, (at / Math.max(1, playback.durationMs)) * 100);
+function SongName({ playback, large }: { playback: Playback; large?: boolean }) {
   return (
-    <div className="h-1 w-full overflow-hidden rounded-full bg-line/[0.07]" aria-hidden>
-      <div
-        className="h-full rounded-full"
-        style={{ width: `${percent}%`, backgroundColor: "var(--ws-accent)" }}
-      />
+    <div className="min-w-0">
+      <a
+        href={playback.url}
+        target="_blank"
+        rel="noreferrer"
+        className={`font-medium text-ink hover:underline ${
+          large ? "line-clamp-2 text-[16px] leading-snug" : "block truncate text-[13px]"
+        }`}
+      >
+        {playback.title}
+      </a>
+      <p className={`truncate text-ink-soft ${large ? "text-[13px]" : "text-[11px]"}`}>
+        {playback.by}
+      </p>
+      {large && playback.device && (
+        <p className="truncate text-[11px] text-ink-muted">On {playback.device}</p>
+      )}
     </div>
   );
 }
@@ -37,68 +42,31 @@ export function SpotifyWidget({
   return (
     <div className="mt-3 flex flex-1 flex-col justify-end gap-3">
       {playback ? (
-        <div className="space-y-2.5">
-          <div className={small ? "space-y-1" : "flex items-center gap-3"}>
-            <div className="flex min-w-0 flex-1 items-center gap-3">
-              {playback.image && (
-                <img
-                  src={playback.image}
-                  alt=""
-                  className="h-11 w-11 shrink-0 rounded-lg object-cover"
-                />
-              )}
-              <div className="min-w-0">
-                <a
-                  href={playback.url}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="block truncate text-[13px] font-medium text-ink hover:underline"
-                >
-                  {playback.title}
-                </a>
-                <p className="truncate text-[11px] text-ink-soft">
-                  {playback.by}
-                  {!small && playback.device && ` · ${playback.device}`}
-                </p>
+        small ? (
+          <div className="space-y-2">
+            <div className="flex min-w-0 items-center gap-3">
+              <Cover src={playback.image} className="h-14 w-14 rounded-lg" />
+              <SongName playback={playback} />
+            </div>
+            <PlayerControls playback={playback} command={command} />
+            <Progress playback={playback} />
+          </div>
+        ) : (
+          // The cover grows with whatever height the card has
+          <div className="min-h-36 flex-1 [container-type:size]">
+            <div className="flex h-full items-center gap-4">
+              <Cover
+                src={playback.cover}
+                className="size-[min(100cqh,45cqw)] rounded-xl shadow-[0_10px_28px_rgb(0_0_0/calc(0.4*var(--shadow-k)))]"
+              />
+              <div className="flex min-w-0 flex-1 flex-col gap-3">
+                <SongName playback={playback} large />
+                <Progress playback={playback} />
+                <PlayerControls playback={playback} command={command} />
               </div>
             </div>
-            <div className="flex shrink-0 items-center">
-              <button
-                type="button"
-                aria-label="Previous song"
-                onClick={() => void command(() => skip("previous"))}
-                className={CONTROL}
-              >
-                <SkipBack className="h-4 w-4" />
-              </button>
-              <button
-                type="button"
-                aria-label={playback.playing ? "Pause" : "Play"}
-                onClick={() =>
-                  void command(playback.playing ? pause : resume, {
-                    playing: !playback.playing,
-                  })
-                }
-                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--ws-accent)] text-on-accent hover:opacity-90"
-              >
-                {playback.playing ? (
-                  <Pause className="h-4 w-4" />
-                ) : (
-                  <Play className="h-4 w-4 translate-x-[1px]" />
-                )}
-              </button>
-              <button
-                type="button"
-                aria-label="Next song"
-                onClick={() => void command(() => skip("next"))}
-                className={CONTROL}
-              >
-                <SkipForward className="h-4 w-4" />
-              </button>
-            </div>
           </div>
-          <Progress playback={playback} />
-        </div>
+        )
       ) : (
         <p className="text-[12px] text-ink-soft">
           {music.connected
