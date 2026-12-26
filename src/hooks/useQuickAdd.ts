@@ -40,7 +40,11 @@ export function useQuickAdd(
 
     if (entry.kind === "note") {
       const item = records.captureNote(entry.text);
-      added("Saved to Journal", entry.text, item ? () => records.deleteItem("journal", item.id) : undefined);
+      added(
+        "Saved to Journal",
+        entry.text,
+        item ? () => records.deleteItem("journal", item.id) : undefined,
+      );
       return;
     }
     if (entry.kind === "expense") {
@@ -52,8 +56,10 @@ export function useQuickAdd(
           category: guessTripCategory(merchant),
           date,
         });
-        added(`Logged ¥${amount.toLocaleString()}`, `${merchant} · Trip budget`, () =>
-          trip.deleteExpense(id),
+        added(
+          `Logged ¥${amount.toLocaleString()}`,
+          `${merchant} · Trip budget`,
+          () => trip.deleteExpense(id),
         );
         return;
       }

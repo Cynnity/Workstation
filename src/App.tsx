@@ -16,6 +16,7 @@ import { TABS } from "@/config/tabs";
 import { ACCENT_PRESETS } from "@/config/widgets";
 import { completeDropboxPkceIfPresent } from "@/lib/dropbox";
 import { COMMAND_KEY_LABEL } from "@/lib/platform";
+import { dateInTokyo, getTripStatus } from "@/lib/today";
 import { startAutoSync, syncNow } from "@/lib/sync";
 import {
   fetchLiveWeather,
@@ -207,6 +208,20 @@ function Workstation() {
     workouts.settled &&
     japanTrip.settled;
   useEffect(() => (dataReady ? startAutoSync() : undefined), [dataReady]);
+
+  // On a travel day the app opens on the trip
+  const tripOpenedRef = useRef(false);
+  useEffect(() => {
+    if (!dataReady || tripOpenedRef.current) return;
+    tripOpenedRef.current = true;
+    const status = getTripStatus(japanTrip.state.days, dateInTokyo());
+    if (
+      status?.phase === "during" &&
+      activeFocusMode.visibleTabs.includes("japan")
+    ) {
+      setActiveTab("japan");
+    }
+  }, [dataReady, japanTrip.state.days, activeFocusMode, setActiveTab]);
 
   // An installed app can stay open for days, so refresh when it comes back
   useEffect(() => {

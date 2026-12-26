@@ -1,4 +1,11 @@
-import { Bell, BookOpen, CalendarPlus, JapaneseYen, ReceiptText, Repeat } from "lucide-react";
+import {
+  Bell,
+  BookOpen,
+  CalendarPlus,
+  JapaneseYen,
+  ReceiptText,
+  Repeat,
+} from "lucide-react";
 import { CommandGroup, CommandItem } from "@/components/ui/command";
 import { formatCurrency } from "@/lib/budget";
 import type { QuickAddResult, QuickEntry } from "@/lib/quickAdd";
@@ -14,7 +21,12 @@ export function scoreQuickAdd(value: string): number | null {
 
 function describe(entry: QuickEntry, categoryOf: (merchant: string) => string) {
   if (entry.kind === "note") {
-    return { icon: BookOpen, title: entry.text, detail: "Journal", where: "Note" };
+    return {
+      icon: BookOpen,
+      title: entry.text,
+      detail: "Journal",
+      where: "Note",
+    };
   }
   if (entry.kind === "expense") {
     const yen = entry.currency === "JPY";
@@ -45,12 +57,21 @@ interface QuickAddItemsProps {
   onAdd: (entry: QuickEntry) => void;
 }
 
-export function QuickAddItems({ result, categoryOf, onAdd }: QuickAddItemsProps) {
+export function QuickAddItems({
+  result,
+  categoryOf,
+  onAdd,
+}: QuickAddItemsProps) {
   if (result.entries.length === 0) return null;
   return (
     <CommandGroup heading="Add">
       {result.entries.map((entry) => {
-        const { icon: Icon, title, detail, where } = describe(entry, categoryOf);
+        const {
+          icon: Icon,
+          title,
+          detail,
+          where,
+        } = describe(entry, categoryOf);
         return (
           <CommandItem
             key={entry.kind}

@@ -75,7 +75,13 @@ function Card({
   );
 }
 
-function LinkButton({ children, onClick }: { children: ReactNode; onClick: () => void }) {
+function LinkButton({
+  children,
+  onClick,
+}: {
+  children: ReactNode;
+  onClick: () => void;
+}) {
   return (
     <button
       type="button"
@@ -143,17 +149,28 @@ function TaskRow({
   );
 }
 
-function Stat({ icon: Icon, value, label }: { icon: typeof Wallet; value: string; label: string }) {
+function Stat({
+  icon: Icon,
+  value,
+  label,
+}: {
+  icon: typeof Wallet;
+  value: string;
+  label: string;
+}) {
   return (
     <div className="rounded-xl bg-line/[0.035] p-3">
       <Icon className="mb-2 h-3.5 w-3.5 text-ink-muted" />
-      <div className="text-[17px] font-semibold tracking-tight text-ink">{value}</div>
+      <div className="text-[17px] font-semibold tracking-tight text-ink">
+        {value}
+      </div>
       <div className="text-[12px] leading-snug text-ink-soft">{label}</div>
     </div>
   );
 }
 
-const plural = (n: number, one: string, many = `${one}s`) => (n === 1 ? one : many);
+const plural = (n: number, one: string, many = `${one}s`) =>
+  n === 1 ? one : many;
 
 export function TodayView({
   tasks,
@@ -196,7 +213,9 @@ export function TodayView({
     activity,
   });
   const change = Math.round(recap.spent - recap.spentBefore);
-  const topCategory = budget.categories.find((c) => c.id === recap.topCategoryId);
+  const topCategory = budget.categories.find(
+    (c) => c.id === recap.topCategoryId,
+  );
 
   return (
     <motion.div
@@ -229,7 +248,9 @@ export function TodayView({
           className="flex h-11 w-full items-center gap-2.5 rounded-xl border border-line/[0.1] bg-card px-3.5 text-left text-[13px] text-ink-muted hover:border-line/[0.2] sm:w-80"
         >
           <Plus className="h-4 w-4 shrink-0 text-[var(--ws-accent)]" />
-          <span className="min-w-0 flex-1 truncate">Add “gym tomorrow 6pm”</span>
+          <span className="min-w-0 flex-1 truncate">
+            Add “gym tomorrow 6pm”
+          </span>
           <kbd className="hidden rounded border border-line/[0.1] px-1.5 font-mono text-[10px] sm:inline">
             {COMMAND_KEY_LABEL}
           </kbd>
@@ -241,7 +262,11 @@ export function TodayView({
           <Card
             icon={CalendarCheck}
             title="Tasks"
-            action={<LinkButton onClick={() => onOpenTab("planner")}>Planner</LinkButton>}
+            action={
+              <LinkButton onClick={() => onOpenTab("planner")}>
+                Planner
+              </LinkButton>
+            }
           >
             {agenda.overdue.length > 0 && (
               <>
@@ -289,7 +314,10 @@ export function TodayView({
             )}
           </Card>
 
-          <Card icon={Flame} title={week.complete ? "Your week in review" : "This week so far"}>
+          <Card
+            icon={Flame}
+            title={week.complete ? "Your week in review" : "This week so far"}
+          >
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
               <Stat
                 icon={CalendarCheck}
@@ -301,7 +329,9 @@ export function TodayView({
               <Stat
                 icon={Wallet}
                 value={formatCurrency(recap.spent)}
-                label={topCategory ? `spent, most on ${topCategory.name}` : "spent"}
+                label={
+                  topCategory ? `spent, most on ${topCategory.name}` : "spent"
+                }
               />
               <Stat
                 icon={Dumbbell}
@@ -334,7 +364,11 @@ export function TodayView({
           <Card
             icon={Wallet}
             title="Money"
-            action={<LinkButton onClick={() => onOpenTab("budget")}>Budget</LinkButton>}
+            action={
+              <LinkButton onClick={() => onOpenTab("budget")}>
+                Budget
+              </LinkButton>
+            }
           >
             <div
               className={`text-3xl font-semibold tracking-tight ${
@@ -373,11 +407,17 @@ export function TodayView({
           <Card
             icon={Dumbbell}
             title="Workout"
-            action={<LinkButton onClick={() => onOpenTab("workouts")}>Workouts</LinkButton>}
+            action={
+              <LinkButton onClick={() => onOpenTab("workouts")}>
+                Workouts
+              </LinkButton>
+            }
           >
             {session ? (
               <div className="flex items-center justify-between gap-3">
-                <p className="text-[14px] text-ink">{session.name} is in progress</p>
+                <p className="text-[14px] text-ink">
+                  {session.name} is in progress
+                </p>
                 <Button size="sm" onClick={() => onOpenTab("workouts")}>
                   Continue
                 </Button>
@@ -387,7 +427,8 @@ export function TodayView({
                 {trained.name} done
                 <span className="text-ink-soft">
                   {" "}
-                  · {trained.setsCompleted} {plural(trained.setsCompleted, "set")}
+                  · {trained.setsCompleted}{" "}
+                  {plural(trained.setsCompleted, "set")}
                   {trained.prCount > 0 &&
                     `, ${trained.prCount} ${plural(trained.prCount, "record")}`}
                 </span>
@@ -422,7 +463,9 @@ export function TodayView({
             <Card
               icon={MapPin}
               title={trip.tripName}
-              action={<LinkButton onClick={() => onOpenTab("japan")}>Trip</LinkButton>}
+              action={
+                <LinkButton onClick={() => onOpenTab("japan")}>Trip</LinkButton>
+              }
             >
               {status.phase === "before" ? (
                 <div className="flex items-baseline gap-2">
@@ -444,7 +487,9 @@ export function TodayView({
                       <li
                         key={stop.id}
                         className={`flex gap-3 text-[13px] ${
-                          stop.visited ? "text-ink-muted line-through" : "text-ink-soft"
+                          stop.visited
+                            ? "text-ink-muted line-through"
+                            : "text-ink-soft"
                         }`}
                       >
                         <span className="w-10 shrink-0 font-mono text-[12px]">

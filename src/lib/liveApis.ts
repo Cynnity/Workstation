@@ -1,3 +1,4 @@
+import { placeName, toJapanesePlace, type JapanesePlace } from "@/lib/travel";
 import { getSetting, setSetting } from "./db";
 import { fetchLiveRates, type CachedRates } from "./currency";
 
@@ -249,6 +250,29 @@ export function formatCountdown(airingAtSec: number): string {
 }
 
 // ======================= NOMINATIM JAPAN GEOCODER =======================
+/** Name and address in Japanese, or null when the place isn't found. */
+export async function lookupJapanesePlace(
+  query: string,
+  cityHint: string,
+): Promise<JapanesePlace | null> {
+  const city = cityHint.split(/[·(,|/→]/)[0].trim();
+  const params = new URLSearchParams({
+    format: "jsonv2",
+    limit: "1",
+    countrycodes: "jp",
+    addressdetails: "1",
+    "accept-language": "ja",
+    q: `${placeName(query)} ${city}`.trim(),
+  });
+  const res = await fetch(
+    `https://nominatim.openstreetmap.org/search?${params}`,
+    { signal: AbortSignal.timeout(8000) },
+  );
+  if (!res.ok) throw new Error(`Address lookup failed (${res.status})`);
+  const [hit] = (await res.json()) as Parameters<typeof toJapanesePlace>[0][];
+  return hit ? toJapanesePlace(hit) : null;
+}
+
 export async function geocodeJapanPlace(
   query: string,
   cityHint = "Japan",

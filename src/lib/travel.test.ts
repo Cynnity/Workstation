@@ -1,0 +1,76 @@
+import { describe, expect, it } from "vitest";
+import { bookingsOn, dailyYen, hotelFor, nextStop, placeName, toJapanesePlace } from "./travel";
+import type { TripBooking, TripDay } from "@/types/trip";
+
+const booking = (id: string, extra: Partial<TripBooking>) =>
+  ({ id, type: "Hotel", title: id, confirmation: "", date: "", time: "", ...extra }) as TripBooking;
+
+describe("bookings by date", () => {
+  const list = [
+    booking("tokyo", { date: "2027-04-10", endDate: "2027-04-12" }),
+    booking("kyoto", { date: "2027-04-12", endDate: "2027-04-13" }),
+    booking("train", { type: "Train", date: "2027-04-12" }),
+    booking("undated", {}),
+  ];
+
+  it("lists both hotels on a moving day but sleeps in the new one", () => {
+    expect(bookingsOn(list, "2027-04-12").map((b) => b.id)).toEqual(["tokyo", "kyoto", "train"]);
+    expect(hotelFor(list, "2027-04-11")?.id).toBe("tokyo");
+    expect(hotelFor(list, "2027-04-12")?.id).toBe("kyoto");
+    expect(hotelFor(list, "2027-04-13")).toBeNull();
+    expect(bookingsOn(list, "")).toEqual([]);
+  });
+});
+
+describe("nextStop", () => {
+  it("skips visited stops", () => {
+    const day = { stops: [{ id: "a", visited: true }, { id: "b", visited: false }] };
+    expect(nextStop(day as TripDay)?.id).toBe("b");
+    expect(nextStop({ stops: [] } as unknown as TripDay)).toBeNull();
+  });
+});
+
+describe("dailyYen", () => {
+  it("shares what is left between the remaining days", () => {
+    const days = ["2027-04-10", "2027-04-11", "2027-04-12"].map((date) => ({ date }) as TripDay);
+    const expenses = [
+      { date: "2027-04-10", amountJpy: 10_000 },
+      { date: "2027-04-11", amountJpy: 3_000 },
+    ];
+    expect(dailyYen(50_000, expenses, days, "2027-04-11")).toEqual({
+      spent: 3_000, allowance: 20_000,
+    });
+  });
+});
+
+describe("placeName", () => {
+  it.each([
+    ["Tsukiji Outer Market Lunch", "Tsukiji Outer Market"],
+    ["Kiyomizu-dera & Gion", "Kiyomizu-dera"],
+    ["Dotonbori Neon Walk", "Dotonbori"],
+    ["Osaka Castle Park", "Osaka Castle Park"],
+    ["Lunch", "Lunch"],
+  ])("%s", (title, name) => expect(placeName(title)).toBe(name));
+});
+
+describe("toJapanesePlace", () => {
+  it("turns the address around", () => {
+    expect(
+      toJapanesePlace({
+        name: "ホテルグレイスリー新宿",
+        display_name: "ホテルグレイスリー新宿, 1, 歌舞伎町一丁目, 歌舞伎町, 新宿区, 東京, 160-0021, 日本",
+        address: {
+          administrative: "歌舞伎町一丁目", quarter: "歌舞伎町", city: "新宿区",
+          postcode: "160-0021", country: "日本",
+        },
+      }),
+    ).toEqual({
+      name: "ホテルグレイスリー新宿",
+      address: "〒160-0021\n東京新宿区歌舞伎町一丁目1",
+    });
+  });
+
+  it("rejects places without a Japanese name", () => {
+    expect(toJapanesePlace({ name: "Bar Goto", display_name: "Bar Goto, 東京" })).toBeNull();
+  });
+});

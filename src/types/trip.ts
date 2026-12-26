@@ -18,6 +18,9 @@ export interface TripStop {
   lng: number;
   notes?: string;
   visited: boolean;
+  /** As written in Japanese, to show to drivers and passers-by */
+  nameJa?: string;
+  addressJa?: string;
 }
 
 export interface TripDay {
@@ -62,6 +65,15 @@ export interface TripBooking {
   /** Check-out or arrival date */
   endDate?: string;
   notes?: string;
+  nameJa?: string;
+  addressJa?: string;
+}
+
+export interface TripPackingItem {
+  id: string;
+  text: string;
+  group: string;
+  packed: boolean;
 }
 
 export interface JapanTripState {
@@ -75,6 +87,7 @@ export interface JapanTripState {
   expenses: TripExpense[];
   /** Missing in files saved before bookings existed */
   bookings?: TripBooking[];
+  packing?: TripPackingItem[];
   updatedAt: number;
 }
 

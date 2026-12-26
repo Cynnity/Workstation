@@ -24,6 +24,7 @@ import {
   type TripBookingType,
 } from "@/types/trip";
 import { FIELD, LABEL } from "./formStyles";
+import { JapaneseFields } from "./JapaneseFields";
 
 const ICONS: Record<
   TripBookingType,
@@ -185,6 +186,8 @@ export function TripBookings({ bookings, onSave, onDelete }: TripBookingsProps) 
                   confirmation: draft.confirmation.trim(),
                   notes: draft.notes?.trim() || undefined,
                   endDate: draft.endDate || undefined,
+                  nameJa: draft.nameJa?.trim() || undefined,
+                  addressJa: draft.addressJa?.trim() || undefined,
                 });
                 setDraft(null);
               }}
@@ -296,6 +299,14 @@ function BookingForm({
           className={`${FIELD} resize-y`}
         />
       </label>
+      {draft.type !== "Flight" && (
+        <JapaneseFields
+          query={draft.title}
+          city=""
+          value={draft}
+          onChange={set}
+        />
+      )}
       <div className="flex justify-end gap-2 pt-1">
         <Button type="button" variant="ghost" onClick={onCancel}>
           Cancel

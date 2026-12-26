@@ -1,0 +1,421 @@
+import { useState } from "react";
+import {
+  BedDouble,
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  Languages,
+  Navigation,
+  RotateCcw,
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { useNow } from "@/hooks/useNow";
+import type { useJapanTrip } from "@/hooks/useJapanTrip";
+import { lookupJapanesePlace } from "@/lib/liveApis";
+import { dateInTokyo, getTripStatus } from "@/lib/today";
+import {
+  bookingsOn,
+  dailyYen,
+  directionsUrl,
+  hotelFor,
+  nextStop,
+  TAXI_PHRASE,
+} from "@/lib/travel";
+import { formatClock, formatDay } from "@/lib/when";
+import { ALL_TRIP_CATEGORIES, type TripCategory } from "@/types/trip";
+import { FIELD } from "./formStyles";
+import {
+  JapaneseCard,
+  PhraseCards,
+  type JapaneseCardContent,
+} from "./JapaneseCard";
+
+const CARD = "rounded-2xl border border-line/[0.08] bg-card p-4 sm:p-5";
+const ACTION =
+  "inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-xl border border-line/[0.12] bg-line/[0.04] px-3 text-[13px] font-medium whitespace-nowrap text-ink hover:bg-line/[0.08]";
+const pause = (ms: number) => new Promise((done) => setTimeout(done, ms));
+
+interface TravelDayProps {
+  trip: ReturnType<typeof useJapanTrip>;
+}
+
+/** One day of the trip at a time, for use while walking around. */
+export function TravelDay({ trip }: TravelDayProps) {
+  const { state, stats } = trip;
+  const now = useNow(30_000);
+  const tokyoDate = dateInTokyo(now);
+  const status = getTripStatus(state.days, tokyoDate);
+  const travelling = status?.phase === "during";
+
+  const [pickedId, setPickedId] = useState<string | null>(null);
+  const [card, setCard] = useState<JapaneseCardContent | null>(null);
+  const [preparing, setPreparing] = useState<string | null>(null);
+  const [yen, setYen] = useState("");
+  const [what, setWhat] = useState("");
+  const [category, setCategory] = useState<TripCategory>("Food");
+
+  const day =
+    state.days.find((d) => d.id === pickedId) ??
+    (status && "day" in status ? status.day : state.days[0]);
+  if (!day) {
+    return (
+      <section
+        className={`${CARD} py-14 text-center text-[13px] text-ink-soft`}
+      >
+        Add a day to your itinerary and it shows up here.
+      </section>
+    );
+  }
+
+  const index = state.days.indexOf(day);
+  const next = nextStop(day);
+  const visited = day.stops.filter((s) => s.visited).length;
+  const bookings = state.bookings ?? [];
+  const hotel = hotelFor(bookings, day.date);
+  const others = bookingsOn(bookings, day.date).filter((b) => b !== hotel);
+  const logDate = travelling || !day.date ? tokyoDate : day.date;
+  const money = dailyYen(
+    stats.totalBudgetJpy,
+    state.expenses,
+    state.days,
+    logDate,
+  );
+  const missing = state.days.flatMap((d) =>
+    d.stops
+      .filter((s) => !s.nameJa && s.category !== "Transit")
+      .map((stop) => ({ day: d, stop })),
+  );
+  const hotelsMissing = bookings.filter((b) => b.type === "Hotel" && !b.nameJa);
+  const toPrepare = missing.length + hotelsMissing.length;
+
+  function showPlace(place: {
+    title: string;
+    nameJa?: string;
+    addressJa?: string;
+  }) {
+    setCard({
+      english: `Please take me here: ${place.title}`,
+      japanese: `${place.nameJa || place.title}`,
+      detail: `${place.addressJa ? `${place.addressJa}\n\n` : ""}${TAXI_PHRASE}`,
+    });
+  }
+
+  /** OpenStreetMap's search allows one request per second. */
+  async function handlePrepare() {
+    let found = 0;
+    let done = 0;
+    const jobs = [
+      ...hotelsMissing.map((b) => ({
+        query: b.title,
+        city: "",
+        save: (ja: { nameJa: string; addressJa: string }) =>
+          trip.saveBooking({ ...b, ...ja }),
+      })),
+      ...missing.map(({ day: d, stop }) => ({
+        query: stop.title,
+        city: d.city,
+        save: (ja: { nameJa: string; addressJa: string }) =>
+          trip.updateStop(d.id, stop.id, ja),
+      })),
+    ];
+    for (const job of jobs) {
+      done += 1;
+      setPreparing(`Looking up ${done} of ${jobs.length}…`);
+      try {
+        const place = await lookupJapanesePlace(job.query, job.city);
+        if (place) {
+          job.save({ nameJa: place.name, addressJa: place.address });
+          found += 1;
+        }
+      } catch {
+        setPreparing(`Stopped: no connection. ${found} found so far.`);
+        return;
+      }
+      if (done < jobs.length) await pause(1_100);
+    }
+    setPreparing(
+      found === jobs.length
+        ? "Every place now has its Japanese name."
+        : `Found ${found} of ${jobs.length}. Add the rest by editing the stop or booking.`,
+    );
+  }
+
+  return (
+    <div className="mx-auto max-w-2xl space-y-4">
+      <div className="flex items-center gap-2">
+        <button
+          type="button"
+          aria-label="Previous day"
+          disabled={index === 0}
+          onClick={() => setPickedId(state.days[index - 1].id)}
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-ink-soft hover:bg-line/[0.06] disabled:opacity-25"
+        >
+          <ChevronLeft className="h-5 w-5" />
+        </button>
+        <div className="min-w-0 flex-1 text-center">
+          <h2 className="truncate text-[17px] font-semibold tracking-tight text-ink">
+            Day {day.dayNumber} · {day.city}
+          </h2>
+          <p className="text-[12px] text-ink-soft">
+            {day.date ? formatDay(day.date, tokyoDate) : "No date yet"} ·{" "}
+            {visited} of {day.stops.length} visited
+            {status?.phase === "before" &&
+              ` · starts in ${status.daysLeft} ${status.daysLeft === 1 ? "day" : "days"}`}
+          </p>
+        </div>
+        <button
+          type="button"
+          aria-label="Next day"
+          disabled={index === state.days.length - 1}
+          onClick={() => setPickedId(state.days[index + 1].id)}
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-ink-soft hover:bg-line/[0.06] disabled:opacity-25"
+        >
+          <ChevronRight className="h-5 w-5" />
+        </button>
+      </div>
+
+      <section className={CARD}>
+        {next ? (
+          <>
+            <p className="text-[12px] font-medium text-[var(--ws-accent)]">
+              Next stop{next.time && ` · ${formatClock(next.time)}`}
+            </p>
+            <h3 className="mt-0.5 text-2xl font-semibold tracking-tight text-ink">
+              {next.title}
+            </h3>
+            {next.nameJa && (
+              <p lang="ja" className="text-[14px] text-ink-soft">
+                {next.nameJa}
+              </p>
+            )}
+            {next.notes && (
+              <p className="mt-2 text-[14px] leading-relaxed text-ink-soft">
+                {next.notes}
+              </p>
+            )}
+            {next.costJpy > 0 && (
+              <p className="mt-2 text-[13px] text-ink-soft">
+                About ¥{next.costJpy.toLocaleString()}
+              </p>
+            )}
+            <div className="mt-4 flex flex-wrap gap-2">
+              <a
+                href={directionsUrl(
+                  `${next.title} ${day.city.split("·")[0].trim()}`,
+                )}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-[var(--ws-accent)] px-3 text-[13px] font-semibold text-on-accent hover:opacity-90"
+              >
+                <Navigation className="h-4 w-4" />
+                Directions
+              </a>
+              <button
+                type="button"
+                onClick={() => showPlace(next)}
+                className={ACTION}
+              >
+                <Languages className="h-4 w-4" />
+                Show in Japanese
+              </button>
+              <button
+                type="button"
+                onClick={() => trip.toggleStopVisited(day.id, next.id)}
+                className={ACTION}
+              >
+                <Check className="h-4 w-4" />
+                Been here
+              </button>
+            </div>
+          </>
+        ) : (
+          <p className="py-4 text-center text-[14px] text-ink-soft">
+            {day.stops.length === 0
+              ? "Nothing planned for this day."
+              : "That’s every stop for this day."}
+          </p>
+        )}
+
+        {day.stops.length > 0 && (
+          <ol className="mt-4 border-t border-line/[0.07] pt-2">
+            {day.stops
+              .filter((stop) => stop !== next)
+              .map((stop) => (
+                <li key={stop.id} className="flex min-h-11 items-center gap-3">
+                  <span className="w-11 shrink-0 font-mono text-[12px] text-ink-muted">
+                    {stop.time}
+                  </span>
+                  <span
+                    className={`min-w-0 flex-1 truncate text-[14px] ${
+                      stop.visited ? "text-ink-muted line-through" : "text-ink"
+                    }`}
+                  >
+                    {stop.title}
+                  </span>
+                  {stop.visited ? (
+                    <button
+                      type="button"
+                      aria-label={`Mark ${stop.title} as not visited`}
+                      onClick={() => trip.toggleStopVisited(day.id, stop.id)}
+                      className="flex h-10 w-10 items-center justify-center rounded-lg text-ink-muted hover:bg-line/[0.06]"
+                    >
+                      <RotateCcw className="h-3.5 w-3.5" />
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      aria-label={`Show ${stop.title} in Japanese`}
+                      onClick={() => showPlace(stop)}
+                      className="flex h-10 w-10 items-center justify-center rounded-lg text-ink-soft hover:bg-line/[0.06]"
+                    >
+                      <Languages className="h-4 w-4" />
+                    </button>
+                  )}
+                </li>
+              ))}
+          </ol>
+        )}
+      </section>
+
+      {(hotel || others.length > 0) && (
+        <section className={CARD} aria-label="Bookings for this day">
+          {hotel && (
+            <div className="flex items-center gap-3">
+              <BedDouble className="h-5 w-5 shrink-0 text-[var(--ws-accent)]" />
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-[14px] font-medium text-ink">
+                  {hotel.title}
+                </p>
+                <p className="truncate text-[12px] text-ink-soft select-text">
+                  Tonight’s hotel
+                  {hotel.confirmation && ` · ${hotel.confirmation}`}
+                </p>
+              </div>
+              <Button
+                variant="outline"
+                onClick={() => showPlace(hotel)}
+                className="h-10"
+              >
+                Taxi card
+              </Button>
+            </div>
+          )}
+          {others.map((b) => (
+            <div
+              key={b.id}
+              className="mt-3 flex items-center justify-between gap-3 text-[13px] first:mt-0"
+            >
+              <span className="min-w-0 truncate text-ink">
+                {b.time && `${b.time} · `}
+                {b.title}
+              </span>
+              <span className="shrink-0 font-mono text-ink-soft select-text">
+                {b.confirmation}
+              </span>
+            </div>
+          ))}
+        </section>
+      )}
+
+      <section className={CARD} aria-label="Log spending">
+        <div className="flex items-baseline justify-between gap-3">
+          <h2 className="text-[14px] font-semibold text-ink">Spending</h2>
+          <p className="text-[13px] text-ink-soft">
+            <span
+              className={
+                money.spent > money.allowance ? "text-danger" : "text-ink"
+              }
+            >
+              ¥{money.spent.toLocaleString()}
+            </span>{" "}
+            of ¥{money.allowance.toLocaleString()} for the day
+          </p>
+        </div>
+        <form
+          className="mt-3 space-y-2.5"
+          onSubmit={(e) => {
+            e.preventDefault();
+            const amountJpy = Math.round(Number(yen.replace(/,/g, "")));
+            if (!(amountJpy > 0)) return;
+            trip.addExpense({
+              title: what.trim() || category,
+              amountJpy,
+              category,
+              date: logDate,
+              dayId: day.id,
+            });
+            setYen("");
+            setWhat("");
+          }}
+        >
+          <div className="grid grid-cols-[8.5rem_minmax(0,1fr)] gap-2">
+            <input
+              type="text"
+              inputMode="numeric"
+              value={yen}
+              onChange={(e) => setYen(e.target.value)}
+              placeholder="¥"
+              aria-label="Amount in yen"
+              className={`${FIELD} h-11 text-lg! font-medium`}
+            />
+            <input
+              type="text"
+              value={what}
+              onChange={(e) => setWhat(e.target.value)}
+              placeholder="What for? (optional)"
+              aria-label="What it was for"
+              className={`${FIELD} h-11`}
+            />
+          </div>
+          <div className="flex flex-wrap gap-1.5">
+            {ALL_TRIP_CATEGORIES.map((c) => (
+              <button
+                key={c}
+                type="button"
+                aria-pressed={category === c}
+                onClick={() => setCategory(c)}
+                className={`min-h-9 rounded-full border px-3 text-[12px] ${
+                  category === c
+                    ? "border-line/[0.3] bg-line/[0.1] font-medium text-ink"
+                    : "border-line/[0.1] text-ink-soft hover:text-ink"
+                }`}
+              >
+                {c}
+              </button>
+            ))}
+          </div>
+          <Button type="submit" variant="outline" className="h-11 w-full">
+            {Number(yen.replace(/,/g, "")) > 0
+              ? `Log ¥${Math.round(Number(yen.replace(/,/g, ""))).toLocaleString()} (about $${(
+                  Number(yen.replace(/,/g, "")) / (state.jpyPerUsd || 151.5)
+                ).toFixed(2)})`
+              : "Log expense"}
+          </Button>
+        </form>
+      </section>
+
+      <PhraseCards onShow={setCard} />
+
+      {(toPrepare > 0 || preparing) && (
+        <section className={CARD}>
+          <h2 className="text-[14px] font-semibold text-ink">Before you go</h2>
+          <p className="mt-0.5 text-[13px] text-ink-soft" role="status">
+            {preparing ??
+              `${toPrepare} ${toPrepare === 1 ? "place has" : "places have"} no Japanese name yet. Look them up while you’re online and the cards work offline.`}
+          </p>
+          {toPrepare > 0 && !preparing?.startsWith("Looking") && (
+            <Button
+              variant="outline"
+              onClick={() => void handlePrepare()}
+              className="mt-3 h-10"
+            >
+              Look up Japanese names
+            </Button>
+          )}
+        </section>
+      )}
+
+      <JapaneseCard card={card} onClose={() => setCard(null)} />
+    </div>
+  );
+}

@@ -35,8 +35,18 @@ export interface QuickAddResult {
 
 const WEEKDAYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
 const MONTHS = [
-  "jan", "feb", "mar", "apr", "may", "jun",
-  "jul", "aug", "sep", "oct", "nov", "dec",
+  "jan",
+  "feb",
+  "mar",
+  "apr",
+  "may",
+  "jun",
+  "jul",
+  "aug",
+  "sep",
+  "oct",
+  "nov",
+  "dec",
 ];
 const LONG_DAY = "(?:sun|mon|tues|wednes|thurs|fri|satur)day";
 /** "sat" and "sun" are ordinary words too, so short names need a clue nearby */
@@ -106,7 +116,9 @@ function readRepeat(r: Reader, now: Date) {
       date: isToday ? now : weekdayDate(weekly[1], now, false),
     };
   }
-  const every = r.take("every ?(day|weekday|week|month)|every (morning|night|evening)");
+  const every = r.take(
+    "every ?(day|weekday|week|month)|every (morning|night|evening)",
+  );
   if (every) {
     const unit = (every[1] ?? "day").toLowerCase();
     if (every[2]) r.text += ` this ${every[2]}`;
@@ -119,7 +131,9 @@ function readRepeat(r: Reader, now: Date) {
     return { repeat: rule[unit] };
   }
   // "Weekly review" is a title, "review weekly" is a schedule
-  const adverb = r.take("(?<=\\S\\s)(daily|weekly|monthly|weekdays)(?=\\s*(?:$|at |\\d))");
+  const adverb = r.take(
+    "(?<=\\S\\s)(daily|weekly|monthly|weekdays)(?=\\s*(?:$|at |\\d))",
+  );
   if (adverb) return { repeat: adverb[1].toLowerCase() as RepeatRule };
   return {};
 }
@@ -191,7 +205,9 @@ function readTime(r: Reader): string | undefined {
   return undefined;
 }
 
-function readMoney(r: Reader): Pick<QuickExpense, "amount" | "currency"> | null {
+function readMoney(
+  r: Reader,
+): Pick<QuickExpense, "amount" | "currency"> | null {
   const patterns: [string, QuickExpense["currency"]][] = [
     [`(?:for )?[¥￥] ?(${NUM})`, "JPY"],
     [`(?:for )?(${NUM}) ?(?:yen|jpy|円)`, "JPY"],
@@ -200,9 +216,10 @@ function readMoney(r: Reader): Pick<QuickExpense, "amount" | "currency"> | null 
     [`(?<=^\\s*(?:i )?(?:spent|paid) )(${NUM})`, "USD"],
   ];
   for (const [pattern, currency] of patterns) {
-    const match = new RegExp(`(?<![\\w.])(?:${pattern})(?![\\w.]*\\d)`, "i").exec(
-      r.text,
-    );
+    const match = new RegExp(
+      `(?<![\\w.])(?:${pattern})(?![\\w.]*\\d)`,
+      "i",
+    ).exec(r.text);
     if (!match) continue;
     const amount = Number(match[1].replace(/,/g, ""));
     if (amount <= 0) continue;
@@ -239,12 +256,19 @@ export function parseQuickAdd(input: string, now = new Date()): QuickAddResult {
 
   const r = new Reader(text);
   const remind = r.take("^(?:please )?remind me(?: to| about)?");
-  const asked = remind ?? r.take("^(?:(?:add )?(?:task|todo|to-do)\\s*:?|add)(?= )");
+  const asked =
+    remind ?? r.take("^(?:(?:add )?(?:task|todo|to-do)\\s*:?|add)(?= )");
 
   const lead = r.take(
     "(?:remind me )?(10|30) ?min(?:ute)?s? before|(?:remind me )?(?:(?:1|an) ?h(?:ou)?r before|((?:1|a) day before))",
   );
-  const leadMinutes = lead ? (lead[1] ? Number(lead[1]) : lead[2] ? 1440 : 60) : 0;
+  const leadMinutes = lead
+    ? lead[1]
+      ? Number(lead[1])
+      : lead[2]
+        ? 1440
+        : 60
+    : 0;
 
   const { repeat, date: repeatDate } = readRepeat(r, now);
   let date: Date | undefined = repeatDate;
@@ -301,7 +325,11 @@ export function parseQuickAdd(input: string, now = new Date()): QuickAddResult {
   const entries: QuickEntry[] = task.title ? [task] : [];
   if (money) {
     const merchant = tidy(
-      r.text.replace(/^\s*(?:i )?(?:spent|paid|bought|got)\b\s*(?:on|for|at)?\s*/i, "")
+      r.text
+        .replace(
+          /^\s*(?:i )?(?:spent|paid|bought|got)\b\s*(?:on|for|at)?\s*/i,
+          "",
+        )
         .replace(/^\s*(?:on|for|at)\s+/i, ""),
     );
     const expense: QuickExpense = {
@@ -311,8 +339,7 @@ export function parseQuickAdd(input: string, now = new Date()): QuickAddResult {
       date: dateKey,
     };
     // Nobody logs money before it is spent: "$50 to Sam on Friday" is a task
-    const planned =
-      asked || repeat || time || dateKey > getTodayDateKey(now);
+    const planned = asked || repeat || time || dateKey > getTodayDateKey(now);
     if (planned) entries.push(expense);
     else entries.unshift(expense);
   }

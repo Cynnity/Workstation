@@ -18,6 +18,7 @@ import {
   type TripStop,
 } from "@/types/trip";
 import { FIELD, LABEL } from "./formStyles";
+import { JapaneseFields } from "./JapaneseFields";
 
 interface StopEditorDialogProps {
   target: { dayId: string; stop: TripStop } | null;
@@ -87,6 +88,10 @@ function StopForm({
   const [pin, setPin] = useState({ lat: stop.lat, lng: stop.lng });
   const [pinStatus, setPinStatus] = useState<string | null>(null);
   const [searching, setSearching] = useState(false);
+  const [japanese, setJapanese] = useState({
+    nameJa: stop.nameJa,
+    addressJa: stop.addressJa,
+  });
 
   async function handleFindPlace() {
     const city = days.find((d) => d.id === toDayId)?.city;
@@ -120,6 +125,8 @@ function StopForm({
             costJpy,
             notes: notes.trim() || undefined,
             ...pin,
+            nameJa: japanese.nameJa?.trim() || undefined,
+            addressJa: japanese.addressJa?.trim() || undefined,
           },
           toDayId,
         );
@@ -225,6 +232,13 @@ function StopForm({
           {pinStatus ?? "Search again if the pin is in the wrong place."}
         </p>
       </div>
+
+      <JapaneseFields
+        query={title}
+        city={days.find((d) => d.id === toDayId)?.city ?? ""}
+        value={japanese}
+        onChange={(patch) => setJapanese((prev) => ({ ...prev, ...patch }))}
+      />
 
       <div className="flex justify-end gap-2 pt-1">
         <Button type="button" variant="ghost" onClick={onCancel}>

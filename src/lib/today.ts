@@ -84,7 +84,10 @@ export type TripStatus =
   | { phase: "after" };
 
 /** `today` should be the date in Japan. Null when no day has a date yet. */
-export function getTripStatus(days: TripDay[], today: string): TripStatus | null {
+export function getTripStatus(
+  days: TripDay[],
+  today: string,
+): TripStatus | null {
   const dated = days
     .filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d.date))
     .sort((a, b) => a.date.localeCompare(b.date));
@@ -95,7 +98,11 @@ export function getTripStatus(days: TripDay[], today: string): TripStatus | null
   if (!next) return { phase: "after" };
   if (next === dated[0]) {
     const ms = Date.parse(next.date) - Date.parse(today);
-    return { phase: "before", daysLeft: Math.round(ms / 86_400_000), day: next };
+    return {
+      phase: "before",
+      daysLeft: Math.round(ms / 86_400_000),
+      day: next,
+    };
   }
   return { phase: "gap", day: next };
 }
@@ -156,7 +163,10 @@ export function getWeekRecap(
 
   const byCategory = new Map<string, number>();
   for (const e of expenses) {
-    byCategory.set(e.categoryId, (byCategory.get(e.categoryId) ?? 0) + e.amount);
+    byCategory.set(
+      e.categoryId,
+      (byCategory.get(e.categoryId) ?? 0) + e.amount,
+    );
   }
   const top = [...byCategory].sort((a, b) => b[1] - a[1])[0];
 

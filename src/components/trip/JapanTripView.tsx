@@ -11,7 +11,9 @@ import {
   Clock,
   ExternalLink,
   FileUp,
+  Luggage,
   Map as MapIcon,
+  Navigation,
   Pencil,
   Plus,
   Trash2,
@@ -21,6 +23,7 @@ import { useConfirm } from "@/components/ConfirmDialog";
 import { Button } from "@/components/ui/button";
 import { useNow } from "@/hooks/useNow";
 import { geocodeJapanPlace } from "@/lib/liveApis";
+import { dateInTokyo, getTripStatus } from "@/lib/today";
 import { canExportTripIcs, downloadTripIcs } from "@/lib/tripIcs";
 import type { useJapanTrip } from "@/hooks/useJapanTrip";
 import {
@@ -34,6 +37,8 @@ import {
 import { JapanMap } from "./JapanMap";
 import { OfflineMapButton } from "./OfflineMapButton";
 import { StopEditorDialog } from "./StopEditorDialog";
+import { PackingList } from "./PackingList";
+import { TravelDay } from "./TravelDay";
 import { TripBookings } from "./TripBookings";
 import { TripBudgetPanel } from "./TripBudgetPanel";
 import { TripImportDialog } from "./TripImportDialog";
@@ -44,9 +49,17 @@ interface JapanTripViewProps {
 
 export function JapanTripView({ trip }: JapanTripViewProps) {
   const { state, stats } = trip;
-  const [subTab, setSubTab] = useState<"itinerary" | "budget">("itinerary");
+  const [subTab, setSubTab] = useState<
+    "travel" | "itinerary" | "packing" | "budget"
+  >(() =>
+    getTripStatus(state.days, dateInTokyo())?.phase === "during"
+      ? "travel"
+      : "itinerary",
+  );
   const [pickedDayId, setPickedDayId] = useState<string | null>(null);
-  const [collapsedDays, setCollapsedDays] = useState<Record<string, boolean>>({});
+  const [collapsedDays, setCollapsedDays] = useState<Record<string, boolean>>(
+    {},
+  );
   const [pickedStopId, setPickedStopId] = useState<string | null>(null);
   const [importOpen, setImportOpen] = useState(false);
   const [editing, setEditing] = useState<{
@@ -100,7 +113,11 @@ export function JapanTripView({ trip }: JapanTripViewProps) {
     setCollapsedDays((prev) => ({ ...prev, [id]: !prev[id] }));
   }
 
-  async function handleAddStop(e: React.FormEvent, dayId: string, city: string) {
+  async function handleAddStop(
+    e: React.FormEvent,
+    dayId: string,
+    city: string,
+  ) {
     e.preventDefault();
     if (!stopTitle.trim()) return;
     setGeocoding(true);
@@ -169,8 +186,10 @@ export function JapanTripView({ trip }: JapanTripViewProps) {
           >
             {(
               [
-                { id: "itinerary", label: "Itinerary & Map", icon: MapIcon },
-                { id: "budget", label: "Trip Budget", icon: Wallet },
+                { id: "travel", label: "Day", icon: Navigation },
+                { id: "itinerary", label: "Plan", icon: MapIcon },
+                { id: "packing", label: "Packing", icon: Luggage },
+                { id: "budget", label: "Budget", icon: Wallet },
               ] as const
             ).map((item) => {
               const active = subTab === item.id;
@@ -182,15 +201,17 @@ export function JapanTripView({ trip }: JapanTripViewProps) {
                   aria-pressed={active}
                   onClick={() => setSubTab(item.id)}
                   className={`relative inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[12px] font-medium transition-colors ${
-                    active
-                      ? "text-ink"
-                      : "text-ink-soft hover:text-ink"
+                    active ? "text-ink" : "text-ink-soft hover:text-ink"
                   }`}
                 >
                   {active && (
                     <motion.span
                       layoutId="japan-subtab-pill"
-                      transition={{ type: "spring", stiffness: 420, damping: 32 }}
+                      transition={{
+                        type: "spring",
+                        stiffness: 420,
+                        damping: 32,
+                      }}
                       className="absolute inset-0 rounded-full border border-line/[0.1] bg-line/[0.08]"
                     />
                   )}
@@ -205,10 +226,7 @@ export function JapanTripView({ trip }: JapanTripViewProps) {
             className="hidden items-center gap-1.5 rounded-full border border-line/[0.08] px-2.5 py-1 font-mono text-[10px] text-ink-soft sm:inline-flex"
             style={{ backgroundColor: "var(--bg-sidebar)" }}
           >
-            <Braces
-              className="h-3 w-3"
-              style={{ color: "var(--ws-accent)" }}
-            />
+            <Braces className="h-3 w-3" style={{ color: "var(--ws-accent)" }} />
             data/japan-trip.json
           </span>
         </div>
@@ -225,22 +243,24 @@ export function JapanTripView({ trip }: JapanTripViewProps) {
             <span className="text-ink">{tokyoTime} JST</span>
           </span>
 
-          <button
-            type="button"
-            onClick={() => downloadTripIcs(state)}
-            disabled={!canExport}
-            aria-label="Export itinerary to calendar"
-            title={
-              canExport
-                ? "Export itinerary to Apple / Google Calendar (.ics)"
-                : "Add a stop and a date to at least one day to export"
-            }
-            className="inline-flex h-8 items-center gap-1.5 rounded-full border border-line/[0.09] px-2.5 text-[11px] font-medium text-ink-soft transition-colors not-disabled:hover:border-line/[0.2] not-disabled:hover:text-ink disabled:opacity-40"
-            style={{ backgroundColor: "var(--bg-sidebar)" }}
-          >
-            <CalendarPlus className="h-3.5 w-3.5" />
-            <span className="hidden sm:inline">.ics</span>
-          </button>
+          {subTab === "itinerary" && (
+            <button
+              type="button"
+              onClick={() => downloadTripIcs(state)}
+              disabled={!canExport}
+              aria-label="Export itinerary to calendar"
+              title={
+                canExport
+                  ? "Export itinerary to Apple / Google Calendar (.ics)"
+                  : "Add a stop and a date to at least one day to export"
+              }
+              className="inline-flex h-8 items-center gap-1.5 rounded-full border border-line/[0.09] px-2.5 text-[11px] font-medium text-ink-soft transition-colors not-disabled:hover:border-line/[0.2] not-disabled:hover:text-ink disabled:opacity-40"
+              style={{ backgroundColor: "var(--bg-sidebar)" }}
+            >
+              <CalendarPlus className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">.ics</span>
+            </button>
+          )}
 
           <button
             type="button"
@@ -254,20 +274,32 @@ export function JapanTripView({ trip }: JapanTripViewProps) {
             left
           </button>
 
-          <Button
-            size="sm"
-            onClick={() => setImportOpen(true)}
-            className="h-8 gap-1.5 border-transparent text-on-accent hover:opacity-90"
-            style={{ backgroundColor: "var(--ws-accent)" }}
-          >
-            <FileUp className="h-3.5 w-3.5" />
-            Import .txt
-          </Button>
+          {subTab === "itinerary" && (
+            <Button
+              size="sm"
+              onClick={() => setImportOpen(true)}
+              className="h-8 gap-1.5 border-transparent text-on-accent hover:opacity-90"
+              style={{ backgroundColor: "var(--ws-accent)" }}
+            >
+              <FileUp className="h-3.5 w-3.5" />
+              Import .txt
+            </Button>
+          )}
         </div>
       </div>
 
       {/* Main Content */}
-      {subTab === "budget" ? (
+      {subTab === "travel" ? (
+        <TravelDay trip={trip} />
+      ) : subTab === "packing" ? (
+        <PackingList
+          items={state.packing ?? []}
+          onAdd={trip.addPacking}
+          onToggle={trip.togglePacked}
+          onDelete={trip.deletePacking}
+          onReset={trip.unpackAll}
+        />
+      ) : subTab === "budget" ? (
         <TripBudgetPanel
           totalBudgetUsd={state.totalBudgetUsd}
           jpyPerUsd={state.jpyPerUsd}
@@ -470,7 +502,9 @@ export function JapanTripView({ trip }: JapanTripViewProps) {
                         {/* Add Stop inline form */}
                         {addingStopDayId === day.id && (
                           <form
-                            onSubmit={(e) => void handleAddStop(e, day.id, day.city)}
+                            onSubmit={(e) =>
+                              void handleAddStop(e, day.id, day.city)
+                            }
                             className="mb-2 space-y-2 rounded-xl border border-line/[0.1] p-2.5"
                             style={{ backgroundColor: "var(--bg-sidebar)" }}
                           >

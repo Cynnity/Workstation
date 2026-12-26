@@ -12,6 +12,7 @@ import {
   type TripCategory,
   type TripDay,
   type TripExpense,
+  type TripPackingItem,
   type TripStop,
 } from "@/types/trip";
 
@@ -167,6 +168,44 @@ export function useJapanTrip(onActivity?: () => void) {
       }));
     },
     [persist],
+  );
+
+  const updatePacking = useCallback(
+    (edit: (items: TripPackingItem[]) => TripPackingItem[]) =>
+      persist((prev) => ({ ...prev, packing: edit(prev.packing ?? []) })),
+    [persist],
+  );
+
+  const addPacking = useCallback(
+    (items: Omit<TripPackingItem, "id">[]) =>
+      updatePacking((prev) => [
+        ...prev,
+        ...items.map((item, i) => ({ ...item, id: `${makeId("pack")}${i}` })),
+      ]),
+    [updatePacking],
+  );
+
+  const togglePacked = useCallback(
+    (id: string) =>
+      updatePacking((prev) =>
+        prev.map((p) => (p.id === id ? { ...p, packed: !p.packed } : p)),
+      ),
+    [updatePacking],
+  );
+
+  const unpackAll = useCallback(
+    () => updatePacking((prev) => prev.map((p) => ({ ...p, packed: false }))),
+    [updatePacking],
+  );
+
+  const deletePacking = useCallback(
+    (id: string) =>
+      updatePacking((prev) => {
+        const { rest, removed, restore } = removeById(prev, id);
+        if (removed) undo(removed.text, () => updatePacking(restore));
+        return rest;
+      }),
+    [updatePacking, undo],
   );
 
   /** Adds the booking, or replaces the one with the same id. */
@@ -341,6 +380,10 @@ export function useJapanTrip(onActivity?: () => void) {
     updateStop,
     saveBooking,
     deleteBooking,
+    addPacking,
+    togglePacked,
+    unpackAll,
+    deletePacking,
     moveStop,
     addDay,
     deleteDay,
