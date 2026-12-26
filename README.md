@@ -19,3 +19,4 @@ npm.cmd run tauri build  # Windows installer
 Everything is stored on the device. The repository contains only sample data. Sync, backup and restore are under "Your data" in the sidebar.
 
 The architecture, conventions and open ideas are in [CLAUDE_HANDOFF.md](CLAUDE_HANDOFF.md).
+ .
