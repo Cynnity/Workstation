@@ -9,7 +9,6 @@ import {
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import { Search } from "lucide-react";
 import { ConfirmProvider, useConfirm } from "@/components/ConfirmDialog";
-import { TooltipProvider } from "@/components/ui/tooltip";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import { TABS } from "@/config/tabs";
@@ -633,13 +632,11 @@ function Workstation() {
 function App() {
   return (
     <MotionConfig reducedMotion="user">
-      <TooltipProvider delayDuration={250}>
-        <ConfirmProvider>
-          <ToastProvider>
-            <Workstation />
-          </ToastProvider>
-        </ConfirmProvider>
-      </TooltipProvider>
+      <ConfirmProvider>
+        <ToastProvider>
+          <Workstation />
+        </ToastProvider>
+      </ConfirmProvider>
     </MotionConfig>
   );
 }

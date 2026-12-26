@@ -16,7 +16,6 @@ export const TABS: Record<TabId, TabDefinition> = {
     label: "Homescreen",
     subtitle: "Command deck, live feeds & focus layouts",
     accent: "#d99b43",
-    accentSoft: "rgba(217, 155, 67, 0.16)",
     bannerStyle:
       "radial-gradient(ellipse 90% 80% at 18% 20%, rgba(217, 155, 67, 0.34), transparent 62%), radial-gradient(ellipse 70% 90% at 84% 12%, rgba(120, 74, 38, 0.38), transparent 65%), linear-gradient(135deg, #251b12 0%, #1d1713 42%, #181412 72%, #141414 100%)",
     bannerTexture: "grid",
@@ -26,7 +25,6 @@ export const TABS: Record<TabId, TabDefinition> = {
     label: "Today",
     subtitle: "Tasks, money, training & what's next",
     accent: "#e59a6f",
-    accentSoft: "rgba(229, 154, 111, 0.16)",
     bannerStyle:
       "radial-gradient(ellipse 88% 78% at 20% 22%, rgba(229, 154, 111, 0.34), transparent 62%), radial-gradient(ellipse 72% 88% at 84% 16%, rgba(118, 62, 74, 0.42), transparent 65%), linear-gradient(135deg, #271a15 0%, #1e1716 46%, #171414 76%, #141414 100%)",
     bannerTexture: "dots",
@@ -36,7 +34,6 @@ export const TABS: Record<TabId, TabDefinition> = {
     label: "Planner",
     subtitle: "Calendar grid, tasks & structured schedule",
     accent: "#5fa8c9",
-    accentSoft: "rgba(95, 168, 201, 0.16)",
     bannerStyle:
       "radial-gradient(ellipse 85% 75% at 22% 18%, rgba(95, 168, 201, 0.32), transparent 62%), radial-gradient(ellipse 75% 85% at 82% 22%, rgba(44, 72, 98, 0.42), transparent 64%), linear-gradient(135deg, #132028 0%, #151c22 48%, #14171a 78%, #141414 100%)",
     bannerTexture: "dots",
@@ -46,7 +43,6 @@ export const TABS: Record<TabId, TabDefinition> = {
     label: "Budget",
     subtitle: "Safe to spend, recurring bills & daily pace",
     accent: "#62b587",
-    accentSoft: "rgba(98, 181, 135, 0.16)",
     bannerStyle:
       "radial-gradient(ellipse 85% 78% at 20% 18%, rgba(98, 181, 135, 0.28), transparent 62%), radial-gradient(ellipse 70% 85% at 85% 18%, rgba(40, 82, 62, 0.40), transparent 66%), linear-gradient(135deg, #13211a 0%, #151c19 46%, #141715 76%, #141414 100%)",
     bannerTexture: "lines",
@@ -56,7 +52,6 @@ export const TABS: Record<TabId, TabDefinition> = {
     label: "Workouts",
     subtitle: "Training splits, sets & recovery streaks",
     accent: "#d4735a",
-    accentSoft: "rgba(212, 115, 90, 0.16)",
     bannerStyle:
       "radial-gradient(ellipse 85% 78% at 16% 24%, rgba(212, 115, 90, 0.30), transparent 62%), radial-gradient(ellipse 72% 88% at 86% 18%, rgba(102, 46, 42, 0.38), transparent 65%), linear-gradient(135deg, #251715 0%, #1c1514 48%, #161414 78%, #141414 100%)",
     bannerTexture: "grid",
@@ -66,7 +61,6 @@ export const TABS: Record<TabId, TabDefinition> = {
     label: "Journal",
     subtitle: "Daily notes, gallery views & TipTap entries",
     accent: "#a98fd1",
-    accentSoft: "rgba(169, 143, 209, 0.16)",
     bannerStyle:
       "radial-gradient(ellipse 88% 76% at 22% 16%, rgba(169, 143, 209, 0.30), transparent 62%), radial-gradient(ellipse 72% 86% at 82% 20%, rgba(72, 52, 102, 0.40), transparent 65%), linear-gradient(135deg, #1c1724 0%, #18151d 48%, #151417 78%, #141414 100%)",
     bannerTexture: "dots",
@@ -76,7 +70,6 @@ export const TABS: Record<TabId, TabDefinition> = {
     label: "Japan Trip",
     subtitle: "Live map, day itinerary, Gemini import & ¥ budget",
     accent: "#e07a8f",
-    accentSoft: "rgba(224, 122, 143, 0.16)",
     bannerStyle:
       "radial-gradient(ellipse 85% 78% at 18% 18%, rgba(224, 122, 143, 0.34), transparent 62%), radial-gradient(ellipse 72% 85% at 85% 18%, rgba(128, 44, 62, 0.42), transparent 66%), linear-gradient(135deg, #27151a 0%, #1e1417 48%, #161415 78%, #141414 100%)",
     bannerTexture: "lines",

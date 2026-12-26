@@ -1,19 +1,19 @@
 import type { AccentPreset, WidgetDefinition, WidgetType } from "../types/workstation";
 
 export const ACCENT_PRESETS: AccentPreset[] = [
-  { id: "auto", label: "Auto", hex: null, soft: null },
-  { id: "amber", label: "Amber", hex: "#d99b43", soft: "rgba(217, 155, 67, 0.16)" },
-  { id: "cyan", label: "Slate Cyan", hex: "#5fa8c9", soft: "rgba(95, 168, 201, 0.16)" },
-  { id: "emerald", label: "Emerald", hex: "#62b587", soft: "rgba(98, 181, 135, 0.16)" },
-  { id: "terracotta", label: "Terracotta", hex: "#d4735a", soft: "rgba(212, 115, 90, 0.16)" },
-  { id: "iris", label: "Iris", hex: "#a98fd1", soft: "rgba(169, 143, 209, 0.16)" },
-  { id: "rose", label: "Dusty Rose", hex: "#d47c9b", soft: "rgba(212, 124, 155, 0.16)" },
-  { id: "crimson", label: "Crimson", hex: "#e2686f", soft: "rgba(226, 104, 111, 0.16)" },
-  { id: "coral", label: "Coral", hex: "#ee9068", soft: "rgba(238, 144, 104, 0.16)" },
-  { id: "lime", label: "Lime", hex: "#a5bd5a", soft: "rgba(165, 189, 90, 0.16)" },
-  { id: "teal", label: "Teal", hex: "#4fb9ad", soft: "rgba(79, 185, 173, 0.16)" },
-  { id: "sky", label: "Sky", hex: "#7aa2f0", soft: "rgba(122, 162, 240, 0.16)" },
-  { id: "graphite", label: "Graphite", hex: "#b3b3ae", soft: "rgba(179, 179, 174, 0.16)" },
+  { id: "auto", label: "Auto", hex: null },
+  { id: "amber", label: "Amber", hex: "#d99b43" },
+  { id: "cyan", label: "Slate Cyan", hex: "#5fa8c9" },
+  { id: "emerald", label: "Emerald", hex: "#62b587" },
+  { id: "terracotta", label: "Terracotta", hex: "#d4735a" },
+  { id: "iris", label: "Iris", hex: "#a98fd1" },
+  { id: "rose", label: "Dusty Rose", hex: "#d47c9b" },
+  { id: "crimson", label: "Crimson", hex: "#e2686f" },
+  { id: "coral", label: "Coral", hex: "#ee9068" },
+  { id: "lime", label: "Lime", hex: "#a5bd5a" },
+  { id: "teal", label: "Teal", hex: "#4fb9ad" },
+  { id: "sky", label: "Sky", hex: "#7aa2f0" },
+  { id: "graphite", label: "Graphite", hex: "#b3b3ae" },
 ];
 
 export const DAILY_PROMPTS = [

@@ -6,7 +6,6 @@ export const DEFAULT_FOCUS_MODES: FocusModeConfig[] = [
     label: "Default",
     description: "Balanced view across all modules and live feeds",
     accent: "#d99b43",
-    accentSoft: "rgba(217, 155, 67, 0.16)",
     visibleTabs: ["homescreen", "today", "planner", "budget", "workouts", "journal", "japan"],
     layout: [
       { id: "def-budget", type: "budget-snapshot", size: "2x1" },
@@ -25,7 +24,6 @@ export const DEFAULT_FOCUS_MODES: FocusModeConfig[] = [
     label: "School",
     description: "Distraction-free coursework, timer & quick capture",
     accent: "#5fa8c9",
-    accentSoft: "rgba(95, 168, 201, 0.16)",
     visibleTabs: ["homescreen", "today", "planner", "journal"],
     layout: [
       { id: "sch-planner", type: "planner-queue", size: "2x2" },
@@ -41,7 +39,6 @@ export const DEFAULT_FOCUS_MODES: FocusModeConfig[] = [
     label: "Chill",
     description: "Off-hours dashboard for anime, music & winding down",
     accent: "#a98fd1",
-    accentSoft: "rgba(169, 143, 209, 0.16)",
     visibleTabs: ["homescreen", "today", "workouts", "journal", "japan"],
     layout: [
       { id: "chl-anime", type: "anime", size: "2x2" },

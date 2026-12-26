@@ -46,7 +46,6 @@ export interface AccentPreset {
   id: AccentPresetId;
   label: string;
   hex: string | null;
-  soft: string | null;
 }
 
 export interface WidgetInstance {
@@ -61,7 +60,6 @@ export interface FocusModeConfig {
   label: string;
   description: string;
   accent: string;
-  accentSoft: string;
   visibleTabs: TabId[];
   layout: WidgetInstance[];
   isCustom?: boolean;
@@ -73,22 +71,10 @@ export interface TabDefinition {
   subtitle: string;
   /** Default CSS accent color (hex) when not overridden by a Focus Mode */
   accent: string;
-  /** Soft translucent accent tint for pills/glows */
-  accentSoft: string;
   /** Atmospheric CSS background for the cover banner (layered gradients, works 100% offline) */
   bannerStyle: string;
   /** Optional subtle SVG/grid overlay opacity */
   bannerTexture: "grid" | "dots" | "lines" | "none";
-}
-
-export interface WorkstationPrefs {
-  activeTab: TabId;
-  activeFocusMode: FocusModeId;
-  sidebarCollapsed: boolean;
-  density: GridDensity;
-  surface: SurfaceStyle;
-  accentPreset: AccentPresetId;
-  soundEnabled: boolean;
 }
 
 export interface WidgetDefinition {
