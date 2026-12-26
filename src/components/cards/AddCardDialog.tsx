@@ -118,7 +118,7 @@ export function AddCardDialog({ open, wish, onOpenChange, onAdd }: AddCardDialog
               ? [card.setName, card.number && `#${card.number}`, card.rarity]
                   .filter(Boolean)
                   .join(" · ")
-              : "Search by name, set or number."}
+              : "Search by name or number, and add the set to narrow it down."}
           </DialogDescription>
         </DialogHeader>
 
@@ -211,7 +211,7 @@ export function AddCardDialog({ open, wish, onOpenChange, onAdd }: AddCardDialog
                     : results?.length === 0
                       ? "No card found. Check the spelling or use fewer words."
                       : results
-                        ? `${results.length === 80 ? "First 80 matches. Add a set or number to narrow it down." : `${results.length} ${results.length === 1 ? "match" : "matches"}, newest first`}`
+                        ? `${results.length === 80 ? "First 80 matches. Add the set or the full number, like 4/102." : `${results.length} ${results.length === 1 ? "match" : "matches"}, newest first`}`
                         : "")}
               </p>
               <ul

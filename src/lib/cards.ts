@@ -68,6 +68,15 @@ export function nameWord(query: string): string {
   return words.find((w) => w.length >= 3) ?? words[0] ?? "";
 }
 
+/** Words that can be a card's number: "4/102", "#025", "TG05", "SWSH123" */
+export function numberWords(query: string): string[] {
+  return query
+    .trim()
+    .split(/\s+/)
+    .map((word) => word.replace(/^#/, "").split("/")[0].toUpperCase())
+    .filter((word) => /^[A-Z]{0,5}\d{1,4}[A-Z]?$/.test(word));
+}
+
 export function addQuotes(
   book: PriceBook,
   quotes: CardQuote[],

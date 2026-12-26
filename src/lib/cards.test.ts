@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  addQuotes, cardsFromCsv, cardsToCsv, getMovers, matchesQuery, nameWord, recordValue, summarize,
+  addQuotes, cardsFromCsv, cardsToCsv, getMovers, matchesQuery, nameWord, numberWords, recordValue, summarize,
 } from "./cards";
 import { toMagicQuote, toPokemonQuote, type ScryfallCard, type TcgdexCard } from "./cardSources";
 import type { CardItem, CardQuote, CardsState } from "@/types/cards";
@@ -35,6 +35,9 @@ describe("searching", () => {
     expect(nameWord("4/102 charizard")).toBe("charizard");
     expect(nameWord("N 101")).toBe("N");
     expect(nameWord("151")).toBe("");
+  });
+  it("recognizes card numbers", () => {
+    expect(numberWords("base #004/102 tg05/tg30 charizard")).toEqual(["004", "TG05"]);
   });
 });
 

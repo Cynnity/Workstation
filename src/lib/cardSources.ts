@@ -1,4 +1,4 @@
-import { matchesQuery, nameWord } from "@/lib/cards";
+import { matchesQuery, nameWord, numberWords } from "@/lib/cards";
 import { FALLBACK_RATES_USD } from "@/lib/currency";
 import { refreshFxIfStale } from "@/lib/liveApis";
 import type { CardGame, CardQuote, CardRef } from "@/types/cards";
@@ -77,9 +77,26 @@ const pokemonSets = cached(async () => {
 }, 24 * 3_600_000);
 
 async function searchPokemon(query: string): Promise<CardRef[]> {
+  const name = nameWord(query);
+  const byName = name ? await findPokemon({ name }, query) : [];
+  const numbers = numberWords(query);
+  if (byName.length > 0 || numbers.length === 0) return byName;
+  // Only a number, or a set and a number. Sets write 4 as "4", "04" or "004".
+  const spellings = numbers.flatMap((number) => {
+    const [, prefix, digits, suffix] = /^(\D*)0*(\d+)(\D*)$/.exec(number)!;
+    return [1, 2, 3].map((length) => prefix + digits.padStart(length, "0") + suffix);
+  });
+  // The list needs two values or more to compare exactly
+  return findPokemon({ localId: `eq:${spellings.join("|")}` }, query);
+}
+
+async function findPokemon(
+  filter: Record<string, string>,
+  query: string,
+): Promise<CardRef[]> {
   const [found, sets] = await Promise.all([
     getJson<Omit<TcgdexCard, "set">[]>(
-      `${TCGDEX}/cards?name=${encodeURIComponent(nameWord(query))}`,
+      `${TCGDEX}/cards?${new URLSearchParams(filter)}`,
     ),
     pokemonSets(),
   ]);
@@ -90,6 +107,8 @@ async function searchPokemon(query: string): Promise<CardRef[]> {
       return { ...toPokemonRef({ ...card, set }), age: set.age };
     })
     .filter((card) => matchesQuery(card, query))
+    // Promos have no set size, so "4/102" can't be one
+    .filter((card) => !query.includes("/") || card.number.includes("/"))
     .sort((a, b) => b.age - a.age)
     .map(({ age: _, ...card }) => card);
 }
@@ -228,10 +247,18 @@ async function searchMagic(query: string): Promise<CardQuote[]> {
   const words = query.trim().split(/\s+/);
   const exact = await search(
     words
-      .map((w) => (/^#?\d+(\/\d+)?$/.test(w) ? `cn:${w.replace(/^#|\/.*/g, "")}` : w))
+      .map((w) => (/^#?\d+(\/\d+)?$/.test(w) ? `cn:${w.replace(/^#?0*(?=\d)|\/.*/g, "")}` : w))
       .join(" "),
   );
   if (exact.length > 0 || words.length === 1) return exact;
+  // A set's code and a number, as printed in the card's corner
+  const [number] = words.filter((w) => /^#?\d+(\/\d+)?$/.test(w));
+  const code = words.find((w) => w !== number && /^[a-z0-9]{3,5}$/i.test(w));
+  if (words.length === 2 && number && code) {
+    const cn = number.replace(/^#?0*(?=\d)|\/.*/g, "");
+    const printed = await search(`set:${code} cn:${cn}`);
+    if (printed.length > 0) return printed;
+  }
   // The rest may be the name of a set
   const loose = await search(nameWord(query));
   return loose.filter((q) => matchesQuery(q.card, query));
@@ -293,7 +320,6 @@ export async function searchCards(
   query: string,
 ): Promise<{ card: CardRef; quote?: CardQuote }[]> {
   if (game === "pokemon") {
-    if (!nameWord(query)) return [];
     return (await searchPokemon(query)).slice(0, MAX_RESULTS).map((card) => ({ card }));
   }
   const quotes =
