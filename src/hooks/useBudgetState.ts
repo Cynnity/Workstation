@@ -1,11 +1,14 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
+import { useTodayKey } from "@/hooks/useNow";
+import { usePersistedState } from "@/hooks/usePersistedState";
 import {
   createStarterBudgetState,
   getMonthMetrics,
   shiftMonthKey,
   toMonthKey,
 } from "@/lib/budget";
-import { storage } from "@/lib/storage";
+import { getTodayDateKey } from "@/config/widgets";
+import { makeId } from "@/lib/id";
 import type {
   BudgetCategory,
   BudgetState,
@@ -14,64 +17,27 @@ import type {
   RecurringBill,
 } from "@/types/budget";
 
-const BUDGET_FILE = "budget.json";
-
-function makeId(prefix: string): string {
-  return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
-}
-
 export function useBudgetState(onLogActivity?: () => void) {
-  const [state, setState] = useState<BudgetState>(() =>
-    createStarterBudgetState(),
-  );
+  const { state, hydrated, update: persist } = usePersistedState<BudgetState>({
+    fileName: "budget.json",
+    createInitial: createStarterBudgetState,
+    isValid: (stored) =>
+      stored.version === 1 && Array.isArray(stored.categories),
+  });
   const [selectedMonth, setSelectedMonth] = useState<MonthKey>(() =>
     toMonthKey(),
   );
-  const [hydrated, setHydrated] = useState(false);
+  const todayKey = useTodayKey();
 
-  useEffect(() => {
-    let cancelled = false;
-
-    async function hydrate() {
-      try {
-        const stored = await storage.readJson<BudgetState>(BUDGET_FILE);
-        if (cancelled) return;
-        if (stored && stored.version === 1 && Array.isArray(stored.categories)) {
-          setState(stored);
-        } else {
-          const starter = createStarterBudgetState();
-          setState(starter);
-          await storage.writeJson(BUDGET_FILE, starter);
-        }
-      } catch (err) {
-        console.warn("[budget] Failed to hydrate budget.json:", err);
-      } finally {
-        if (!cancelled) setHydrated(true);
-      }
-    }
-
-    void hydrate();
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  const persist = useCallback((updater: (prev: BudgetState) => BudgetState) => {
-    setState((prev) => {
-      const next = { ...updater(prev), updatedAt: Date.now() };
-      void storage.writeJson(BUDGET_FILE, next);
-      return next;
-    });
-  }, []);
-
-  const currentMonthKey = useMemo(() => toMonthKey(), []);
+  const currentMonthKey = todayKey.slice(0, 7) as MonthKey;
   const metrics = useMemo(
     () => getMonthMetrics(state, selectedMonth),
-    [state, selectedMonth],
+    // todayKey: days remaining and daily pace change at midnight
+    [state, selectedMonth, todayKey],
   );
   const currentMonthMetrics = useMemo(
     () => getMonthMetrics(state, currentMonthKey),
-    [state, currentMonthKey],
+    [state, currentMonthKey, todayKey],
   );
 
   const prevMonth = useCallback(
@@ -102,15 +68,16 @@ export function useBudgetState(onLogActivity?: () => void) {
   );
 
   const addExpense = useCallback(
-    (input: Omit<ExpenseEntry, "id" | "createdAt" | "monthKey"> & { monthKey?: MonthKey }) => {
-      const monthKey = (input.date?.slice(0, 7) as MonthKey) || input.monthKey || selectedMonth;
+    (input: Omit<ExpenseEntry, "id" | "createdAt" | "monthKey">) => {
+      if (!Number.isFinite(input.amount) || input.amount <= 0) return;
+      const date = input.date || getTodayDateKey();
       const entry: ExpenseEntry = {
         id: makeId("exp"),
-        monthKey,
-        amount: Math.max(0, input.amount),
+        monthKey: date.slice(0, 7) as MonthKey,
+        amount: input.amount,
         merchant: input.merchant.trim() || "Expense",
         categoryId: input.categoryId,
-        date: input.date,
+        date,
         note: input.note?.trim() || undefined,
         createdAt: Date.now(),
       };
@@ -120,7 +87,7 @@ export function useBudgetState(onLogActivity?: () => void) {
       }));
       onLogActivity?.();
     },
-    [persist, selectedMonth, onLogActivity],
+    [persist, onLogActivity],
   );
 
   const deleteExpense = useCallback(

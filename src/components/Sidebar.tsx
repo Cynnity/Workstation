@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import {
   Database,
@@ -8,6 +9,8 @@ import {
   X,
 } from "lucide-react";
 import { TAB_ORDER, TABS } from "@/config/tabs";
+import { useFocusTrap } from "@/hooks/useFocusTrap";
+import { COMMAND_KEY_LABEL } from "@/lib/platform";
 import { storage } from "@/lib/storage";
 import { Badge } from "@/components/ui/badge";
 import type { FocusModeConfig, TabId } from "@/types/workstation";
@@ -89,7 +92,7 @@ function SidebarInner({
               <div className="truncate text-[13px] font-semibold tracking-tight text-[#ececea]">
                 Workstation
               </div>
-              <div className="truncate text-[10px] tracking-wide text-[#6e6e6b] uppercase">
+              <div className="truncate text-[10px] tracking-wide text-ink-muted uppercase">
                 Local-First
               </div>
             </div>
@@ -129,7 +132,7 @@ function SidebarInner({
             type="button"
             onClick={onOpenCommand}
             aria-label="Open command palette"
-            title="Command Palette (Ctrl/Cmd+K)"
+            title={`Command Palette (${COMMAND_KEY_LABEL})`}
             className="flex h-9 w-full items-center justify-center rounded-lg border border-white/[0.08] text-[#a1a19e] transition-colors hover:border-white/[0.15] hover:text-[#ececea]"
             style={{ backgroundColor: "var(--bg-card)" }}
           >
@@ -146,11 +149,11 @@ function SidebarInner({
             style={{ backgroundColor: "var(--bg-card)" }}
           >
             <span className="flex items-center gap-2 truncate">
-              <Search className="h-3.5 w-3.5 shrink-0 text-[#6e6e6b]" />
+              <Search className="h-3.5 w-3.5 shrink-0 text-ink-muted" />
               <span>Command…</span>
             </span>
             <kbd className="shrink-0 rounded border border-white/[0.1] bg-white/[0.04] px-1.5 py-0.5 font-mono text-[10px] text-[#a1a19e]">
-              ⌘K
+              {COMMAND_KEY_LABEL}
             </kbd>
           </button>
         )}
@@ -184,8 +187,9 @@ function SidebarInner({
               <Badge
                 variant="outline"
                 className="h-4 border-white/[0.08] bg-white/[0.04] px-1.5 text-[10px] font-normal text-[#a1a19e]"
+                title={`${hiddenCount} tabs hidden in this mode`}
               >
-                -{hiddenCount}
+                {hiddenCount} hidden
               </Badge>
             )}
           </div>
@@ -198,7 +202,7 @@ function SidebarInner({
         aria-label="Workspace tabs"
       >
         {!compact && (
-          <div className="mb-2 px-2 text-[10px] font-medium tracking-wider text-[#6e6e6b] uppercase">
+          <div className="mb-2 px-2 text-[10px] font-medium tracking-wider text-ink-muted uppercase">
             Workspace
           </div>
         )}
@@ -225,6 +229,8 @@ function SidebarInner({
                       if (isMobile) onCloseMobile();
                     }}
                     title={compact ? tab.label : undefined}
+                    aria-label={tab.label}
+                    aria-current={isActive ? "page" : undefined}
                     className={`group relative flex w-full items-center rounded-lg transition-colors ${
                       compact
                         ? "justify-center px-0 py-2.5"
@@ -282,10 +288,11 @@ function SidebarInner({
         </ul>
 
         {!compact && hiddenCount > 0 && (
-          <p className="mt-4 px-2 text-[11px] leading-relaxed text-[#6e6e6b]">
+          <p className="mt-4 px-2 text-[11px] leading-relaxed text-ink-muted">
             Some tabs are filtered in{" "}
             <span className="text-[#a1a19e]">{activeFocusMode.label}</span>{" "}
-            mode. Use <span className="font-mono text-[#a1a19e]">⌘K</span> to
+            mode. Use{" "}
+            <span className="font-mono text-[#a1a19e]">{COMMAND_KEY_LABEL}</span> to
             jump anywhere.
           </p>
         )}
@@ -326,7 +333,7 @@ function SidebarInner({
                 Ready
               </span>
             </div>
-            <p className="mt-1 truncate text-[10px] text-[#6e6e6b]">
+            <p className="mt-1 truncate text-[10px] text-ink-muted">
               Sync, Backup &amp; API Settings →
             </p>
           </button>
@@ -347,6 +354,18 @@ export function Sidebar({
   onOpenCommand,
   onOpenSync,
 }: SidebarProps) {
+  const drawerRef = useRef<HTMLElement | null>(null);
+  useFocusTrap(drawerRef, mobileOpen);
+
+  useEffect(() => {
+    if (!mobileOpen) return;
+    function onKey(e: KeyboardEvent) {
+      if (e.key === "Escape" && !e.defaultPrevented) onCloseMobile();
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [mobileOpen, onCloseMobile]);
+
   return (
     <>
       {/* Desktop collapsible rail */}
@@ -375,7 +394,8 @@ export function Sidebar({
           <div className="fixed inset-0 z-50 md:hidden">
             <motion.button
               type="button"
-              aria-label="Dismiss navigation menu"
+              aria-hidden="true"
+              tabIndex={-1}
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
@@ -384,11 +404,16 @@ export function Sidebar({
               className="absolute inset-0 bg-black/65 backdrop-blur-[2px]"
             />
             <motion.aside
+              ref={drawerRef}
+              role="dialog"
+              aria-modal="true"
+              aria-label="Navigation"
+              tabIndex={-1}
               initial={{ x: -272 }}
               animate={{ x: 0 }}
               exit={{ x: -272 }}
               transition={SPRING}
-              className="relative z-10 h-full w-[264px] border-r border-white/[0.08] shadow-2xl"
+              className="relative z-10 h-full w-[264px] border-r border-white/[0.08] bg-sidebar pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] shadow-2xl outline-none"
             >
               <SidebarInner
                 activeTab={activeTab}

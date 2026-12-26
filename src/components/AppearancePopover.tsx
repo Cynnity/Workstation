@@ -43,7 +43,7 @@ export function AppearancePopover({
           size="icon-sm"
           aria-label="Appearance and feel settings"
           title="Appearance & feel"
-          className="h-8 w-8 rounded-full border-white/[0.1] bg-[#141414]/60 text-[#a1a19e] backdrop-blur-md hover:bg-[#242424] hover:text-[#ececea]"
+          className="h-8 w-8 rounded-full border-white/[0.1] bg-canvas/60 text-[#a1a19e] backdrop-blur-md hover:bg-[#242424] hover:text-[#ececea]"
         >
           <Palette className="h-3.5 w-3.5" />
         </Button>
@@ -52,15 +52,15 @@ export function AppearancePopover({
       <PopoverContent
         align="end"
         sideOffset={8}
-        className="w-72 border-white/[0.1] bg-[#191919] p-4 text-[#ececea] shadow-[0_18px_48px_rgba(0,0,0,0.55)]"
+        className="w-72 border-white/[0.1] bg-sidebar p-4 text-[#ececea] shadow-[0_18px_48px_rgba(0,0,0,0.55)]"
       >
         <div className="space-y-3.5">
           <div>
             <div className="text-[12px] font-semibold tracking-tight text-[#ececea]">
               Appearance &amp; Feel
             </div>
-            <p className="text-[11px] text-[#6e6e6b]">
-              Saved locally in IndexedDB.
+            <p className="text-[11px] text-ink-muted">
+              Saved on this device.
             </p>
           </div>
 
@@ -68,7 +68,7 @@ export function AppearancePopover({
 
           {/* Accent Picker */}
           <div className="space-y-2">
-            <div className="text-[10px] font-medium tracking-wider text-[#6e6e6b] uppercase">
+            <div className="text-[10px] font-medium tracking-wider text-ink-muted uppercase">
               Accent Color
             </div>
             <div className="flex flex-wrap items-center gap-1.5">
@@ -80,10 +80,12 @@ export function AppearancePopover({
                     type="button"
                     onClick={() => onSetAccentPreset(preset.id)}
                     title={preset.label}
+                    aria-label={`${preset.label} accent`}
+                    aria-pressed={active}
                     className={`flex h-7 items-center gap-1.5 rounded-full border px-2 text-[11px] transition-colors ${
                       active
                         ? "border-white/30 bg-white/[0.1] text-[#ececea]"
-                        : "border-white/[0.08] bg-[#202020] text-[#a1a19e] hover:border-white/[0.18]"
+                        : "border-white/[0.08] bg-card text-[#a1a19e] hover:border-white/[0.18]"
                     }`}
                   >
                     {preset.hex ? (
@@ -109,7 +111,7 @@ export function AppearancePopover({
 
           {/* Surface Tone */}
           <div className="space-y-2">
-            <div className="text-[10px] font-medium tracking-wider text-[#6e6e6b] uppercase">
+            <div className="text-[10px] font-medium tracking-wider text-ink-muted uppercase">
               Canvas Surface
             </div>
             <div className="grid grid-cols-2 gap-1.5">
@@ -120,10 +122,11 @@ export function AppearancePopover({
                     key={item}
                     type="button"
                     onClick={() => onSetSurface(item)}
+                    aria-pressed={active}
                     className={`flex items-center justify-center gap-2 rounded-lg border py-1.5 text-[11px] font-medium capitalize transition-colors ${
                       active
                         ? "border-white/25 bg-white/[0.09] text-[#ececea]"
-                        : "border-white/[0.08] bg-[#202020] text-[#a1a19e] hover:text-[#ececea]"
+                        : "border-white/[0.08] bg-card text-[#a1a19e] hover:text-[#ececea]"
                     }`}
                   >
                     <span
@@ -142,7 +145,7 @@ export function AppearancePopover({
 
           {/* Layout Density */}
           <div className="space-y-2">
-            <div className="text-[10px] font-medium tracking-wider text-[#6e6e6b] uppercase">
+            <div className="text-[10px] font-medium tracking-wider text-ink-muted uppercase">
               Bento Density
             </div>
             <div className="grid grid-cols-2 gap-1.5">
@@ -153,10 +156,11 @@ export function AppearancePopover({
                     key={item}
                     type="button"
                     onClick={() => onSetDensity(item)}
+                    aria-pressed={active}
                     className={`rounded-lg border py-1.5 text-[11px] font-medium capitalize transition-colors ${
                       active
                         ? "border-white/25 bg-white/[0.09] text-[#ececea]"
-                        : "border-white/[0.08] bg-[#202020] text-[#a1a19e] hover:text-[#ececea]"
+                        : "border-white/[0.08] bg-card text-[#a1a19e] hover:text-[#ececea]"
                     }`}
                   >
                     {item}
@@ -174,7 +178,7 @@ export function AppearancePopover({
               {soundEnabled ? (
                 <Volume2 className="h-3.5 w-3.5 text-[var(--ws-accent)]" />
               ) : (
-                <VolumeX className="h-3.5 w-3.5 text-[#6e6e6b]" />
+                <VolumeX className="h-3.5 w-3.5 text-ink-muted" />
               )}
               <span>UI sound ticks</span>
             </div>

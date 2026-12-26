@@ -1,20 +1,70 @@
-import type { JapanTripState } from "@/types/trip";
+import { downloadTextFile } from "@/lib/download";
+import type { JapanTripState, TripDay } from "@/types/trip";
 
-function pad(n: number): string {
-  return String(n).padStart(2, "0");
-}
+const DAY_MS = 86_400_000;
+const STOP_DURATION_MIN = 60;
 
 function escapeIcs(text: string): string {
   return text
     .replace(/\\/g, "\\\\")
-    .replace(/\n/g, "\\n")
+    .replace(/\r?\n/g, "\\n")
     .replace(/,/g, "\\,")
     .replace(/;/g, "\\;");
+}
+
+/** RFC 5545 caps lines at 75 bytes; longer ones continue after CRLF + space. */
+function foldLine(line: string): string {
+  const encoder = new TextEncoder();
+  const parts: string[] = [];
+  let current = "";
+  let bytes = 0;
+  for (const char of line) {
+    const size = encoder.encode(char).length;
+    if (bytes + size > 74) {
+      parts.push(current);
+      current = "";
+      bytes = 0;
+    }
+    current += char;
+    bytes += size;
+  }
+  parts.push(current);
+  return parts.join("\r\n ");
+}
+
+/** Formats a "wall clock" timestamp (held as UTC) as YYYYMMDDTHHMMSS. */
+function formatStamp(ms: number): string {
+  return new Date(ms).toISOString().replace(/[-:]/g, "").slice(0, 15);
+}
+
+function parseDate(date: string): number | null {
+  const ms = Date.parse(`${date}T00:00:00Z`);
+  return date && Number.isFinite(ms) ? ms : null;
+}
+
+/** Undated days are placed relative to the nearest dated day in the trip. */
+function resolveDayStart(days: TripDay[], index: number): number | null {
+  for (let offset = 0; offset < days.length; offset++) {
+    for (const i of [index - offset, index + offset]) {
+      const start = days[i] ? parseDate(days[i].date) : null;
+      if (start !== null) return start + (index - i) * DAY_MS;
+    }
+  }
+  return null;
+}
+
+/** An .ics export needs at least one real date to anchor the itinerary. */
+export function canExportTripIcs(trip: JapanTripState): boolean {
+  return (
+    trip.days.some((d) => parseDate(d.date) !== null) &&
+    trip.days.some((d) => d.stops.length > 0)
+  );
 }
 
 /**
  * Generates an RFC-5545 .ics calendar file from the Japan Trip itinerary
  * so stops import straight into Apple Calendar or Google Calendar for offline alerts.
+ * Times are pinned to Japan time, wherever the calendar is opened.
  */
 export function buildTripIcs(trip: JapanTripState): string {
   const lines: string[] = [
@@ -24,51 +74,59 @@ export function buildTripIcs(trip: JapanTripState): string {
     "CALSCALE:GREGORIAN",
     `X-WR-CALNAME:${escapeIcs(trip.tripName)}`,
     "X-WR-TIMEZONE:Asia/Tokyo",
+    "BEGIN:VTIMEZONE",
+    "TZID:Asia/Tokyo",
+    "BEGIN:STANDARD",
+    "DTSTART:19700101T000000",
+    "TZOFFSETFROM:+0900",
+    "TZOFFSETTO:+0900",
+    "TZNAME:JST",
+    "END:STANDARD",
+    "END:VTIMEZONE",
   ];
 
-  const stamp = new Date().toISOString().replace(/[-:]/g, "").slice(0, 15) + "Z";
+  const stamp = `${formatStamp(Date.now())}Z`;
 
-  for (const day of trip.days) {
-    const baseDate = day.date ? day.date.replace(/-/g, "") : "20270410";
+  trip.days.forEach((day, dayIndex) => {
+    const dayStart = resolveDayStart(trip.days, dayIndex);
+    if (dayStart === null) return;
+
     day.stops.forEach((stop, idx) => {
-      const timeMatch = stop.time.match(/^(\d{1,2}):(\d{2})/);
-      const startHour = timeMatch ? Number.parseInt(timeMatch[1], 10) : 9 + idx * 2;
-      const startMin = timeMatch ? Number.parseInt(timeMatch[2], 10) : 0;
-      const endHour = Math.min(23, startHour + 1);
-
-      const dtStart = `${baseDate}T${pad(startHour)}${pad(startMin)}00`;
-      const dtEnd = `${baseDate}T${pad(endHour)}${pad(startMin)}00`;
-      const descParts = [
+      const time = stop.time.match(/^(\d{1,2}):(\d{2})/);
+      const startMinutes = time
+        ? Number(time[1]) * 60 + Number(time[2])
+        : Math.min(9 + idx * 2, 22) * 60;
+      const start = dayStart + startMinutes * 60_000;
+      const description = [
         `${stop.category}${stop.costJpy > 0 ? ` · ¥${stop.costJpy.toLocaleString()}` : ""}`,
         stop.notes ?? "",
         `https://www.google.com/maps/search/?api=1&query=${stop.lat},${stop.lng}`,
-      ].filter(Boolean);
+      ]
+        .filter(Boolean)
+        .join("\n");
 
       lines.push(
         "BEGIN:VEVENT",
         `UID:${stop.id}@workstation.local`,
         `DTSTAMP:${stamp}`,
-        `DTSTART:${dtStart}`,
-        `DTEND:${dtEnd}`,
+        `DTSTART;TZID=Asia/Tokyo:${formatStamp(start)}`,
+        `DTEND;TZID=Asia/Tokyo:${formatStamp(start + STOP_DURATION_MIN * 60_000)}`,
         `SUMMARY:${escapeIcs(stop.title)}`,
         `LOCATION:${escapeIcs(day.city)}`,
-        `DESCRIPTION:${escapeIcs(descParts.join("\n"))}`,
+        `DESCRIPTION:${escapeIcs(description)}`,
         "END:VEVENT",
       );
     });
-  }
+  });
 
   lines.push("END:VCALENDAR");
-  return lines.join("\r\n");
+  return `${lines.map(foldLine).join("\r\n")}\r\n`;
 }
 
 export function downloadTripIcs(trip: JapanTripState): void {
-  const ics = buildTripIcs(trip);
-  const blob = new Blob([ics], { type: "text/calendar;charset=utf-8" });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = "japan-trip-itinerary.ics";
-  a.click();
-  URL.revokeObjectURL(url);
+  downloadTextFile(
+    "japan-trip-itinerary.ics",
+    buildTripIcs(trip),
+    "text/calendar;charset=utf-8",
+  );
 }

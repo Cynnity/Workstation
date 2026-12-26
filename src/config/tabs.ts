@@ -19,7 +19,6 @@ export const TABS: Record<TabId, TabDefinition> = {
     bannerStyle:
       "radial-gradient(ellipse 90% 80% at 18% 20%, rgba(217, 155, 67, 0.34), transparent 62%), radial-gradient(ellipse 70% 90% at 84% 12%, rgba(120, 74, 38, 0.38), transparent 65%), linear-gradient(135deg, #251b12 0%, #1d1713 42%, #181412 72%, #141414 100%)",
     bannerTexture: "grid",
-    roadmapPhase: "Phase 1",
   },
   planner: {
     id: "planner",
@@ -30,7 +29,6 @@ export const TABS: Record<TabId, TabDefinition> = {
     bannerStyle:
       "radial-gradient(ellipse 85% 75% at 22% 18%, rgba(95, 168, 201, 0.32), transparent 62%), radial-gradient(ellipse 75% 85% at 82% 22%, rgba(44, 72, 98, 0.42), transparent 64%), linear-gradient(135deg, #132028 0%, #151c22 48%, #14171a 78%, #141414 100%)",
     bannerTexture: "dots",
-    roadmapPhase: "Phase 3 · Live",
   },
   budget: {
     id: "budget",
@@ -41,7 +39,6 @@ export const TABS: Record<TabId, TabDefinition> = {
     bannerStyle:
       "radial-gradient(ellipse 85% 78% at 20% 18%, rgba(98, 181, 135, 0.28), transparent 62%), radial-gradient(ellipse 70% 85% at 85% 18%, rgba(40, 82, 62, 0.40), transparent 66%), linear-gradient(135deg, #13211a 0%, #151c19 46%, #141715 76%, #141414 100%)",
     bannerTexture: "lines",
-    roadmapPhase: "Phase 2 · Live",
   },
   workouts: {
     id: "workouts",
@@ -52,7 +49,6 @@ export const TABS: Record<TabId, TabDefinition> = {
     bannerStyle:
       "radial-gradient(ellipse 85% 78% at 16% 24%, rgba(212, 115, 90, 0.30), transparent 62%), radial-gradient(ellipse 72% 88% at 86% 18%, rgba(102, 46, 42, 0.38), transparent 65%), linear-gradient(135deg, #251715 0%, #1c1514 48%, #161414 78%, #141414 100%)",
     bannerTexture: "grid",
-    roadmapPhase: "Phase 3 · Live",
   },
   journal: {
     id: "journal",
@@ -63,7 +59,6 @@ export const TABS: Record<TabId, TabDefinition> = {
     bannerStyle:
       "radial-gradient(ellipse 88% 76% at 22% 16%, rgba(169, 143, 209, 0.30), transparent 62%), radial-gradient(ellipse 72% 86% at 82% 20%, rgba(72, 52, 102, 0.40), transparent 65%), linear-gradient(135deg, #1c1724 0%, #18151d 48%, #151417 78%, #141414 100%)",
     bannerTexture: "dots",
-    roadmapPhase: "Phase 3 · Live",
   },
   japan: {
     id: "japan",
@@ -74,6 +69,5 @@ export const TABS: Record<TabId, TabDefinition> = {
     bannerStyle:
       "radial-gradient(ellipse 85% 78% at 18% 18%, rgba(224, 122, 143, 0.34), transparent 62%), radial-gradient(ellipse 72% 85% at 85% 18%, rgba(128, 44, 62, 0.42), transparent 66%), linear-gradient(135deg, #27151a 0%, #1e1417 48%, #161415 78%, #141414 100%)",
     bannerTexture: "lines",
-    roadmapPhase: "Trip · Live",
   },
 };

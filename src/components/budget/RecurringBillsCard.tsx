@@ -59,7 +59,7 @@ export function RecurringBillsCard({
           <h2 className="text-[14px] font-semibold tracking-tight text-[#ececea]">
             Recurring Bills
           </h2>
-          <p className="text-[11px] text-[#6e6e6b]">
+          <p className="text-[11px] text-ink-muted">
             {formatCurrency(activeTotal, true)} auto-deducted each month
           </p>
         </div>
@@ -95,7 +95,8 @@ export function RecurringBillsCard({
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="Bill name (e.g. iCloud+, Rent)"
-                className="w-full rounded-lg border border-white/[0.09] bg-white/[0.03] px-2.5 py-1.5 text-[12px] text-[#ececea] placeholder:text-[#6e6e6b] focus:border-white/[0.2] focus:outline-none"
+                aria-label="Bill name"
+                className="w-full rounded-lg border border-white/[0.09] bg-white/[0.03] px-2.5 py-1.5 text-[12px] text-[#ececea] placeholder:text-ink-muted focus:border-white/[0.2] focus:outline-none"
               />
               <div className="grid grid-cols-3 gap-2">
                 <input
@@ -106,6 +107,8 @@ export function RecurringBillsCard({
                   value={amount}
                   onChange={(e) => setAmount(e.target.value)}
                   placeholder="$ Amount"
+                  inputMode="decimal"
+                  aria-label="Amount in dollars"
                   className="rounded-lg border border-white/[0.09] bg-white/[0.03] px-2.5 py-1.5 font-mono text-[12px] text-[#ececea] focus:border-white/[0.2] focus:outline-none"
                 />
                 <input
@@ -115,13 +118,16 @@ export function RecurringBillsCard({
                   value={dueDay}
                   onChange={(e) => setDueDay(e.target.value)}
                   placeholder="Day"
+                  inputMode="numeric"
+                  aria-label="Due day of the month"
                   title="Due day of month (1-31)"
                   className="rounded-lg border border-white/[0.09] bg-white/[0.03] px-2.5 py-1.5 font-mono text-[12px] text-[#ececea] focus:border-white/[0.2] focus:outline-none"
                 />
                 <select
                   value={categoryId || categories[0]?.id || ""}
                   onChange={(e) => setCategoryId(e.target.value)}
-                  className="rounded-lg border border-white/[0.09] bg-[#202020] px-2 py-1.5 text-[12px] text-[#ececea] focus:border-white/[0.2] focus:outline-none"
+                  aria-label="Category"
+                  className="rounded-lg border border-white/[0.09] bg-card px-2 py-1.5 text-[12px] text-[#ececea] focus:border-white/[0.2] focus:outline-none"
                 >
                   {categories.map((cat) => (
                     <option key={cat.id} value={cat.id}>
@@ -147,7 +153,7 @@ export function RecurringBillsCard({
 
       <div className="mt-4 space-y-2">
         {bills.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-white/[0.1] px-4 py-6 text-center text-[12px] text-[#6e6e6b]">
+          <div className="rounded-xl border border-dashed border-white/[0.1] px-4 py-6 text-center text-[12px] text-ink-muted">
             No recurring bills yet. Add rent, utilities, or subscriptions to
             auto-deduct them from Safe to Spend.
           </div>
@@ -178,7 +184,7 @@ export function RecurringBillsCard({
                     <div className="truncate text-[13px] font-medium text-[#ececea]">
                       {bill.name}
                     </div>
-                    <div className="truncate text-[10px] text-[#6e6e6b]">
+                    <div className="truncate text-[10px] text-ink-muted">
                       Due {formatDueDay(bill.dueDay)}
                       {cat ? ` · ${cat.name}` : ""}
                     </div>
@@ -198,7 +204,7 @@ export function RecurringBillsCard({
                     type="button"
                     onClick={() => onDeleteBill(bill.id)}
                     aria-label={`Delete ${bill.name}`}
-                    className="rounded p-1 text-[#6e6e6b] opacity-0 transition-all group-hover:opacity-100 hover:bg-red-500/15 hover:text-red-300"
+                    className="rounded p-1.5 text-ink-muted reveal-on-hover transition-all hover:bg-red-500/15 hover:text-red-300"
                   >
                     <Trash2 className="h-3 w-3" />
                   </button>

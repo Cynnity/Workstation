@@ -5,14 +5,11 @@
 
 @custom-variant dark (&:is(.dark *));
 
-@theme {
-  --color-canvas: #141414;
-  --color-sidebar: #191919;
-  --color-card: #202020;
-  --color-card-hover: #262626;
-}
-
 @theme inline {
+  /* Workstation surfaces & ink follow the active surface preset */
+  --color-canvas: var(--bg-canvas);
+  --color-card-hover: var(--bg-card-hover);
+  --color-ink-muted: var(--text-muted);
   --font-heading: var(--font-sans);
   --font-sans: "Geist Variable", ui-sans-serif, system-ui, -apple-system, sans-serif;
   --color-sidebar-ring: var(--sidebar-ring);
@@ -65,7 +62,7 @@
   --border-hairline-strong: rgba(255, 255, 255, 0.14);
   --text-primary: #ececea;
   --text-secondary: #a1a19e;
-  --text-muted: #6e6e6b;
+  --text-muted: #8c8c88; /* 4.5:1 or better on every card surface */
 
   /* Dynamic Workstation brand accent (kept distinct from shadcn neutral --accent hover token) */
   --ws-accent: #d99b43;
@@ -145,6 +142,36 @@ body,
   }
 }
 
+/* Row actions: hidden until hover with a mouse, always visible on touch */
+@utility reveal-on-hover {
+  @media (hover: hover) {
+    opacity: 0;
+
+    &:is(:where(.group):is(:hover, :focus-within) *),
+    &:focus-visible {
+      opacity: 1;
+    }
+  }
+}
+
+/* One keyboard focus ring for every control. Unlayered so it wins over outline-none. */
+:where(a, button, select, summary, [role="button"], [role="switch"]):focus-visible {
+  outline: 2px solid var(--ws-accent);
+  outline-offset: 1px;
+}
+
+:where(input, textarea):not([cmdk-input]):focus-visible {
+  outline: 1px solid var(--ws-accent);
+  outline-offset: 1px;
+}
+
+/* iOS zooms the page when a focused field is smaller than 16px */
+@media (pointer: coarse) {
+  :where(input, select, textarea):not(.text-lg, .text-xl, .text-2xl) {
+    font-size: 16px;
+  }
+}
+
 /* Crisp subtle scrollbars suited to matte charcoal surfaces */
 ::-webkit-scrollbar {
   width: 8px;
@@ -215,6 +242,13 @@ body,
   animation: ws-shimmer 1.6s ease-in-out infinite;
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .skeleton-shimmer::after,
+  .animate-pulse {
+    animation: none;
+  }
+}
+
 /* Matte-dark TipTap editor prose & task list styling */
 .ws-tiptap {
   color: #e2e2df;
@@ -269,7 +303,7 @@ body,
 }
 
 .ws-tiptap ul[data-type="taskList"] li[data-checked="true"] > div p {
-  color: #6e6e6b;
+  color: var(--text-muted);
   text-decoration: line-through;
 }
 
@@ -316,6 +350,48 @@ body,
   color: #a1a19e !important;
 }
 
+.ws-map-pin-dot {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid;
+  border-radius: 9999px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.55);
+  font: 700 11px ui-monospace, monospace;
+}
+
+.ws-map-popup {
+  display: grid;
+  gap: 4px;
+  min-width: 170px;
+  overflow-wrap: anywhere;
+  font-size: 11px;
+  line-height: 1.4;
+  color: #a1a19e;
+}
+
+.ws-map-popup-meta {
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.ws-map-popup-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: #ececea;
+}
+
+.ws-map-popup-cost {
+  font-family: ui-monospace, monospace;
+}
+
+.ws-map-popup a {
+  font-weight: 500;
+  text-decoration: none;
+}
+
 .leaflet-control-zoom a {
   background: #1b1b1d !important;
   color: #ececea !important;
@@ -328,7 +404,7 @@ body,
 
 .leaflet-control-attribution {
   background: rgba(20, 20, 20, 0.72) !important;
-  color: #6e6e6b !important;
+  color: var(--text-muted) !important;
   font-size: 9px !important;
 }
 

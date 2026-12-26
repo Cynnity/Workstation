@@ -20,7 +20,7 @@ export function FocusModeSwitcher({
 }: FocusModeSwitcherProps) {
   return (
     <div
-      role="tablist"
+      role="group"
       aria-label="Focus Modes"
       className="inline-flex items-center gap-1 rounded-full border border-white/[0.08] p-1"
       style={{ backgroundColor: "var(--bg-sidebar)" }}
@@ -32,8 +32,7 @@ export function FocusModeSwitcher({
           <button
             key={mode.id}
             type="button"
-            role="tab"
-            aria-selected={isActive}
+            aria-pressed={isActive}
             onClick={() => onSelect(mode.id)}
             title={mode.description}
             className={`relative inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-[12px] font-medium transition-colors ${

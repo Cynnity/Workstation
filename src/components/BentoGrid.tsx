@@ -1,6 +1,7 @@
 import { AnimatePresence, motion } from "motion/react";
 import { LayoutGrid, Plus, RotateCcw, SlidersHorizontal } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { COMMAND_KEY_LABEL } from "@/lib/platform";
 import { WIDGET_LIST } from "@/config/widgets";
 import type {
   FocusModeConfig,
@@ -119,8 +120,8 @@ export function BentoGrid({
                   <h2 className="text-[13px] font-semibold text-[#ececea]">
                     Add widgets to {focusMode.label}
                   </h2>
-                  <p className="text-[11px] text-[#6e6e6b]">
-                    Layout changes save automatically to IndexedDB (Dexie.js).
+                  <p className="text-[11px] text-ink-muted">
+                    Layout changes save automatically.
                   </p>
                 </div>
                 <span
@@ -162,7 +163,7 @@ export function BentoGrid({
                             </span>
                           )}
                         </div>
-                        <p className="mt-0.5 line-clamp-2 text-[11px] leading-snug text-[#6e6e6b]">
+                        <p className="mt-0.5 line-clamp-2 text-[11px] leading-snug text-ink-muted">
                           {widget.description}
                         </p>
                       </div>
@@ -202,8 +203,8 @@ export function BentoGrid({
           <p className="text-[14px] font-medium text-[#ececea]">
             {focusMode.label} canvas is empty
           </p>
-          <p className="mt-1 max-w-sm text-[12px] text-[#6e6e6b]">
-            Press <kbd className="rounded border border-white/[0.1] bg-white/[0.05] px-1 py-0.5 font-mono text-[10px] text-[#a1a19e]">⌘K</kbd> to add a widget, open Customize, or restore this mode&apos;s starter layout.
+          <p className="mt-1 max-w-sm text-[12px] text-ink-muted">
+            Press <kbd className="rounded border border-white/[0.1] bg-white/[0.05] px-1 py-0.5 font-mono text-[10px] text-[#a1a19e]">{COMMAND_KEY_LABEL}</kbd> to add a widget, open Customize, or restore this mode&apos;s starter layout.
           </p>
           <div className="mt-4 flex items-center gap-2">
             <Button

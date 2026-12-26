@@ -8,6 +8,7 @@ import {
   RefreshCw,
   Upload,
 } from "lucide-react";
+import { useConfirm } from "@/components/ConfirmDialog";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -31,12 +32,20 @@ import {
   searchCityCoords,
   setSavedWeatherCity,
 } from "@/lib/liveApis";
-import { storage } from "@/lib/storage";
+import { getTodayDateKey } from "@/config/widgets";
+import { downloadTextFile } from "@/lib/download";
+import { adoptDesktopFolder, storage } from "@/lib/storage";
 
 interface SyncSettingsDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onWeatherCityChanged?: () => void;
+}
+
+/** Rust commands reject with a plain string rather than an Error */
+function describeError(err: unknown, fallback: string): string {
+  if (typeof err === "string" && err) return err;
+  return err instanceof Error && err.message ? err.message : fallback;
 }
 
 export function SyncSettingsDialog({
@@ -55,7 +64,9 @@ export function SyncSettingsDialog({
   const [busy, setBusy] = useState(false);
   const importRef = useRef<HTMLInputElement | null>(null);
 
+  const confirm = useConfirm();
   const envStatus = storage.getStatus();
+  const isDesktop = envStatus.environment === "tauri";
 
   useEffect(() => {
     if (!open) return;
@@ -77,37 +88,80 @@ export function SyncSettingsDialog({
   }, [open]);
 
   async function handleExport() {
-    const json = await exportFullBackupJson();
-    const blob = new Blob([json], { type: "application/json" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `workstation-backup-${new Date().toISOString().slice(0, 10)}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
-    setStatusMsg("Backup JSON downloaded.");
+    try {
+      downloadTextFile(
+        `workstation-backup-${getTodayDateKey()}.json`,
+        await exportFullBackupJson(),
+        "application/json",
+      );
+      setStatusMsg("Backup JSON downloaded.");
+    } catch (err) {
+      setStatusMsg(describeError(err, "Export failed."));
+    }
   }
 
-  function handleImportFile(e: React.ChangeEvent<HTMLInputElement>) {
+  function reloadSoon() {
+    window.setTimeout(() => window.location.reload(), 900);
+  }
+
+  async function handleImportFile(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = async () => {
-      try {
-        await importFullBackupJson(String(reader.result));
-        setStatusMsg("Backup imported! Reloading workspace…");
-        window.setTimeout(() => window.location.reload(), 700);
-      } catch (err) {
-        setStatusMsg(err instanceof Error ? err.message : "Invalid backup file.");
-      }
-    };
-    reader.readAsText(file);
     e.target.value = "";
+    if (!file) return;
+    const ok = await confirm({
+      title: "Restore this backup?",
+      description: `“${file.name}” replaces matching data on this device. Export a backup first if you might want the current version back.`,
+      confirmLabel: "Restore",
+    });
+    if (!ok) return;
+
+    setBusy(true);
+    try {
+      await importFullBackupJson(await file.text());
+      // On desktop the folder is read first, so it needs the restored files too
+      if (isDesktop && (await getSetting<string>(PREF_KEYS.dropboxFolder, ""))) {
+        await storage.syncNow();
+      }
+      setStatusMsg("Backup imported! Reloading workspace…");
+      reloadSoon();
+    } catch (err) {
+      setStatusMsg(describeError(err, "Invalid backup file."));
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function handleSaveFolder() {
-    await setSetting(PREF_KEYS.dropboxFolder, dropboxFolder.trim());
-    setStatusMsg("Local Dropbox folder path saved for Tauri desktop.");
+    const folder = dropboxFolder.trim();
+    setBusy(true);
+    try {
+      const { added, kept } = folder
+        ? await adoptDesktopFolder(folder)
+        : { added: 0, kept: 0 };
+      await setSetting(PREF_KEYS.dropboxFolder, folder);
+      setStatusMsg(
+        folder
+          ? `Folder connected: ${added} files copied in, ${kept} existing files kept. Reloading…`
+          : "Folder disconnected. Reloading…",
+      );
+      reloadSoon();
+    } catch (err) {
+      setStatusMsg(describeError(err, "That folder can't be used."));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleMirrorNow() {
+    setBusy(true);
+    try {
+      setStatusMsg((await storage.syncNow()).message);
+      setQueueCount(await db.syncQueue.count());
+    } catch (err) {
+      setStatusMsg(describeError(err, "Mirroring failed."));
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function handleDropboxConnect() {
@@ -115,7 +169,11 @@ export function SyncSettingsDialog({
       setStatusMsg("Enter your Dropbox App Key first.");
       return;
     }
-    await startDropboxPkceAuth(appKey.trim());
+    try {
+      await startDropboxPkceAuth(appKey.trim());
+    } catch (err) {
+      setStatusMsg(describeError(err, "Couldn't start the Dropbox sign-in."));
+    }
   }
 
   async function handleDropboxSync() {
@@ -126,7 +184,7 @@ export function SyncSettingsDialog({
       setQueueCount(await db.syncQueue.count());
       if (res.uploaded > 0) setLastSyncAt(Date.now());
     } catch (err) {
-      setStatusMsg(err instanceof Error ? err.message : "Sync failed.");
+      setStatusMsg(describeError(err, "Sync failed."));
     } finally {
       setBusy(false);
     }
@@ -162,7 +220,7 @@ export function SyncSettingsDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="border-white/[0.1] bg-[#191919] text-[#ececea] sm:max-w-lg">
+      <DialogContent className="border-white/[0.1] bg-sidebar text-[#ececea] sm:max-w-lg">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-lg">
             <Database
@@ -172,7 +230,8 @@ export function SyncSettingsDialog({
             Sync, APIs &amp; Data Hub
           </DialogTitle>
           <DialogDescription className="text-[#a1a19e]">
-            {envStatus.adapterName} · {queueCount} queued local changes
+            {envStatus.adapterName} · {queueCount} queued local{" "}
+            {queueCount === 1 ? "change" : "changes"}
           </DialogDescription>
         </DialogHeader>
 
@@ -193,7 +252,8 @@ export function SyncSettingsDialog({
                 value={cityInput}
                 onChange={(e) => setCityInput(e.target.value)}
                 placeholder="Search city (e.g. New York, Kyoto, London)…"
-                className="flex-1 rounded-lg border border-white/[0.1] bg-[#141414] px-2.5 py-1.5 text-[12px] text-[#ececea] outline-none"
+                aria-label="Weather city"
+                className="min-w-0 flex-1 rounded-lg border border-white/[0.1] bg-canvas px-2.5 py-1.5 text-[12px] text-[#ececea] outline-none"
               />
               <Button
                 type="submit"
@@ -229,13 +289,14 @@ export function SyncSettingsDialog({
                 ref={importRef}
                 type="file"
                 accept=".json,application/json"
-                onChange={handleImportFile}
+                onChange={(e) => void handleImportFile(e)}
                 className="hidden"
               />
               <Button
                 type="button"
                 variant="outline"
                 size="sm"
+                disabled={busy}
                 onClick={() => importRef.current?.click()}
                 className="gap-1.5 border-white/[0.12] bg-white/[0.04]"
               >
@@ -272,7 +333,8 @@ export function SyncSettingsDialog({
                   value={appKey}
                   onChange={(e) => setAppKey(e.target.value)}
                   placeholder="Dropbox App Key"
-                  className="flex-1 rounded-lg border border-white/[0.1] bg-[#141414] px-2.5 py-1.5 font-mono text-[11px] text-[#ececea] outline-none"
+                  aria-label="Dropbox App Key"
+                  className="min-w-0 flex-1 rounded-lg border border-white/[0.1] bg-canvas px-2.5 py-1.5 font-mono text-[11px] text-[#ececea] outline-none"
                 />
                 <Button
                   type="button"
@@ -307,7 +369,7 @@ export function SyncSettingsDialog({
                   Disconnect
                 </Button>
                 {lastSyncAt && (
-                  <span className="text-[10px] text-[#6e6e6b]">
+                  <span className="text-[10px] text-ink-muted">
                     Last: {new Date(lastSyncAt).toLocaleTimeString()}
                   </span>
                 )}
@@ -316,7 +378,7 @@ export function SyncSettingsDialog({
           </div>
 
           {/* Tauri Local Dropbox Folder */}
-          {envStatus.environment === "tauri" && (
+          {isDesktop && (
             <>
               <Separator className="bg-white/[0.08]" />
               <div className="space-y-1.5">
@@ -330,16 +392,28 @@ export function SyncSettingsDialog({
                     value={dropboxFolder}
                     onChange={(e) => setDropboxFolder(e.target.value)}
                     placeholder="C:\Users\you\Dropbox\Workstation"
-                    className="flex-1 rounded-lg border border-white/[0.1] bg-[#141414] px-2.5 py-1.5 font-mono text-[11px] text-[#ececea] outline-none"
+                    aria-label="Local Dropbox folder path"
+                    className="min-w-0 flex-1 rounded-lg border border-white/[0.1] bg-canvas px-2.5 py-1.5 font-mono text-[11px] text-[#ececea] outline-none"
                   />
                   <Button
                     type="button"
                     size="sm"
                     variant="outline"
+                    disabled={busy}
                     onClick={() => void handleSaveFolder()}
                     className="border-white/[0.12] bg-white/[0.04]"
                   >
                     Save
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    disabled={busy}
+                    onClick={() => void handleMirrorNow()}
+                    className="border-white/[0.12] bg-white/[0.04]"
+                  >
+                    Mirror now
                   </Button>
                 </div>
               </div>
@@ -347,7 +421,10 @@ export function SyncSettingsDialog({
           )}
 
           {statusMsg && (
-            <div className="rounded-lg border border-white/[0.09] bg-[#141414] px-3 py-2 text-[11px] text-[#ececea]">
+            <div
+              role="status"
+              className="rounded-lg border border-white/[0.09] bg-canvas px-3 py-2 text-[11px] text-[#ececea]"
+            >
               {statusMsg}
             </div>
           )}

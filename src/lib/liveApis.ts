@@ -86,12 +86,14 @@ export async function fetchLiveWeather(loc?: {
   const url =
     `https://api.open-meteo.com/v1/forecast?latitude=${target.latitude}&longitude=${target.longitude}` +
     `&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m` +
-    `&hourly=temperature_2m&forecast_days=1&timezone=auto`;
+    `&hourly=temperature_2m&forecast_days=2&timezone=auto`;
 
   const res = await fetch(url);
   if (!res.ok) throw new Error(`Weather HTTP ${res.status}`);
   const data = (await res.json()) as {
     current: {
+      /** City-local time, e.g. "2027-04-10T13:15" */
+      time: string;
       temperature_2m: number;
       relative_humidity_2m: number;
       apparent_temperature: number;
@@ -105,12 +107,18 @@ export async function fetchLiveWeather(loc?: {
   };
 
   const cToF = (c: number) => Math.round((c * 9) / 5 + 32);
-  const nowHour = new Date().getHours();
+  // Match on the city's own hour; the device may be in another timezone
+  const currentHour = data.current.time.slice(0, 13);
+  const startIdx = Math.max(
+    0,
+    data.hourly.time.findIndex((iso) => iso.startsWith(currentHour)),
+  );
   const hourly = data.hourly.time
-    .slice(nowHour, nowHour + 4)
+    .slice(startIdx, startIdx + 4)
     .map((iso, i) => {
-      const c = data.hourly.temperature_2m[nowHour + i] ?? data.current.temperature_2m;
-      const h = new Date(iso).getHours();
+      const c =
+        data.hourly.temperature_2m[startIdx + i] ?? data.current.temperature_2m;
+      const h = Number(iso.slice(11, 13));
       const label = i === 0 ? "Now" : `${h % 12 || 12}${h >= 12 ? "p" : "a"}`;
       return { timeLabel: label, tempC: Math.round(c), tempF: cToF(c) };
     });
@@ -245,11 +253,16 @@ export async function geocodeJapanPlace(
   query: string,
   cityHint = "Japan",
 ): Promise<{ lat: number; lng: number; displayName: string } | null> {
-  const q = `${query.trim()} ${cityHint}`.trim();
+  // "Tokyo · Asakusa & Akihabara" → "Tokyo": Nominatim needs a plain place name
+  const city = cityHint.split(/[·(,|/→]/)[0].trim();
+  const q = `${query.trim()} ${city}`.trim();
   if (!q) return null;
   const res = await fetch(
     `https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=jp&q=${encodeURIComponent(q)}`,
-    { headers: { Accept: "application/json" } },
+    {
+      headers: { Accept: "application/json" },
+      signal: AbortSignal.timeout(6000),
+    },
   );
   if (!res.ok) return null;
   const list = (await res.json()) as {

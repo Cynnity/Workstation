@@ -1,15 +1,24 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useMemo } from "react";
 import { getTodayDateKey } from "@/config/widgets";
+import { usePersistedState } from "@/hooks/usePersistedState";
+import { makeId } from "@/lib/id";
 import { storage } from "@/lib/storage";
 import { getStarterRecords, MODULE_SCHEMAS } from "@/lib/workspaceSeed";
 import type { ModuleCollection, WorkspaceItem } from "@/types/records";
 
-function makeId(prefix: string): string {
-  return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+/** Plain-text preview of a note; decodes entities like `&amp;` as it goes. */
+function stripHtml(html: string): string {
+  const spaced = html.replace(/<\/(p|h[1-6]|li|blockquote|pre)>/g, "$& ");
+  const text =
+    new DOMParser().parseFromString(spaced, "text/html").body.textContent ?? "";
+  return text.replace(/\s+/g, " ").trim().slice(0, 140);
 }
 
-function stripHtml(html: string): string {
-  return html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().slice(0, 140);
+function escapeHtml(text: string): string {
+  return text
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
 }
 
 interface StoredModuleFile {
@@ -18,83 +27,46 @@ interface StoredModuleFile {
   updatedAt: number;
 }
 
+function useCollection(collection: ModuleCollection) {
+  return usePersistedState<StoredModuleFile>({
+    fileName: MODULE_SCHEMAS[collection].fileName,
+    createInitial: () => ({
+      version: 1,
+      items: getStarterRecords(collection).items,
+      updatedAt: Date.now(),
+    }),
+    isValid: (stored) => stored.version === 1 && Array.isArray(stored.items),
+    onSeed: async () => {
+      const { notes } = getStarterRecords(collection);
+      for (const [pageId, body] of Object.entries(notes)) {
+        await storage.writeMarkdown(pageId, body);
+      }
+    },
+  });
+}
+
 export function useModuleRecords(onLogActivity?: () => void) {
-  const [byCollection, setByCollection] = useState<
-    Record<ModuleCollection, WorkspaceItem[]>
-  >(() => ({
-    planner: getStarterRecords("planner").items,
-    workouts: getStarterRecords("workouts").items,
-    journal: getStarterRecords("journal").items,
-  }));
-  const [hydrated, setHydrated] = useState(false);
+  const planner = useCollection("planner");
+  const workouts = useCollection("workouts");
+  const journal = useCollection("journal");
 
-  useEffect(() => {
-    let cancelled = false;
-
-    async function hydrate() {
-      const collections: ModuleCollection[] = ["planner", "workouts", "journal"];
-      const next: Record<ModuleCollection, WorkspaceItem[]> = {
-        planner: [],
-        workouts: [],
-        journal: [],
-      };
-
-      for (const collection of collections) {
-        const schema = MODULE_SCHEMAS[collection];
-        try {
-          const saved = await storage.readJson<StoredModuleFile>(schema.fileName);
-          if (saved && saved.version === 1 && Array.isArray(saved.items)) {
-            next[collection] = saved.items;
-          } else {
-            const starter = getStarterRecords(collection);
-            next[collection] = starter.items;
-            await storage.writeJson<StoredModuleFile>(schema.fileName, {
-              version: 1,
-              items: starter.items,
-              updatedAt: Date.now(),
-            });
-            for (const [pageId, body] of Object.entries(starter.notes)) {
-              await storage.writeMarkdown(pageId, body);
-            }
-          }
-        } catch (err) {
-          console.warn(`[workspace] Failed to hydrate ${schema.fileName}:`, err);
-          next[collection] = getStarterRecords(collection).items;
-        }
-      }
-
-      if (!cancelled) {
-        setByCollection(next);
-        setHydrated(true);
-      }
-    }
-
-    void hydrate();
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+  const updatePlanner = planner.update;
+  const updateWorkouts = workouts.update;
+  const updateJournal = journal.update;
 
   const persistCollection = useCallback(
     (
       collection: ModuleCollection,
       updater: (prev: WorkspaceItem[]) => WorkspaceItem[],
     ) => {
-      setByCollection((prev) => {
-        const updated = updater(prev[collection]);
-        const schema = MODULE_SCHEMAS[collection];
-        void storage.writeJson<StoredModuleFile>(schema.fileName, {
-          version: 1,
-          items: updated,
-          updatedAt: Date.now(),
-        });
-        return {
-          ...prev,
-          [collection]: updated,
-        };
-      });
+      const update = {
+        planner: updatePlanner,
+        workouts: updateWorkouts,
+        journal: updateJournal,
+      }[collection];
+      update((prev) => ({ ...prev, items: updater(prev.items) }));
     },
-    [],
+    [updatePlanner, updateWorkouts, updateJournal],
   );
 
   const createItem = useCallback(
@@ -160,6 +132,10 @@ export function useModuleRecords(onLogActivity?: () => void) {
       persistCollection(collection, (list) =>
         list.filter((item) => item.id !== id),
       );
+      // Items always use their own id as the page id
+      storage.deleteMarkdown(id).catch((err) => {
+        console.warn(`[workspace] Failed to delete note ${id}:`, err);
+      });
     },
     [persistCollection],
   );
@@ -175,9 +151,36 @@ export function useModuleRecords(onLogActivity?: () => void) {
     [updateItem],
   );
 
+  /** Saves a quick thought as a draft Journal entry. */
+  const captureNote = useCallback(
+    (text: string) => {
+      const clean = text.trim();
+      if (!clean) return;
+      const firstLine = clean.split("\n")[0];
+      const item = createItem("journal", {
+        title: firstLine.length > 70 ? `${firstLine.slice(0, 70)}…` : firstLine,
+        tag: "Ideas",
+        status: "Draft",
+        excerpt: clean.slice(0, 140),
+      });
+      void storage.writeMarkdown(item.pageId, `<p>${escapeHtml(clean)}</p>`);
+    },
+    [createItem],
+  );
+
+  const byCollection = useMemo<Record<ModuleCollection, WorkspaceItem[]>>(
+    () => ({
+      planner: planner.state.items,
+      workouts: workouts.state.items,
+      journal: journal.state.items,
+    }),
+    [planner.state.items, workouts.state.items, journal.state.items],
+  );
+
   return {
-    hydrated,
+    hydrated: planner.hydrated && workouts.hydrated && journal.hydrated,
     byCollection,
+    captureNote,
     createItem,
     updateItem,
     cycleStatus,

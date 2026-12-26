@@ -100,7 +100,7 @@ export function CommandPalette({
       onOpenChange={onOpenChange}
       title="Workstation Command Palette"
       description="Jump between tabs, switch Focus Modes, toggle settings, or add widgets."
-      className="border-white/[0.1] bg-[#191919] text-[#ececea] shadow-[0_24px_64px_rgba(0,0,0,0.65)]"
+      className="border-white/[0.1] bg-sidebar text-[#ececea] shadow-[0_24px_64px_rgba(0,0,0,0.65)]"
     >
       <CommandInput placeholder="Type a command, tab, mode, or widget…" />
       <CommandList className="max-h-[380px]">
@@ -137,7 +137,7 @@ export function CommandPalette({
           <CommandItem
             onSelect={() =>
               run(() => {
-                if (activeTab !== "homescreen") onSelectTab("homescreen");
+                onSelectTab("homescreen");
                 onToggleCustomize();
               })
             }

@@ -53,7 +53,7 @@ export default defineConfig(({ mode }) => {
               src: "pwa-512x512.png",
               sizes: "512x512",
               type: "image/png",
-              purpose: "any maskable",
+              purpose: "maskable",
             },
           ],
         },
@@ -66,6 +66,21 @@ export default defineConfig(({ mode }) => {
         },
       }),
     ],
+
+    build: {
+      rolldownOptions: {
+        output: {
+          // Libraries change far less often than app code, so cache them apart
+          codeSplitting: {
+            groups: [
+              { name: "react", test: /node_modules[\\/](react|react-dom|scheduler)[\\/]/, priority: 2 },
+              { name: "motion", test: /node_modules[\\/](motion|motion-dom|motion-utils|framer-motion)[\\/]/, priority: 1 },
+              { name: "ui", test: /node_modules[\\/](@radix-ui|radix-ui|@floating-ui|cmdk)[\\/]/, priority: 1 },
+            ],
+          },
+        },
+      },
+    },
 
     // Vite options tailored for Tauri development
     clearScreen: false,

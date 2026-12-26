@@ -29,9 +29,9 @@ export function FloatingWorkoutPill({
           animate={{ opacity: 1, y: 0, scale: 1 }}
           exit={{ opacity: 0, y: 18, scale: 0.94 }}
           transition={{ type: "spring", stiffness: 420, damping: 30 }}
-          className="fixed bottom-18 left-4 z-40 overflow-hidden rounded-full border border-[#d4735a]/40 bg-[#1b1b1b]/95 shadow-[0_14px_38px_rgba(0,0,0,0.6)] backdrop-blur-md md:bottom-5 md:left-auto md:right-5"
+          className="overflow-hidden rounded-full border border-[#d4735a]/40 bg-[#1b1b1b]/95 shadow-[0_14px_38px_rgba(0,0,0,0.6)] backdrop-blur-md"
         >
-          <div className="flex items-center gap-2.5 px-3 py-2">
+          <div className="flex items-center gap-2 px-2.5 py-1.5">
             <button
               type="button"
               onClick={onOpenWorkouts}
@@ -63,7 +63,7 @@ export function FloatingWorkoutPill({
               type="button"
               onClick={onTogglePause}
               aria-label={running ? "Pause workout timer" : "Resume workout timer"}
-              className="flex h-6 w-6 items-center justify-center rounded-full bg-white/[0.08] text-[#ececea] hover:bg-white/[0.16]"
+              className="flex h-8 w-8 items-center justify-center rounded-full bg-white/[0.08] text-[#ececea] hover:bg-white/[0.16]"
             >
               {running ? (
                 <Pause className="h-3 w-3" />

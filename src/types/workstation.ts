@@ -72,8 +72,6 @@ export interface TabDefinition {
   bannerStyle: string;
   /** Optional subtle SVG/grid overlay opacity */
   bannerTexture: "grid" | "dots" | "lines" | "none";
-  /** Phase where full module functionality lands */
-  roadmapPhase: string;
 }
 
 export interface WorkstationPrefs {
@@ -93,7 +91,6 @@ export interface WidgetDefinition {
   description: string;
   defaultSize: WidgetSize;
   allowedSizes: WidgetSize[];
-  roadmapNote: string;
 }
 
 export interface ActivityEntry {

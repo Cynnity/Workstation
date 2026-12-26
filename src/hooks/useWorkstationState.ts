@@ -1,19 +1,21 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { cloneFocusModes, DEFAULT_FOCUS_MODES } from "../config/focusModes";
 import { getTodayDateKey, WIDGET_CATALOG } from "../config/widgets";
+import { useTodayKey } from "./useNow";
 import {
   PREF_KEYS,
+  dailyReflectionPageId,
   ensureSeedData,
   getSetting,
   loadActivityMap,
-  loadDailyReflection,
   loadFocusModes,
   recordActivity,
-  saveDailyReflection,
+  saveDailyReflectionPage,
   saveFocusMode,
   setSetting,
 } from "../lib/db";
 import { playChime, playUiTick } from "../lib/sound";
+import { storage } from "../lib/storage";
 import type {
   AccentPresetId,
   FocusModeConfig,
@@ -79,7 +81,7 @@ export function useWorkstationState() {
           getSetting<AccentPresetId>(PREF_KEYS.accentPreset, "auto"),
           getSetting<boolean>(PREF_KEYS.soundEnabled, false),
           loadActivityMap(),
-          loadDailyReflection(today),
+          storage.readMarkdown(dailyReflectionPageId(today)),
         ]);
 
         if (cancelled) return;
@@ -100,7 +102,7 @@ export function useWorkstationState() {
         setAccentPresetState(savedAccent || "auto");
         setSoundEnabledState(Boolean(savedSound));
         setActivityMap(savedActivity);
-        setDailyReflectionState(savedReflection);
+        setDailyReflectionState(savedReflection ?? "");
       } catch (err) {
         console.warn("[workstation] Failed to hydrate Dexie state:", err);
       } finally {
@@ -113,6 +115,17 @@ export function useWorkstationState() {
       cancelled = true;
     };
   }, []);
+
+  // A tab left open overnight starts the new day with a blank reflection
+  const todayKey = useTodayKey();
+  const loadedDayRef = useRef(todayKey);
+  useEffect(() => {
+    if (loadedDayRef.current === todayKey) return;
+    loadedDayRef.current = todayKey;
+    void storage
+      .readMarkdown(dailyReflectionPageId(todayKey))
+      .then((text) => setDailyReflectionState(text ?? ""));
+  }, [todayKey]);
 
   const activeFocusMode = useMemo(
     () =>
@@ -209,15 +222,18 @@ export function useWorkstationState() {
 
   const saveReflection = useCallback(
     async (text: string) => {
+      const isFirstToday = dailyReflection.trim().length === 0;
       setDailyReflectionState(text);
       const today = getTodayDateKey();
-      await saveDailyReflection(text, today);
+      await saveDailyReflectionPage(text, today);
+      await storage.writeMarkdown(dailyReflectionPageId(today), text);
       setReflectionSavedAt(Date.now());
-      if (text.trim().length > 0) {
+      // Edits to the same reflection don't add to the streak again
+      if (isFirstToday && text.trim().length > 0) {
         await bumpActivity(1, true);
       }
     },
-    [bumpActivity],
+    [bumpActivity, dailyReflection],
   );
 
   const updateCurrentLayout = useCallback(

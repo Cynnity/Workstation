@@ -43,7 +43,6 @@ export const WIDGET_CATALOG: Record<WidgetType, WidgetDefinition> = {
     description: "Interactive Pomodoro timer with floating cross-tab mini-pill.",
     defaultSize: "1x1",
     allowedSizes: ["1x1", "2x1"],
-    roadmapNote: "Live timer + mini-pill active",
   },
   "streak-heatmap": {
     type: "streak-heatmap",
@@ -52,7 +51,6 @@ export const WIDGET_CATALOG: Record<WidgetType, WidgetDefinition> = {
     description: "Daily check-in streak counter with a 10-week contribution grid.",
     defaultSize: "2x1",
     allowedSizes: ["1x1", "2x1"],
-    roadmapNote: "Backed by Dexie.js activity log",
   },
   weather: {
     type: "weather",
@@ -61,7 +59,6 @@ export const WIDGET_CATALOG: Record<WidgetType, WidgetDefinition> = {
     description: "Local conditions and hourly arc powered by Open-Meteo.",
     defaultSize: "1x1",
     allowedSizes: ["1x1", "2x1"],
-    roadmapNote: "Live Open-Meteo API",
   },
   spotify: {
     type: "spotify",
@@ -70,7 +67,6 @@ export const WIDGET_CATALOG: Record<WidgetType, WidgetDefinition> = {
     description: "OAuth PKCE playback card & auto-hiding global mini-pill.",
     defaultSize: "2x1",
     allowedSizes: ["1x1", "2x1", "2x2"],
-    roadmapNote: "OAuth 2.0 PKCE hook reserved",
   },
   anime: {
     type: "anime",
@@ -79,7 +75,6 @@ export const WIDGET_CATALOG: Record<WidgetType, WidgetDefinition> = {
     description: "Next airing episodes pulled via AniList GraphQL API.",
     defaultSize: "2x2",
     allowedSizes: ["2x1", "2x2"],
-    roadmapNote: "Live AniList GraphQL API",
   },
   "budget-snapshot": {
     type: "budget-snapshot",
@@ -88,7 +83,6 @@ export const WIDGET_CATALOG: Record<WidgetType, WidgetDefinition> = {
     description: "Monthly remaining cash & daily pace from Budget.",
     defaultSize: "2x1",
     allowedSizes: ["1x1", "2x1"],
-    roadmapNote: "Live linked to Budget module",
   },
   "planner-queue": {
     type: "planner-queue",
@@ -97,7 +91,6 @@ export const WIDGET_CATALOG: Record<WidgetType, WidgetDefinition> = {
     description: "Upcoming deadlines and time blocks from Planner.",
     defaultSize: "2x1",
     allowedSizes: ["1x1", "2x1", "2x2"],
-    roadmapNote: "Linked to Planner module (Phase 3)",
   },
   "workout-streak": {
     type: "workout-streak",
@@ -106,7 +99,6 @@ export const WIDGET_CATALOG: Record<WidgetType, WidgetDefinition> = {
     description: "Next scheduled lift and weekly consistency ring.",
     defaultSize: "1x1",
     allowedSizes: ["1x1", "2x1"],
-    roadmapNote: "Linked to Workouts module (Phase 3)",
   },
   "journal-prompt": {
     type: "journal-prompt",
@@ -115,7 +107,6 @@ export const WIDGET_CATALOG: Record<WidgetType, WidgetDefinition> = {
     description: "Rotating daily prompt saved straight to local IndexedDB.",
     defaultSize: "2x1",
     allowedSizes: ["1x1", "2x1"],
-    roadmapNote: "Saves to pages/daily-<date>.md",
   },
   "quick-capture": {
     type: "quick-capture",
@@ -124,7 +115,6 @@ export const WIDGET_CATALOG: Record<WidgetType, WidgetDefinition> = {
     description: "Scratchpad inbox queued for local Markdown sync.",
     defaultSize: "2x1",
     allowedSizes: ["1x1", "2x1"],
-    roadmapNote: "Will save to pages/<id>.md",
   },
 };
 

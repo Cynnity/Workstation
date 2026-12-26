@@ -28,9 +28,9 @@ export function FloatingTimerPill({
           animate={{ opacity: 1, y: 0, scale: 1 }}
           exit={{ opacity: 0, y: 18, scale: 0.94 }}
           transition={{ type: "spring", stiffness: 420, damping: 30 }}
-          className="fixed right-5 bottom-5 z-40 overflow-hidden rounded-full border border-white/[0.12] bg-[#1b1b1b]/92 shadow-[0_14px_38px_rgba(0,0,0,0.55)] backdrop-blur-md"
+          className="overflow-hidden rounded-full border border-white/[0.12] bg-[#1b1b1b]/92 shadow-[0_14px_38px_rgba(0,0,0,0.55)] backdrop-blur-md"
         >
-          <div className="flex items-center gap-2.5 px-3 py-2">
+          <div className="flex items-center gap-2 px-2.5 py-1.5">
             <button
               type="button"
               onClick={onFocusHome}
@@ -57,7 +57,7 @@ export function FloatingTimerPill({
               type="button"
               onClick={onToggle}
               aria-label={running ? "Pause timer" : "Resume timer"}
-              className="flex h-6 w-6 items-center justify-center rounded-full bg-white/[0.06] text-[#ececea] transition-colors hover:bg-white/[0.14]"
+              className="flex h-8 w-8 items-center justify-center rounded-full bg-white/[0.06] text-[#ececea] transition-colors hover:bg-white/[0.14]"
             >
               {running ? (
                 <Pause className="h-3 w-3" />
@@ -69,7 +69,7 @@ export function FloatingTimerPill({
               type="button"
               onClick={onReset}
               aria-label="Reset timer"
-              className="flex h-6 w-6 items-center justify-center rounded-full text-[#a1a19e] transition-colors hover:bg-white/[0.08] hover:text-[#ececea]"
+              className="flex h-8 w-8 items-center justify-center rounded-full text-[#a1a19e] transition-colors hover:bg-white/[0.08] hover:text-[#ececea]"
             >
               <RotateCcw className="h-3 w-3" />
             </button>

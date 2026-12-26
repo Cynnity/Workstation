@@ -50,8 +50,9 @@ export function GalleryGrid({
                     e.stopPropagation();
                     onCycleStatus(item.id);
                   }}
+                  aria-label={`Status: ${item.status}. Change status`}
                   title="Click to cycle status"
-                  className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.09] bg-[#141414]/65 px-2 py-0.5 text-[10px] font-medium text-[#ececea] transition-colors hover:border-white/[0.2]"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.09] bg-canvas/65 px-2 py-0.5 text-[10px] font-medium text-[#ececea] transition-colors hover:border-white/[0.2]"
                 >
                   <span
                     className="h-1.5 w-1.5 rounded-full"
@@ -65,8 +66,11 @@ export function GalleryGrid({
               </div>
 
               <div>
-                <h3 className="line-clamp-2 text-[14px] font-semibold tracking-tight text-[#ececea]">
-                  {item.title}
+                <h3 className="text-[14px] font-semibold tracking-tight text-[#ececea]">
+                  {/* Click bubbles to the card; the button makes it keyboard-reachable */}
+                  <button type="button" className="line-clamp-2 rounded text-left">
+                    {item.title || "Untitled"}
+                  </button>
                 </h3>
                 <p className="mt-1 line-clamp-2 text-[12px] leading-relaxed text-[#a1a19e]">
                   {item.excerpt || "Click to write rich Markdown notes with checklists…"}
@@ -74,7 +78,7 @@ export function GalleryGrid({
               </div>
             </div>
 
-            <div className="relative mt-4 flex items-center justify-between gap-2 border-t border-white/[0.07] pt-2.5 text-[10px] text-[#6e6e6b]">
+            <div className="relative mt-4 flex items-center justify-between gap-2 border-t border-white/[0.07] pt-2.5 text-[10px] text-ink-muted">
               <span className="inline-flex items-center gap-1 font-mono">
                 <CalendarDays className="h-3 w-3" />
                 {item.date}
@@ -98,7 +102,7 @@ export function GalleryGrid({
       <button
         type="button"
         onClick={onCreate}
-        className="flex min-h-[168px] flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-white/[0.11] bg-white/[0.015] p-4 text-[12px] font-medium text-[#6e6e6b] transition-colors hover:border-white/[0.2] hover:bg-white/[0.03] hover:text-[#ececea]"
+        className="flex min-h-[168px] flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-white/[0.11] bg-white/[0.015] p-4 text-[12px] font-medium text-ink-muted transition-colors hover:border-white/[0.2] hover:bg-white/[0.03] hover:text-[#ececea]"
       >
         <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-white/[0.1] bg-white/[0.03]">
           <Plus className="h-4 w-4" />

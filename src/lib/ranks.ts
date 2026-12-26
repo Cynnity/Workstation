@@ -34,9 +34,16 @@ export function fromLb(weightLb: number, unit: UnitSystem): number {
   return unit === "kg" ? weightLb / LB_PER_KG : weightLb;
 }
 
-export function formatWeight(weight: number, unit: UnitSystem): string {
-  const rounded = Math.round(weight * 10) / 10;
-  return `${rounded.toLocaleString()} ${unit}`;
+/** Converts a set weight; the rounding steps let lb → kg → lb return the same value. */
+export function convertWeight(
+  weight: number,
+  from: UnitSystem,
+  to: UnitSystem,
+): number {
+  if (from === to) return weight;
+  const converted = fromLb(toLb(weight, from), to);
+  const step = to === "lb" ? 2 : 10;
+  return Math.round(converted * step) / step;
 }
 
 /** Estimated 1RM using Epley formula; bodyweight movements include BW when weight=0 */
@@ -65,7 +72,7 @@ export function rankFromNormalizedRatio(
       tier: "unranked",
       label: "Unranked",
       division: "",
-      color: "#6e6e6b",
+      color: "#8c8c88",
       glow: "rgba(110,110,107,0.18)",
       score: 0,
       nextProgress: 0,

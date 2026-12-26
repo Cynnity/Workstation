@@ -1,7 +1,6 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { getSetting } from "@/lib/db";
-import type { CachedRates } from "@/lib/currency";
-import { storage } from "@/lib/storage";
+import { useCallback, useMemo } from "react";
+import { usePersistedState } from "@/hooks/usePersistedState";
+import { makeId } from "@/lib/id";
 import { createStarterJapanTrip, guessCoords } from "@/lib/tripParser";
 import {
   TRIP_DAY_COLORS,
@@ -12,62 +11,23 @@ import {
   type TripStop,
 } from "@/types/trip";
 
-const TRIP_FILE = "japan-trip.json";
-
-function makeId(prefix: string): string {
-  return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
-}
-
 export function useJapanTrip(onActivity?: () => void) {
-  const [state, setState] = useState<JapanTripState>(() =>
-    createStarterJapanTrip(),
-  );
-  const [hydrated, setHydrated] = useState(false);
+  const { state, hydrated, update: persist } =
+    usePersistedState<JapanTripState>({
+      fileName: "japan-trip.json",
+      createInitial: createStarterJapanTrip,
+      isValid: (stored) => stored.version === 1 && Array.isArray(stored.days),
+    });
 
-  useEffect(() => {
-    let cancelled = false;
-
-    async function hydrate() {
-      try {
-        const [saved, fxCache] = await Promise.all([
-          storage.readJson<JapanTripState>(TRIP_FILE),
-          getSetting<CachedRates | null>("currency.ratesCache", null),
-        ]);
-        if (cancelled) return;
-
-        const latestJpy = fxCache?.rates?.JPY;
-        if (saved && saved.version === 1 && Array.isArray(saved.days)) {
-          setState(
-            latestJpy ? { ...saved, jpyPerUsd: latestJpy } : saved,
-          );
-        } else {
-          const starter = createStarterJapanTrip();
-          if (latestJpy) starter.jpyPerUsd = latestJpy;
-          setState(starter);
-          await storage.writeJson(TRIP_FILE, starter);
-        }
-      } catch (err) {
-        console.warn("[japan-trip] Failed to hydrate japan-trip.json:", err);
-      } finally {
-        if (!cancelled) setHydrated(true);
-      }
-    }
-
-    void hydrate();
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  const persist = useCallback(
-    (updater: (prev: JapanTripState) => JapanTripState) => {
-      setState((prev) => {
-        const next = { ...updater(prev), updatedAt: Date.now() };
-        void storage.writeJson(TRIP_FILE, next);
-        return next;
-      });
+  /** Adopts the latest cached FX rate so ¥ and $ totals agree with the converter */
+  const syncFxRate = useCallback(
+    (jpyPerUsd: number | undefined) => {
+      if (!jpyPerUsd || !Number.isFinite(jpyPerUsd)) return;
+      persist((prev) =>
+        prev.jpyPerUsd === jpyPerUsd ? prev : { ...prev, jpyPerUsd },
+      );
     },
-    [],
+    [persist],
   );
 
   const stats = useMemo(() => {
@@ -314,6 +274,7 @@ export function useJapanTrip(onActivity?: () => void) {
     hydrated,
     state,
     stats,
+    syncFxRate,
     setTotalBudgetUsd,
     toggleStopVisited,
     addStop,

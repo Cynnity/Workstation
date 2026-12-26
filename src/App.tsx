@@ -3,17 +3,20 @@ import {
   lazy,
   useCallback,
   useEffect,
+  useRef,
   useState,
   type CSSProperties,
 } from "react";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import { Search } from "lucide-react";
+import { ConfirmProvider, useConfirm } from "@/components/ConfirmDialog";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import { TABS } from "@/config/tabs";
 import { ACCENT_PRESETS } from "@/config/widgets";
 import { completeDropboxPkceIfPresent } from "@/lib/dropbox";
+import { COMMAND_KEY_LABEL } from "@/lib/platform";
 import {
   fetchLiveWeather,
   fetchUpcomingAnime,
@@ -41,6 +44,9 @@ import { MobileBottomBar } from "@/components/MobileBottomBar";
 import { QuickLogExpenseDialog } from "@/components/QuickLogExpenseDialog";
 import { Sidebar } from "@/components/Sidebar";
 import { SyncSettingsDialog } from "@/components/SyncSettingsDialog";
+import type { TabId } from "@/types/workstation";
+
+const FEED_MAX_AGE_MS = 30 * 60_000;
 
 // Code-split heavy route modules so initial mobile PWA load stays snappy
 const BudgetView = lazy(() =>
@@ -76,7 +82,8 @@ function TabFallback() {
   );
 }
 
-function App() {
+function Workstation() {
+  const confirm = useConfirm();
   const {
     hydrated,
     focusModes,
@@ -137,15 +144,32 @@ function App() {
   const [weather, setWeather] = useState<WeatherData | null>(null);
   const [animeItems, setAnimeItems] = useState<AnimeAiringItem[]>([]);
 
+  const [feedErrors, setFeedErrors] = useState({ weather: false, anime: false });
+  const mainRef = useRef<HTMLElement | null>(null);
+  const feedsLoadedAtRef = useRef(0);
+  const { syncFxRate } = japanTrip;
+
   const reloadLiveFeeds = useCallback(() => {
-    void fetchLiveWeather()
-      .then((data) => setWeather(data))
-      .catch(() => {});
-    void fetchUpcomingAnime(6)
-      .then((items) => setAnimeItems(items))
-      .catch(() => {});
-    void refreshFxIfStale();
-  }, []);
+    feedsLoadedAtRef.current = Date.now();
+    const setFailed = (feed: "weather" | "anime", failed: boolean) =>
+      setFeedErrors((prev) => ({ ...prev, [feed]: failed }));
+
+    fetchLiveWeather().then(
+      (data) => {
+        setWeather(data);
+        setFailed("weather", false);
+      },
+      () => setFailed("weather", true),
+    );
+    fetchUpcomingAnime(6).then(
+      (items) => {
+        setAnimeItems(items);
+        setFailed("anime", false);
+      },
+      () => setFailed("anime", true),
+    );
+    void refreshFxIfStale().then((cache) => syncFxRate(cache?.rates.JPY));
+  }, [syncFxRate]);
 
   useEffect(() => {
     // Hydrate cached Weather + Anime immediately, then refresh live APIs
@@ -156,10 +180,56 @@ function App() {
       ]);
       if (cachedW) setWeather(cachedW);
       if (cachedA.length > 0) setAnimeItems(cachedA);
-      await completeDropboxPkceIfPresent();
+      try {
+        await completeDropboxPkceIfPresent();
+      } catch (err) {
+        console.warn("[dropbox] Sign-in could not be completed:", err);
+      }
       reloadLiveFeeds();
     })();
   }, [reloadLiveFeeds]);
+
+  // An installed app can stay open for days, so refresh when it comes back
+  useEffect(() => {
+    const refreshIfStale = () => {
+      if (
+        document.visibilityState === "visible" &&
+        Date.now() - feedsLoadedAtRef.current > FEED_MAX_AGE_MS
+      ) {
+        reloadLiveFeeds();
+      }
+    };
+    window.addEventListener("online", reloadLiveFeeds);
+    document.addEventListener("visibilitychange", refreshIfStale);
+    return () => {
+      window.removeEventListener("online", reloadLiveFeeds);
+      document.removeEventListener("visibilitychange", refreshIfStale);
+    };
+  }, [reloadLiveFeeds]);
+
+  const handleSelectTab = useCallback(
+    (tab: TabId) => {
+      setActiveTab(tab);
+      if (tab !== "homescreen") setCustomizing(false);
+    },
+    [setActiveTab, setCustomizing],
+  );
+
+  /** The converter hangs off the banner, so bring the banner into view first */
+  function openCurrency() {
+    mainRef.current?.scrollTo({ top: 0 });
+    setCurrencyOpen(true);
+  }
+
+  async function handleResetLayout() {
+    const ok = await confirm({
+      title: `Reset the ${activeFocusMode.label} layout?`,
+      description:
+        "Your widgets for this Focus Mode go back to the starter layout.",
+      confirmLabel: "Reset layout",
+    });
+    if (ok) resetCurrentLayout();
+  }
 
   // Global Cmd+K / Ctrl+K shortcut for Command Palette
   useEffect(() => {
@@ -179,6 +249,11 @@ function App() {
   }, [surface]);
 
   const tabDef = TABS[activeTab];
+  useEffect(() => {
+    document.title =
+      activeTab === "homescreen" ? "Workstation" : `${tabDef.label} · Workstation`;
+  }, [activeTab, tabDef.label]);
+
   const customPreset = ACCENT_PRESETS.find((p) => p.id === accentPreset);
   const activeAccent =
     customPreset?.hex ??
@@ -212,261 +287,271 @@ function App() {
     Boolean(workouts.state.activeSession) && activeTab !== "workouts";
 
   return (
+    <div
+      style={themeVars}
+      className="flex h-dvh w-full overflow-hidden text-[#ececea]"
+    >
+      <Sidebar
+        activeTab={activeTab}
+        activeFocusMode={activeFocusMode}
+        collapsed={sidebarCollapsed}
+        mobileOpen={mobileMenuOpen}
+        onSelectTab={handleSelectTab}
+        onToggleCollapse={toggleSidebar}
+        onCloseMobile={() => setMobileMenuOpen(false)}
+        onOpenCommand={() => setCommandOpen(true)}
+        onOpenSync={() => setSyncOpen(true)}
+      />
+
+      <main
+        ref={mainRef}
+        className="relative min-w-0 flex-1 overflow-y-auto"
+        style={{ backgroundColor: "var(--bg-canvas)" }}
+      >
+        <CoverBanner
+          tab={tabDef}
+          accent={activeAccent}
+          onOpenMobileMenu={() => setMobileMenuOpen(true)}
+          topRight={
+            <>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setCommandOpen(true)}
+                aria-label="Open command palette"
+                className="h-8 gap-1.5 rounded-full border-white/[0.1] bg-canvas/60 px-2.5 text-[11px] font-medium text-[#a1a19e] backdrop-blur-md hover:bg-[#242424] hover:text-[#ececea]"
+              >
+                <Search className="h-3 w-3" />
+                <span className="hidden sm:inline">Search</span>
+                <kbd className="hidden rounded border border-white/[0.1] bg-white/[0.04] px-1 font-mono text-[10px] sm:inline">
+                  {COMMAND_KEY_LABEL}
+                </kbd>
+              </Button>
+              <CurrencyConverterPopover
+                open={currencyOpen}
+                onOpenChange={setCurrencyOpen}
+                onRatesUpdated={(cache) => syncFxRate(cache.rates.JPY)}
+                onLogExpenseToBudget={({ amount, merchant, date }) => {
+                  budget.addExpense({
+                    amount,
+                    merchant,
+                    categoryId: budget.state.categories[0]?.id ?? "general",
+                    date,
+                  });
+                }}
+              />
+              <AppearancePopover
+                accentPreset={accentPreset}
+                density={density}
+                surface={surface}
+                soundEnabled={soundEnabled}
+                onSetAccentPreset={setAccentPreset}
+                onSetDensity={setDensity}
+                onSetSurface={setSurface}
+                onToggleSound={toggleSound}
+              />
+            </>
+          }
+          actions={
+            <FocusModeSwitcher
+              modes={focusModes}
+              activeModeId={activeFocusMode.id}
+              onSelect={setActiveFocusMode}
+            />
+          }
+        />
+
+        <div className="mx-auto max-w-[1400px] px-4 pt-6 pb-[calc(8.5rem+env(safe-area-inset-bottom))] sm:px-7 md:pb-20 lg:px-10">
+          <Suspense fallback={<TabFallback />}>
+            <AnimatePresence mode="wait">
+              {!hydrated ? (
+              <motion.div
+                key="hydrating"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4"
+              >
+                {[2, 1, 1, 2, 2].map((span, idx) => (
+                  <Skeleton
+                    key={idx}
+                    className={`skeleton-shimmer h-[156px] rounded-2xl border border-white/[0.06] bg-white/[0.03] ${
+                      span === 2 ? "sm:col-span-2" : "col-span-1"
+                    }`}
+                  />
+                ))}
+              </motion.div>
+            ) : activeTab === "homescreen" ? (
+              <motion.div
+                key={`homescreen-${activeFocusMode.id}`}
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -6 }}
+                transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+              >
+                <BentoGrid
+                  focusMode={activeFocusMode}
+                  customizing={customizing}
+                  density={density}
+                  live={{
+                    timer,
+                    activityMap,
+                    onCheckIn: () => void bumpActivity(1, true),
+                    dailyReflection,
+                    reflectionSavedAt,
+                    onSaveReflection: (text) => void saveReflection(text),
+                    budgetMetrics: budget.currentMonthMetrics,
+                    onOpenBudget: () => handleSelectTab("budget"),
+                    plannerItems: records.byCollection.planner,
+                    onOpenPlanner: () => handleSelectTab("planner"),
+                    onOpenWorkouts: () => handleSelectTab("workouts"),
+                    overallRank: workouts.overallRank,
+                    workoutsLast7Days: workouts.workoutsLast7Days,
+                    hasActiveWorkout: Boolean(workouts.state.activeSession),
+                    weather,
+                    animeItems,
+                    feedErrors,
+                    onCaptureNote: records.captureNote,
+                    onOpenSync: () => setSyncOpen(true),
+                  }}
+                  onToggleCustomize={toggleCustomizing}
+                  onAddWidget={addWidget}
+                  onRemoveWidget={removeWidget}
+                  onMoveWidget={moveWidget}
+                  onCycleSize={cycleWidgetSize}
+                  onResetLayout={() => void handleResetLayout()}
+                />
+              </motion.div>
+            ) : activeTab === "budget" ? (
+              <BudgetView
+                key="budget"
+                metrics={budget.metrics}
+                categories={budget.state.categories}
+                recurringBills={budget.state.recurringBills}
+                selectedMonth={budget.selectedMonth}
+                currentMonthKey={budget.currentMonthKey}
+                onPrevMonth={budget.prevMonth}
+                onNextMonth={budget.nextMonth}
+                onGoToCurrentMonth={budget.goToCurrentMonth}
+                onUpdateIncome={(amt) => budget.setMonthIncome(amt)}
+                onAddExpense={budget.addExpense}
+                onDeleteExpense={budget.deleteExpense}
+                onUpdateCategoryLimit={budget.updateCategoryLimit}
+                onAddCategory={budget.addCategory}
+                onDeleteCategory={budget.deleteCategory}
+                onToggleBill={budget.toggleBillActive}
+                onAddBill={budget.addBill}
+                onDeleteBill={budget.deleteBill}
+                onClearMonthExpenses={budget.clearMonthExpenses}
+                onOpenCurrency={openCurrency}
+              />
+            ) : activeTab === "workouts" ? (
+              <WorkoutsView key="workouts" tracker={workouts} />
+            ) : activeTab === "japan" ? (
+              <JapanTripView key="japan" trip={japanTrip} />
+            ) : (
+              <ModuleWorkspace
+                key={activeTab}
+                collection={activeTab}
+                items={records.byCollection[activeTab]}
+                onCreateItem={(overrides) =>
+                  records.createItem(activeTab, overrides)
+                }
+                onUpdateItem={(id, patch) =>
+                  records.updateItem(activeTab, id, patch)
+                }
+                onCycleStatus={(id) => records.cycleStatus(activeTab, id)}
+                onDeleteItem={(id) => records.deleteItem(activeTab, id)}
+                onSaveNote={(item, html) =>
+                  records.saveNoteContent(activeTab, item, html)
+                }
+              />
+            )}
+          </AnimatePresence>
+          </Suspense>
+        </div>
+      </main>
+
+      <MobileBottomBar
+        activeTab={activeTab}
+        visibleTabs={activeFocusMode.visibleTabs}
+        onSelectTab={handleSelectTab}
+        onOpenMenu={() => setMobileMenuOpen(true)}
+      />
+
+      {/* One stack for both pills, clear of the mobile bottom bar */}
+      <div className="pointer-events-none fixed right-4 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-30 flex flex-col items-end gap-2 *:pointer-events-auto md:right-5 md:bottom-5">
+        <FloatingWorkoutPill
+          visible={showFloatingWorkout}
+          name={workouts.state.activeSession?.name ?? "Workout"}
+          elapsedSeconds={workouts.liveElapsedSeconds}
+          running={workouts.isTimerRunning}
+          restSecondsLeft={workouts.restSecondsLeft}
+          onTogglePause={workouts.togglePauseTimer}
+          onOpenWorkouts={() => handleSelectTab("workouts")}
+        />
+
+        <FloatingTimerPill
+          visible={showFloatingTimer}
+          formatted={timer.formatted}
+          running={timer.running}
+          progress={timer.progress}
+          onToggle={timer.toggle}
+          onReset={timer.reset}
+          onFocusHome={() => handleSelectTab("homescreen")}
+        />
+      </div>
+
+      <CommandPalette
+        open={commandOpen}
+        onOpenChange={setCommandOpen}
+        focusModes={focusModes}
+        activeFocusMode={activeFocusMode}
+        activeTab={activeTab}
+        customizing={customizing}
+        density={density}
+        soundEnabled={soundEnabled}
+        timerRunning={timer.running}
+        accentPreset={accentPreset}
+        onSelectTab={handleSelectTab}
+        onSelectFocusMode={setActiveFocusMode}
+        onToggleCustomize={toggleCustomizing}
+        onToggleTimer={timer.toggle}
+        onToggleSidebar={toggleSidebar}
+        onToggleSound={toggleSound}
+        onSetDensity={setDensity}
+        onSetAccentPreset={setAccentPreset}
+        onAddWidget={addWidget}
+        onCheckIn={() => void bumpActivity(1, true)}
+        onResetLayout={() => void handleResetLayout()}
+        onOpenCurrency={openCurrency}
+        onOpenSync={() => setSyncOpen(true)}
+        onOpenQuickExpense={() => setQuickExpenseOpen(true)}
+      />
+
+      <QuickLogExpenseDialog
+        open={quickExpenseOpen}
+        onOpenChange={setQuickExpenseOpen}
+        categories={budget.state.categories}
+        onLogExpense={budget.addExpense}
+      />
+
+      <SyncSettingsDialog
+        open={syncOpen}
+        onOpenChange={setSyncOpen}
+        onWeatherCityChanged={reloadLiveFeeds}
+      />
+    </div>
+  );
+}
+
+function App() {
+  return (
     <MotionConfig reducedMotion="user">
       <TooltipProvider delayDuration={250}>
-        <div
-          style={themeVars}
-          className="flex h-screen w-full overflow-hidden text-[#ececea]"
-        >
-          <Sidebar
-            activeTab={activeTab}
-            activeFocusMode={activeFocusMode}
-            collapsed={sidebarCollapsed}
-            mobileOpen={mobileMenuOpen}
-            onSelectTab={(tab) => {
-              setActiveTab(tab);
-              if (tab !== "homescreen" && customizing) {
-                setCustomizing(false);
-              }
-            }}
-            onToggleCollapse={toggleSidebar}
-            onCloseMobile={() => setMobileMenuOpen(false)}
-            onOpenCommand={() => setCommandOpen(true)}
-            onOpenSync={() => setSyncOpen(true)}
-          />
-
-          <main
-            className="relative flex-1 overflow-y-auto"
-            style={{ backgroundColor: "var(--bg-canvas)" }}
-          >
-            <CoverBanner
-              tab={tabDef}
-              accent={activeAccent}
-              onOpenMobileMenu={() => setMobileMenuOpen(true)}
-              topRight={
-                <>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => setCommandOpen(true)}
-                    aria-label="Open command palette"
-                    className="h-8 gap-1.5 rounded-full border-white/[0.1] bg-[#141414]/60 px-2.5 text-[11px] font-medium text-[#a1a19e] backdrop-blur-md hover:bg-[#242424] hover:text-[#ececea]"
-                  >
-                    <Search className="h-3 w-3" />
-                    <span className="hidden sm:inline">Search</span>
-                    <kbd className="rounded border border-white/[0.1] bg-white/[0.04] px-1 py-0.2 font-mono text-[10px]">
-                      ⌘K
-                    </kbd>
-                  </Button>
-                  <CurrencyConverterPopover
-                    open={currencyOpen}
-                    onOpenChange={setCurrencyOpen}
-                    onLogExpenseToBudget={({ amount, merchant, date }) => {
-                      budget.addExpense({
-                        amount,
-                        merchant,
-                        categoryId: budget.state.categories[0]?.id ?? "general",
-                        date,
-                      });
-                    }}
-                  />
-                  <AppearancePopover
-                    accentPreset={accentPreset}
-                    density={density}
-                    surface={surface}
-                    soundEnabled={soundEnabled}
-                    onSetAccentPreset={setAccentPreset}
-                    onSetDensity={setDensity}
-                    onSetSurface={setSurface}
-                    onToggleSound={toggleSound}
-                  />
-                </>
-              }
-              actions={
-                <FocusModeSwitcher
-                  modes={focusModes}
-                  activeModeId={activeFocusMode.id}
-                  onSelect={setActiveFocusMode}
-                />
-              }
-            />
-
-            <div className="mx-auto max-w-[1400px] px-4 pt-6 pb-24 sm:px-7 md:pb-16 lg:px-10">
-              <Suspense fallback={<TabFallback />}>
-                <AnimatePresence mode="wait">
-                {!hydrated ? (
-                  <motion.div
-                    key="hydrating"
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    exit={{ opacity: 0 }}
-                    className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4"
-                  >
-                    {[2, 1, 1, 2, 2].map((span, idx) => (
-                      <Skeleton
-                        key={idx}
-                        className={`skeleton-shimmer h-[156px] rounded-2xl border border-white/[0.06] bg-white/[0.03] ${
-                          span === 2 ? "sm:col-span-2" : "col-span-1"
-                        }`}
-                      />
-                    ))}
-                  </motion.div>
-                ) : activeTab === "homescreen" ? (
-                  <motion.div
-                    key={`homescreen-${activeFocusMode.id}`}
-                    initial={{ opacity: 0, y: 10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -6 }}
-                    transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
-                  >
-                    <BentoGrid
-                      focusMode={activeFocusMode}
-                      customizing={customizing}
-                      density={density}
-                      live={{
-                        timer,
-                        activityMap,
-                        onCheckIn: () => void bumpActivity(1, true),
-                        dailyReflection,
-                        reflectionSavedAt,
-                        onSaveReflection: (text) => void saveReflection(text),
-                        budgetMetrics: budget.currentMonthMetrics,
-                        onOpenBudget: () => setActiveTab("budget"),
-                        plannerItems: records.byCollection.planner,
-                        onOpenPlanner: () => setActiveTab("planner"),
-                        workoutItems: records.byCollection.workouts,
-                        onOpenWorkouts: () => setActiveTab("workouts"),
-                        overallRank: workouts.overallRank,
-                        workoutHistoryCount: workouts.state.history.length,
-                        hasActiveWorkout: Boolean(workouts.state.activeSession),
-                        weather,
-                        animeItems,
-                        onOpenSync: () => setSyncOpen(true),
-                      }}
-                      onToggleCustomize={toggleCustomizing}
-                      onAddWidget={addWidget}
-                      onRemoveWidget={removeWidget}
-                      onMoveWidget={moveWidget}
-                      onCycleSize={cycleWidgetSize}
-                      onResetLayout={resetCurrentLayout}
-                    />
-                  </motion.div>
-                ) : activeTab === "budget" ? (
-                  <BudgetView
-                    key="budget"
-                    metrics={budget.metrics}
-                    categories={budget.state.categories}
-                    recurringBills={budget.state.recurringBills}
-                    selectedMonth={budget.selectedMonth}
-                    currentMonthKey={budget.currentMonthKey}
-                    onPrevMonth={budget.prevMonth}
-                    onNextMonth={budget.nextMonth}
-                    onGoToCurrentMonth={budget.goToCurrentMonth}
-                    onUpdateIncome={(amt) => budget.setMonthIncome(amt)}
-                    onAddExpense={budget.addExpense}
-                    onDeleteExpense={budget.deleteExpense}
-                    onUpdateCategoryLimit={budget.updateCategoryLimit}
-                    onAddCategory={budget.addCategory}
-                    onDeleteCategory={budget.deleteCategory}
-                    onToggleBill={budget.toggleBillActive}
-                    onAddBill={budget.addBill}
-                    onDeleteBill={budget.deleteBill}
-                    onClearMonthExpenses={budget.clearMonthExpenses}
-                    onOpenCurrency={() => setCurrencyOpen(true)}
-                  />
-                ) : activeTab === "workouts" ? (
-                  <WorkoutsView key="workouts" tracker={workouts} />
-                ) : activeTab === "japan" ? (
-                  <JapanTripView key="japan" trip={japanTrip} />
-                ) : (
-                  <ModuleWorkspace
-                    key={activeTab}
-                    collection={activeTab}
-                    items={records.byCollection[activeTab]}
-                    onCreateItem={(overrides) =>
-                      records.createItem(activeTab, overrides)
-                    }
-                    onUpdateItem={(id, patch) =>
-                      records.updateItem(activeTab, id, patch)
-                    }
-                    onCycleStatus={(id) => records.cycleStatus(activeTab, id)}
-                    onDeleteItem={(id) => records.deleteItem(activeTab, id)}
-                    onSaveNote={(item, html) =>
-                      records.saveNoteContent(activeTab, item, html)
-                    }
-                  />
-                )}
-              </AnimatePresence>
-              </Suspense>
-            </div>
-          </main>
-
-          <MobileBottomBar
-            activeTab={activeTab}
-            onSelectTab={setActiveTab}
-            onOpenMenu={() => setMobileMenuOpen(true)}
-          />
-
-          <FloatingWorkoutPill
-            visible={showFloatingWorkout}
-            name={workouts.state.activeSession?.name ?? "Workout"}
-            elapsedSeconds={workouts.liveElapsedSeconds}
-            running={workouts.isTimerRunning}
-            restSecondsLeft={workouts.restSecondsLeft}
-            onTogglePause={workouts.togglePauseTimer}
-            onOpenWorkouts={() => setActiveTab("workouts")}
-          />
-
-          <FloatingTimerPill
-            visible={showFloatingTimer}
-            formatted={timer.formatted}
-            running={timer.running}
-            progress={timer.progress}
-            onToggle={timer.toggle}
-            onReset={timer.reset}
-            onFocusHome={() => setActiveTab("homescreen")}
-          />
-
-          <CommandPalette
-            open={commandOpen}
-            onOpenChange={setCommandOpen}
-            focusModes={focusModes}
-            activeFocusMode={activeFocusMode}
-            activeTab={activeTab}
-            customizing={customizing}
-            density={density}
-            soundEnabled={soundEnabled}
-            timerRunning={timer.running}
-            accentPreset={accentPreset}
-            onSelectTab={setActiveTab}
-            onSelectFocusMode={setActiveFocusMode}
-            onToggleCustomize={toggleCustomizing}
-            onToggleTimer={timer.toggle}
-            onToggleSidebar={toggleSidebar}
-            onToggleSound={toggleSound}
-            onSetDensity={setDensity}
-            onSetAccentPreset={setAccentPreset}
-            onAddWidget={addWidget}
-            onCheckIn={() => void bumpActivity(1, true)}
-            onResetLayout={resetCurrentLayout}
-            onOpenCurrency={() => setCurrencyOpen(true)}
-            onOpenSync={() => setSyncOpen(true)}
-            onOpenQuickExpense={() => setQuickExpenseOpen(true)}
-          />
-
-          <QuickLogExpenseDialog
-            open={quickExpenseOpen}
-            onOpenChange={setQuickExpenseOpen}
-            categories={budget.state.categories}
-            onLogExpense={budget.addExpense}
-          />
-
-          <SyncSettingsDialog
-            open={syncOpen}
-            onOpenChange={setSyncOpen}
-            onWeatherCityChanged={reloadLiveFeeds}
-          />
-        </div>
+        <ConfirmProvider>
+          <Workstation />
+        </ConfirmProvider>
       </TooltipProvider>
     </MotionConfig>
   );

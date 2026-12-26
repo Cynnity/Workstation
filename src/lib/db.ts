@@ -4,7 +4,6 @@ import { getTodayDateKey } from "../config/widgets";
 import type {
   ActivityEntry,
   FocusModeConfig,
-  FocusModeId,
   TabId,
 } from "../types/workstation";
 
@@ -187,41 +186,45 @@ export async function recordActivity(
   amount = 1,
   dateKey = getTodayDateKey(),
 ): Promise<number> {
-  const existing = await db.activityLog.get(dateKey);
-  const nextCount = (existing?.count ?? 0) + amount;
-  await db.activityLog.put({
-    date: dateKey,
-    count: nextCount,
-    updatedAt: Date.now(),
+  return db.transaction("rw", db.activityLog, async () => {
+    const existing = await db.activityLog.get(dateKey);
+    const nextCount = (existing?.count ?? 0) + amount;
+    await db.activityLog.put({
+      date: dateKey,
+      count: nextCount,
+      updatedAt: Date.now(),
+    });
+    return nextCount;
   });
-  return nextCount;
 }
 
-export async function loadDailyReflection(
-  dateKey = getTodayDateKey(),
-): Promise<string> {
-  const page = await db.pages.get(`daily-${dateKey}`);
-  return page?.markdown ?? "";
+/** Queues a file for the next sync, keeping one entry per path. */
+export async function markForSync(targetPath: string): Promise<void> {
+  await db.transaction("rw", db.syncQueue, async () => {
+    await db.syncQueue.where("targetPath").equals(targetPath).delete();
+    await db.syncQueue.add({
+      targetPath,
+      operation: "write",
+      createdAt: Date.now(),
+    });
+  });
 }
 
-export async function saveDailyReflection(
+export function dailyReflectionPageId(dateKey = getTodayDateKey()): string {
+  return `daily-${dateKey}`;
+}
+
+/** Creates or updates today's page with its title and tag, then sets the body. */
+export async function saveDailyReflectionPage(
   markdown: string,
-  dateKey = getTodayDateKey(),
+  dateKey: string,
 ): Promise<void> {
   await db.pages.put({
-    id: `daily-${dateKey}`,
+    id: dailyReflectionPageId(dateKey),
     tab: "journal",
     title: `Daily Reflection · ${dateKey}`,
     markdown,
     tags: ["daily-reflection"],
     updatedAt: Date.now(),
   });
-}
-
-export async function getActiveTabFallback(): Promise<TabId> {
-  return getSetting<TabId>(PREF_KEYS.activeTab, "homescreen");
-}
-
-export async function getActiveFocusModeFallback(): Promise<FocusModeId> {
-  return getSetting<FocusModeId>(PREF_KEYS.activeFocusMode, "default");
 }

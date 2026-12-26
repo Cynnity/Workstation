@@ -1,14 +1,13 @@
+import { getTodayDateKey } from "@/config/widgets";
+import { makeId } from "@/lib/id";
 import {
+  ALL_TRIP_CATEGORIES,
   TRIP_DAY_COLORS,
   type JapanTripState,
   type TripCategory,
   type TripDay,
   type TripStop,
 } from "@/types/trip";
-
-function makeId(prefix: string): string {
-  return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
-}
 
 /** Built-in coordinates for common Japan cities & landmarks (fallback when a .txt lacks lat/lng) */
 const JAPAN_PLACES: [string, number, number][] = [
@@ -95,26 +94,57 @@ export function guessCoords(
   return [35.6762, 139.6503];
 }
 
+/** Checked in order; `\b` keeps "eat" from matching "theatre" or "bar" "barber". */
+const CATEGORY_KEYWORDS: [TripCategory, RegExp][] = [
+  ["Food", /\b(food|ramen|sushi|eat|lunch|dinner|breakfast|brunch|caf[eé]|coffee|matcha|izakaya|market|restaurant|konbini|yakiniku|tempura|udon|soba|okonomiyaki|takoyaki)\b/],
+  ["Hotel", /\b(hotel|check.?in|ryokan|stay|hostel|airbnb)\b/],
+  ["Transit", /\b(train|shinkansen|flight|airport|narita|haneda|bus|subway|metro|jr|transit|ferry|nex|express)\b/],
+  ["Shopping", /\b(shop|shops|shopping|mall|don quijote|uniqlo|akihabara|souvenirs?|vintage|store|stores|harajuku|takeshita)\b/],
+  ["Activity", /\b(teamlab|universal|disney\w*|onsen|karaoke|museum|zoo|aquarium|tour|sky|workshop|bar|golden gai)\b/],
+];
+
 function normalizeCategory(raw: string, title: string): TripCategory {
-  const s = `${raw} ${title}`.toLowerCase();
-  if (/(food|ramen|sushi|eat|lunch|dinner|breakfast|cafe|coffee|matcha|izakaya|market|restaurant|konbini|yakiniku|tempura)/.test(s))
-    return "Food";
-  if (/(hotel|check.?in|ryokan|stay|hostel|airbnb)/.test(s)) return "Hotel";
-  if (/(train|shinkansen|flight|airport|narita|haneda|bus|subway|metro|jr|transit|ferry|nex|express)/.test(s))
-    return "Transit";
-  if (/(shop|mall|don quijote|uniqlo|akihabara|souvenir|vintage|store|harajuku|takeshita)/.test(s))
-    return "Shopping";
-  if (/(teamlab|universal|disney|onsen|karaoke|museum|zoo|aquarium|tour|sky|workshop|bar|golden gai)/.test(s))
-    return "Activity";
-  return "Sightseeing";
+  // An explicit category always wins over guessing from the title
+  const explicit = raw.trim().toLowerCase();
+  const exact = ALL_TRIP_CATEGORIES.find((c) => c.toLowerCase() === explicit);
+  if (exact) return exact;
+
+  const text = `${raw} ${title}`.toLowerCase();
+  return (
+    CATEGORY_KEYWORDS.find(([, pattern]) => pattern.test(text))?.[0] ??
+    "Sightseeing"
+  );
 }
 
+/** Reads "¥1,600", "1600 JPY", "~1600" or "1600円". */
 function parseCostJpy(raw: string): number {
-  const yenMatch = raw.match(/[¥￥]\s*([\d,]+)/);
-  if (yenMatch) return Number.parseInt(yenMatch[1].replace(/,/g, ""), 10) || 0;
-  const numOnly = raw.replace(/[,¥￥\s]/g, "");
-  if (/^\d+$/.test(numOnly)) return Number.parseInt(numOnly, 10) || 0;
-  return 0;
+  const match =
+    raw.match(/[¥￥]\s*([\d,]+)/) ??
+    raw.match(/([\d,]+)\s*(?:円|yen\b|jpy\b)/i) ??
+    raw.match(/^\s*~?\s*([\d,]+)\s*$/);
+  return match ? Number.parseInt(match[1].replace(/,/g, ""), 10) || 0 : 0;
+}
+
+/** Normalizes "7:30 PM" or "7:30" to 24-hour "19:30" / "07:30"; "" if invalid. */
+export function parseTime24h(raw: string): string {
+  const match = raw.match(/(\d{1,2}):(\d{2})\s*([ap])?\.?m?/i);
+  if (!match) return "";
+  let hour = Number(match[1]);
+  const minute = Number(match[2]);
+  const meridiem = match[3]?.toLowerCase();
+  if (meridiem === "p" && hour < 12) hour += 12;
+  if (meridiem === "a" && hour === 12) hour = 0;
+  if (hour > 23 || minute > 59) return "";
+  return `${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`;
+}
+
+/** Accepts ISO dates or anything with an explicit year ("April 10, 2027"). */
+function parseTripDate(raw: string): string {
+  const iso = raw.match(/\d{4}-\d{2}-\d{2}/)?.[0];
+  if (iso) return iso;
+  if (!/\b\d{4}\b/.test(raw)) return "";
+  const parsed = new Date(raw);
+  return Number.isNaN(parsed.getTime()) ? "" : getTodayDateKey(parsed);
 }
 
 function parseLatLng(raw: string): [number, number] | null {
@@ -165,8 +195,16 @@ export function parseTripTxt(rawText: string): ParsedTripResult {
   const lines = rawText
     .replace(/\r\n/g, "\n")
     .split("\n")
-    .map((l) => l.trim())
-    .filter((l) => l.length > 0 && !l.startsWith("```") && !l.startsWith("#"));
+    .map((l) => l.replace(/\*\*|__/g, "").trim()) // bold markers
+    // Keep "### Day 1" style headings, drop section titles such as "### Morning"
+    .filter((l) => !l.startsWith("#") || /^#+\s*(day\s*\d|trip\s*:|budget)/i.test(l))
+    .map((l) => l.replace(/^#+\s*/, ""))
+    .filter(
+      (l) =>
+        l.length > 0 &&
+        !l.startsWith("```") &&
+        !/^[-*_|:\s]+$/.test(l), // horizontal rules & table separators
+    );
 
   let tripName: string | undefined;
   let budgetUsd: number | undefined;
@@ -188,6 +226,9 @@ export function parseTripTxt(rawText: string): ParsedTripResult {
     return day;
   }
 
+  // Chat replies often open with a sentence or two before the itinerary
+  const hasDayHeaders = lines.some((l) => /^DAY\s*\d+/i.test(l));
+
   for (const line of lines) {
     // Optional metadata
     const nameMatch = line.match(/^TRIP\s*:\s*(.+)$/i);
@@ -207,13 +248,12 @@ export function parseTripTxt(rawText: string): ParsedTripResult {
 
     // Structured DAY line: DAY 1 | 2027-04-10 | Tokyo
     // Or natural Day line: Day 1: Tokyo / **Day 2 - Kyoto (April 11)**
-    const cleanLine = line.replace(/^\*+|\*+$/g, "").trim();
-    const dayPipe = cleanLine.match(/^DAY\s*(\d+)\s*\|\s*([^|]*)\|\s*(.+)$/i);
+    const dayPipe = line.match(/^DAY\s*(\d+)\s*\|\s*([^|]*)\|\s*(.+)$/i);
     if (dayPipe) {
-      ensureDay(Number.parseInt(dayPipe[1], 10), dayPipe[2].trim(), dayPipe[3].trim());
+      ensureDay(Number.parseInt(dayPipe[1], 10), parseTripDate(dayPipe[2]), dayPipe[3].trim());
       continue;
     }
-    const dayNatural = cleanLine.match(
+    const dayNatural = line.match(
       /^DAY\s*(\d+)\s*[:\-–—]?\s*(\d{4}-\d{2}-\d{2})?\s*[:\-–—]?\s*(.*)$/i,
     );
     if (dayNatural) {
@@ -226,6 +266,7 @@ export function parseTripTxt(rawText: string): ParsedTripResult {
     }
 
     if (!currentDay) {
+      if (hasDayHeaders) continue;
       ensureDay(1, "", "Tokyo");
     }
     const targetDay = currentDay!;
@@ -233,14 +274,19 @@ export function parseTripTxt(rawText: string): ParsedTripResult {
     // Pipe-delimited stop line:
     // 09:00 | Senso-ji Temple | Sightseeing | 0 | 35.7148,139.7967 | Notes
     if (line.includes("|")) {
-      const parts = line.split("|").map((p) => p.trim());
+      // Tolerate Markdown tables, which wrap each row in outer pipes
+      const parts = line
+        .replace(/^\||\|$/g, "")
+        .split("|")
+        .map((p) => p.trim());
+      if (/^time$/i.test(parts[0])) continue; // table header row
       const [rawTime = "", rawTitle = "", rawCat = "", rawCost = "", rawCoords = "", rawNotes = ""] = parts;
       const title = rawTitle || parts[0];
       if (!title) continue;
       const coords = parseLatLng(rawCoords) ?? guessCoords(`${title} ${rawNotes}`, targetDay.city);
       const stop: TripStop = {
         id: makeId("stop"),
-        time: rawTime.match(/\d{1,2}:\d{2}/)?.[0] ?? "",
+        time: parseTime24h(rawTime),
         title,
         category: normalizeCategory(rawCat, title),
         costJpy: parseCostJpy(rawCost),
@@ -257,8 +303,10 @@ export function parseTripTxt(rawText: string): ParsedTripResult {
     const stripped = line.replace(/^[-*•]\s*/, "").replace(/^\d+\.\s*/, "");
     if (stripped.length < 3) continue;
 
-    const timeMatch = stripped.match(/^(\d{1,2}:\d{2}\s*(?:AM|PM)?)\s*[:\-–—]?\s*/i);
-    const time = timeMatch ? timeMatch[1].trim() : "";
+    const timeMatch = stripped.match(
+      /^(\d{1,2}:\d{2}(?:\s*[ap]\.?m\b\.?)?)\s*[:\-–—]?\s*/i,
+    );
+    const time = timeMatch ? parseTime24h(timeMatch[1]) : "";
     let body = timeMatch ? stripped.slice(timeMatch[0].length) : stripped;
 
     const costJpy = parseCostJpy(body);

@@ -19,6 +19,8 @@ import {
   Trophy,
   X,
 } from "lucide-react";
+import { useConfirm } from "@/components/ConfirmDialog";
+import { NumberInput } from "@/components/NumberInput";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -73,6 +75,7 @@ interface ActiveWorkoutPanelProps {
   onFinishWorkout: () => CompletedWorkout | null;
   onDiscardWorkout: () => void;
   onSaveAsTemplate: () => WorkoutTemplate | null;
+  onDeleteTemplate: (id: string) => void;
 }
 
 export function ActiveWorkoutPanel({
@@ -102,6 +105,7 @@ export function ActiveWorkoutPanel({
   onFinishWorkout,
   onDiscardWorkout,
   onSaveAsTemplate,
+  onDeleteTemplate,
 }: ActiveWorkoutPanelProps) {
   const [editingTime, setEditingTime] = useState(false);
   const [timeDraft, setTimeDraft] = useState("");
@@ -114,6 +118,7 @@ export function ActiveWorkoutPanel({
     weight: number;
   } | null>(null);
   const [savedTpl, setSavedTpl] = useState(false);
+  const confirm = useConfirm();
 
   const { primaryMuscles, secondaryMuscles } = useMemo(() => {
     const primary = new Set<MuscleGroupId>();
@@ -158,9 +163,39 @@ export function ActiveWorkoutPanel({
     setEditingTime(false);
   }
 
-  function handleFinish() {
+  async function handleFinish() {
+    const anyDone = session?.exercises.some((ex) =>
+      ex.sets.some((set) => set.completed),
+    );
+    if (!anyDone) {
+      const ok = await confirm({
+        title: "Finish without any sets?",
+        description:
+          "No sets are ticked as done, so this workout would be saved empty.",
+        confirmLabel: "Finish anyway",
+      });
+      if (!ok) return;
+    }
     const result = onFinishWorkout();
     if (result) setSummary(result);
+  }
+
+  async function handleDiscard() {
+    const ok = await confirm({
+      title: "Discard this workout?",
+      description: "The timer and every set you logged will be lost.",
+      confirmLabel: "Discard",
+    });
+    if (ok) onDiscardWorkout();
+  }
+
+  async function handleDeleteTemplate(tpl: WorkoutTemplate) {
+    const ok = await confirm({
+      title: `Delete ${tpl.name}?`,
+      description: "The template is removed. Past workouts are kept.",
+      confirmLabel: "Delete template",
+    });
+    if (ok) onDeleteTemplate(tpl.id);
   }
 
   // ============ NO ACTIVE SESSION → SHOW PRE-MADE TEMPLATES ============
@@ -228,9 +263,22 @@ export function ActiveWorkoutPanel({
                         {tpl.name}
                       </h3>
                     </div>
-                    <span className="font-mono text-[10px] text-[#6e6e6b]">
-                      {tpl.exerciseIds.length} lifts
-                    </span>
+                    <div className="flex shrink-0 items-center gap-1">
+                      <span className="font-mono text-[10px] text-ink-muted">
+                        {tpl.exerciseIds.length} lifts
+                      </span>
+                      {tpl.isCustom && (
+                        <button
+                          type="button"
+                          onClick={() => void handleDeleteTemplate(tpl)}
+                          aria-label={`Delete template ${tpl.name}`}
+                          title="Delete template"
+                          className="rounded p-1.5 text-ink-muted hover:bg-red-500/15 hover:text-red-300"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      )}
+                    </div>
                   </div>
                   <p className="mt-1 text-[12px] text-[#a1a19e]">
                     {tpl.description}
@@ -265,7 +313,7 @@ export function ActiveWorkoutPanel({
 
         {/* Finish summary dialog */}
         <Dialog open={!!summary} onOpenChange={(o) => !o && setSummary(null)}>
-          <DialogContent className="border-white/[0.1] bg-[#191919] text-[#ececea] sm:max-w-md">
+          <DialogContent className="border-white/[0.1] bg-sidebar text-[#ececea] sm:max-w-md">
             <DialogHeader>
               <DialogTitle className="flex items-center gap-2 text-lg">
                 <Trophy
@@ -280,32 +328,32 @@ export function ActiveWorkoutPanel({
             </DialogHeader>
             {summary && (
               <div className="grid grid-cols-2 gap-2.5 pt-2">
-                <div className="rounded-xl border border-white/[0.08] bg-[#202020] p-3">
-                  <div className="text-[10px] text-[#6e6e6b] uppercase">
+                <div className="rounded-xl border border-white/[0.08] bg-card p-3">
+                  <div className="text-[10px] text-ink-muted uppercase">
                     Duration
                   </div>
                   <div className="mt-0.5 font-mono text-lg font-semibold">
                     {formatDurationClock(summary.durationSeconds)}
                   </div>
                 </div>
-                <div className="rounded-xl border border-white/[0.08] bg-[#202020] p-3">
-                  <div className="text-[10px] text-[#6e6e6b] uppercase">
+                <div className="rounded-xl border border-white/[0.08] bg-card p-3">
+                  <div className="text-[10px] text-ink-muted uppercase">
                     Volume
                   </div>
                   <div className="mt-0.5 font-mono text-lg font-semibold">
                     {summary.totalVolume.toLocaleString()} {summary.unit}
                   </div>
                 </div>
-                <div className="rounded-xl border border-white/[0.08] bg-[#202020] p-3">
-                  <div className="text-[10px] text-[#6e6e6b] uppercase">
+                <div className="rounded-xl border border-white/[0.08] bg-card p-3">
+                  <div className="text-[10px] text-ink-muted uppercase">
                     Sets Done
                   </div>
                   <div className="mt-0.5 font-mono text-lg font-semibold">
                     {summary.setsCompleted}
                   </div>
                 </div>
-                <div className="rounded-xl border border-white/[0.08] bg-[#202020] p-3">
-                  <div className="text-[10px] text-[#6e6e6b] uppercase">
+                <div className="rounded-xl border border-white/[0.08] bg-card p-3">
+                  <div className="text-[10px] text-ink-muted uppercase">
                     New PRs
                   </div>
                   <div
@@ -376,7 +424,7 @@ export function ActiveWorkoutPanel({
                 />
                 {isTimerRunning ? "Live" : "Paused"}
               </span>
-              <span className="font-mono text-[11px] text-[#6e6e6b]">
+              <span className="font-mono text-[11px] text-ink-muted">
                 {completedSets}/{totalSets} sets ·{" "}
                 {Math.round(liveVolume).toLocaleString()} {unit}
               </span>
@@ -404,6 +452,8 @@ export function ActiveWorkoutPanel({
                 <div className="flex items-center gap-1">
                   <input
                     type="number"
+                    inputMode="numeric"
+                    aria-label="Workout minutes"
                     min={0}
                     step="1"
                     autoFocus
@@ -416,7 +466,7 @@ export function ActiveWorkoutPanel({
                     }}
                     className="w-12 bg-transparent font-mono text-base font-semibold text-[#ececea] outline-none"
                   />
-                  <span className="text-[10px] text-[#6e6e6b]">min</span>
+                  <span className="text-[10px] text-ink-muted">min</span>
                   <button
                     type="button"
                     onMouseDown={(e) => {
@@ -437,7 +487,7 @@ export function ActiveWorkoutPanel({
                   className="group inline-flex items-center gap-1.5 font-mono text-lg font-semibold text-[#ececea] hover:text-[var(--ws-accent)]"
                 >
                   <span>{formatDurationClock(elapsedSeconds)}</span>
-                  <Pencil className="h-3 w-3 opacity-0 transition-opacity group-hover:opacity-70" />
+                  <Pencil className="h-3 w-3 reveal-on-hover transition-opacity" />
                 </button>
               )}
 
@@ -484,7 +534,7 @@ export function ActiveWorkoutPanel({
 
             <Button
               size="sm"
-              onClick={handleFinish}
+              onClick={() => void handleFinish()}
               className="gap-1.5 border-transparent text-[#141414] hover:opacity-90"
               style={{ backgroundColor: "var(--ws-accent)" }}
             >
@@ -519,10 +569,10 @@ export function ActiveWorkoutPanel({
 
             <button
               type="button"
-              onClick={onDiscardWorkout}
+              onClick={() => void handleDiscard()}
               title="Discard active workout"
               aria-label="Discard workout"
-              className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/[0.08] text-[#6e6e6b] hover:bg-red-500/15 hover:text-red-300"
+              className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/[0.08] text-ink-muted hover:bg-red-500/15 hover:text-red-300"
             >
               <Trash2 className="h-3.5 w-3.5" />
             </button>
@@ -569,7 +619,7 @@ export function ActiveWorkoutPanel({
                   <button
                     type="button"
                     onClick={() => onSetRestSeconds(0)}
-                    className="ml-1 rounded p-1 text-[#6e6e6b] hover:text-[#ececea]"
+                    className="ml-1 rounded p-1 text-ink-muted hover:text-[#ececea]"
                     aria-label="Dismiss rest timer"
                   >
                     <X className="h-3 w-3" />
@@ -586,11 +636,11 @@ export function ActiveWorkoutPanel({
         <div className="space-y-3.5 lg:col-span-8">
           {session.exercises.length === 0 ? (
             <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-white/[0.12] px-6 py-12 text-center">
-              <Dumbbell className="mb-2 h-6 w-6 text-[#6e6e6b]" />
+              <Dumbbell className="mb-2 h-6 w-6 text-ink-muted" />
               <p className="text-[13px] font-medium text-[#ececea]">
                 No exercises added yet
               </p>
-              <p className="mt-1 text-[12px] text-[#6e6e6b]">
+              <p className="mt-1 text-[12px] text-ink-muted">
                 Tap &ldquo;Add Exercise&rdquo; to pick from 45+ commercial gym
                 lifts or your custom entries.
               </p>
@@ -628,7 +678,7 @@ export function ActiveWorkoutPanel({
                           {rank.label}
                         </span>
                       </div>
-                      <p className="mt-0.5 truncate text-[10px] text-[#6e6e6b]">
+                      <p className="mt-0.5 truncate text-[10px] text-ink-muted">
                         {def.primaryMuscles
                           .map((m) => MUSCLE_LABELS[m])
                           .join(", ")}
@@ -643,27 +693,27 @@ export function ActiveWorkoutPanel({
                       type="button"
                       onClick={() => onRemoveExercise(wx.id)}
                       aria-label={`Remove ${def.name}`}
-                      className="rounded-lg p-1.5 text-[#6e6e6b] hover:bg-red-500/15 hover:text-red-300"
+                      className="rounded-lg p-1.5 text-ink-muted hover:bg-red-500/15 hover:text-red-300"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>
                   </div>
 
                   {/* Sets table */}
-                  <div className="px-4 py-3">
-                    <div className="mb-2 grid grid-cols-[36px_1fr_1fr_46px_28px] gap-2 px-1 text-[10px] font-medium tracking-wider text-[#6e6e6b] uppercase">
+                  <div className="px-3 py-3 sm:px-4">
+                    <div className="mb-2 grid grid-cols-[30px_minmax(0,1.3fr)_minmax(0,1fr)_40px_28px] gap-1.5 px-1 text-[10px] sm:gap-2 font-medium tracking-wider text-ink-muted uppercase">
                       <span>Set</span>
                       <span>{def.isBodyweight ? `+Wt (${unit})` : unit}</span>
                       <span>Reps</span>
                       <span className="text-center">Done</span>
-                      <span />
+                      <span aria-hidden="true" />
                     </div>
 
                     <div className="space-y-1.5">
                       {wx.sets.map((set, idx) => (
                         <div
                           key={set.id}
-                          className={`grid grid-cols-[36px_1fr_1fr_46px_28px] items-center gap-2 rounded-lg px-1 py-1 transition-colors ${
+                          className={`grid grid-cols-[30px_minmax(0,1.3fr)_minmax(0,1fr)_40px_28px] items-center gap-1.5 rounded-lg px-1 py-1 transition-colors sm:gap-2 ${
                             set.completed ? "bg-emerald-500/[0.08]" : ""
                           }`}
                         >
@@ -678,19 +728,14 @@ export function ActiveWorkoutPanel({
                           </div>
 
                           <div className="flex items-center gap-1">
-                            <input
-                              type="number"
-                              inputMode="decimal"
-                              min={0}
+                            <NumberInput
                               step="2.5"
                               value={set.weight}
-                              onChange={(e) =>
-                                onUpdateSet(wx.id, set.id, {
-                                  weight: Number.parseFloat(e.target.value) || 0,
-                                })
+                              onValueChange={(weight) =>
+                                onUpdateSet(wx.id, set.id, { weight })
                               }
                               aria-label={`Set ${idx + 1} weight`}
-                              className="w-full rounded-md border border-white/[0.09] bg-[#141414] px-2.5 py-1.5 font-mono text-[13px] text-[#ececea] focus:border-white/[0.25] focus:outline-none"
+                              className="w-full rounded-md border border-white/[0.09] bg-canvas px-2.5 py-1.5 font-mono text-[13px] text-[#ececea] focus:border-white/[0.25] focus:outline-none"
                             />
                             {def.equipment === "Barbell" && (
                               <button
@@ -711,27 +756,24 @@ export function ActiveWorkoutPanel({
                             )}
                           </div>
 
-                          <input
-                            type="number"
-                            inputMode="numeric"
-                            min={0}
+                          <NumberInput
+                            integer
                             step="1"
                             value={set.reps}
-                            onChange={(e) =>
-                              onUpdateSet(wx.id, set.id, {
-                                reps: Number.parseInt(e.target.value, 10) || 0,
-                              })
+                            onValueChange={(reps) =>
+                              onUpdateSet(wx.id, set.id, { reps })
                             }
                             aria-label={`Set ${idx + 1} reps`}
-                            className="w-full rounded-md border border-white/[0.09] bg-[#141414] px-2.5 py-1.5 font-mono text-[13px] text-[#ececea] focus:border-white/[0.25] focus:outline-none"
+                            className="w-full rounded-md border border-white/[0.09] bg-canvas px-2.5 py-1.5 font-mono text-[13px] text-[#ececea] focus:border-white/[0.25] focus:outline-none"
                           />
 
                           <div className="flex justify-center">
                             <button
                               type="button"
                               onClick={() => onToggleSetComplete(wx.id, set.id)}
-                              aria-label={`Complete set ${idx + 1}`}
-                              className={`flex h-7 w-7 items-center justify-center rounded-lg border transition-all active:scale-90 ${
+                              aria-label={`Set ${idx + 1} done`}
+                              aria-pressed={set.completed}
+                              className={`flex h-8 w-8 items-center justify-center rounded-lg border transition-all active:scale-90 ${
                                 set.completed
                                   ? "border-transparent bg-emerald-500 text-[#141414]"
                                   : "border-white/[0.15] bg-white/[0.04] text-[#a1a19e] hover:border-white/[0.3]"
@@ -745,7 +787,7 @@ export function ActiveWorkoutPanel({
                             type="button"
                             onClick={() => onRemoveSet(wx.id, set.id)}
                             aria-label={`Delete set ${idx + 1}`}
-                            className="flex h-6 w-6 items-center justify-center rounded text-[#6e6e6b] hover:bg-red-500/15 hover:text-red-300"
+                            className="flex h-8 w-7 items-center justify-center rounded text-ink-muted hover:bg-red-500/15 hover:text-red-300"
                           >
                             <X className="h-3 w-3" />
                           </button>
@@ -780,13 +822,13 @@ export function ActiveWorkoutPanel({
         {/* Live Session Muscle Map */}
         <aside className="lg:col-span-4">
           <div
-            className="sticky top-4 rounded-2xl border border-white/[0.08] p-4"
+            className="lg:sticky lg:top-4 rounded-2xl border border-white/[0.08] p-4"
             style={{ backgroundColor: "var(--bg-card)" }}
           >
             <h3 className="text-[13px] font-semibold text-[#ececea]">
               Session Muscle Map
             </h3>
-            <p className="mb-2 text-[11px] text-[#6e6e6b]">
+            <p className="mb-2 text-[11px] text-ink-muted">
               Highlights every muscle targeted by this workout.
             </p>
             <MuscleMap
@@ -800,7 +842,7 @@ export function ActiveWorkoutPanel({
 
       {/* Add Exercise Picker Modal */}
       <Dialog open={pickerOpen} onOpenChange={setPickerOpen}>
-        <DialogContent className="border-white/[0.1] bg-[#191919] text-[#ececea] sm:max-w-lg">
+        <DialogContent className="border-white/[0.1] bg-sidebar text-[#ececea] sm:max-w-lg">
           <DialogHeader>
             <DialogTitle>Add Exercise</DialogTitle>
             <DialogDescription className="text-[#a1a19e]">
@@ -808,16 +850,22 @@ export function ActiveWorkoutPanel({
             </DialogDescription>
           </DialogHeader>
           <div className="relative">
-            <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#6e6e6b]" />
+            <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-ink-muted" />
             <input
               type="text"
               value={pickerQuery}
               onChange={(e) => setPickerQuery(e.target.value)}
               placeholder="Search exercise, muscle, or equipment…"
-              className="w-full rounded-lg border border-white/[0.1] bg-[#141414] py-2 pr-3 pl-9 text-[13px] text-[#ececea] placeholder:text-[#6e6e6b] focus:border-white/[0.25] focus:outline-none"
+              aria-label="Search exercises"
+              className="w-full rounded-lg border border-white/[0.1] bg-canvas py-2 pr-3 pl-9 text-[13px] text-[#ececea] placeholder:text-ink-muted focus:border-white/[0.25] focus:outline-none"
             />
           </div>
           <div className="max-h-[320px] space-y-1.5 overflow-y-auto pr-1">
+            {pickerResults.length === 0 && (
+              <p className="py-8 text-center text-[12px] text-ink-muted">
+                No matching exercises. Add your own from Library → Custom.
+              </p>
+            )}
             {pickerResults.map((ex) => (
               <button
                 key={ex.id}
@@ -827,13 +875,13 @@ export function ActiveWorkoutPanel({
                   setPickerOpen(false);
                   setPickerQuery("");
                 }}
-                className="flex w-full items-center justify-between gap-3 rounded-xl border border-white/[0.07] bg-[#202020] px-3 py-2.5 text-left transition-colors hover:border-white/[0.18] hover:bg-white/[0.06]"
+                className="flex w-full items-center justify-between gap-3 rounded-xl border border-white/[0.07] bg-card px-3 py-2.5 text-left transition-colors hover:border-white/[0.18] hover:bg-white/[0.06]"
               >
                 <div className="min-w-0">
                   <div className="truncate text-[13px] font-medium text-[#ececea]">
                     {ex.name}
                   </div>
-                  <div className="truncate text-[10px] text-[#6e6e6b]">
+                  <div className="truncate text-[10px] text-ink-muted">
                     {ex.equipment} ·{" "}
                     {ex.primaryMuscles.map((m) => MUSCLE_LABELS[m]).join(", ")}
                   </div>

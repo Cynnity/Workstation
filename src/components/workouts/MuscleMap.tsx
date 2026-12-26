@@ -48,7 +48,7 @@ export function MuscleMap({
   }
 
   function isLit(muscle: MuscleGroupId): boolean {
-    if (muscleColors?.[muscle] && muscleColors[muscle] !== "#6e6e6b") return true;
+    if (muscleColors?.[muscle] && muscleColors[muscle] !== UNTARGETED) return true;
     return primaryMuscles.includes(muscle) || secondaryMuscles.includes(muscle);
   }
 
@@ -108,8 +108,8 @@ export function MuscleMap({
             )}
           </div>
         ) : (
-          <span className="text-[10px] text-[#6e6e6b]">
-            {onSelectMuscle ? "Hover or click a muscle group" : "Anterior · Posterior"}
+          <span className="text-[10px] text-ink-muted">
+            {onSelectMuscle ? "Hover or tap a muscle group" : "Anterior · Posterior"}
           </span>
         )}
       </div>
@@ -138,7 +138,7 @@ export function MuscleMap({
           x="105"
           y="18"
           textAnchor="middle"
-          fill="#6e6e6b"
+          fill="var(--text-muted)"
           fontSize="10"
           fontWeight="600"
           letterSpacing="1.6"
@@ -149,7 +149,7 @@ export function MuscleMap({
           x="315"
           y="18"
           textAnchor="middle"
-          fill="#6e6e6b"
+          fill="var(--text-muted)"
           fontSize="10"
           fontWeight="600"
           letterSpacing="1.6"

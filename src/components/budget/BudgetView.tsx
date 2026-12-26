@@ -9,6 +9,7 @@ import {
   Trash2,
   X,
 } from "lucide-react";
+import { useConfirm } from "@/components/ConfirmDialog";
 import { Button } from "@/components/ui/button";
 import { formatCurrency, formatMonthLabel } from "@/lib/budget";
 import type {
@@ -71,7 +72,11 @@ export function BudgetView({
   onClearMonthExpenses,
   onOpenCurrency,
 }: BudgetViewProps) {
-  const [filterCategoryId, setFilterCategoryId] = useState<string | null>(null);
+  const [pickedCategoryId, setFilterCategoryId] = useState<string | null>(null);
+  const confirm = useConfirm();
+  // Drops the filter if its category has been deleted
+  const filterCat = categories.find((c) => c.id === pickedCategoryId);
+  const filterCategoryId = filterCat?.id ?? null;
 
   const visibleExpenses = useMemo(() => {
     if (!filterCategoryId) return metrics.monthExpenses;
@@ -80,8 +85,30 @@ export function BudgetView({
     );
   }, [metrics.monthExpenses, filterCategoryId]);
 
-  const filterCat = categories.find((c) => c.id === filterCategoryId);
   const isCurrentMonth = selectedMonth === currentMonthKey;
+
+  async function handleClearMonth() {
+    const count = metrics.monthExpenses.length;
+    const ok = await confirm({
+      title: `Clear ${formatMonthLabel(selectedMonth)}?`,
+      description: `${count} logged ${
+        count === 1 ? "expense" : "expenses"
+      } will be deleted. This can't be undone.`,
+      confirmLabel: "Clear month",
+    });
+    if (ok) onClearMonthExpenses();
+  }
+
+  async function handleDeleteCategory(categoryId: string) {
+    const category = categories.find((c) => c.id === categoryId);
+    const ok = await confirm({
+      title: `Delete ${category?.name ?? "category"}?`,
+      description:
+        "Its budget cap is removed. Expenses already logged are kept and shown as Other.",
+      confirmLabel: "Delete category",
+    });
+    if (ok) onDeleteCategory(categoryId);
+  }
 
   return (
     <motion.div
@@ -168,7 +195,7 @@ export function BudgetView({
             onSelectCategory={setFilterCategoryId}
             onUpdateLimit={onUpdateCategoryLimit}
             onAddCategory={onAddCategory}
-            onDeleteCategory={onDeleteCategory}
+            onDeleteCategory={(id) => void handleDeleteCategory(id)}
           />
 
           {/* Recent Expenses Log */}
@@ -188,6 +215,7 @@ export function BudgetView({
                   <button
                     type="button"
                     onClick={() => setFilterCategoryId(null)}
+                    aria-label={`Clear ${filterCat.name} filter`}
                     className="inline-flex items-center gap-1 rounded-full bg-white/[0.07] px-2 py-0.5 text-[10px] text-[#ececea] hover:bg-white/[0.12]"
                   >
                     <span
@@ -203,8 +231,8 @@ export function BudgetView({
               {metrics.monthExpenses.length > 0 && (
                 <button
                   type="button"
-                  onClick={onClearMonthExpenses}
-                  className="text-[11px] text-[#6e6e6b] transition-colors hover:text-red-300"
+                  onClick={() => void handleClearMonth()}
+                  className="text-[11px] text-ink-muted transition-colors hover:text-red-300"
                 >
                   Clear month
                 </button>
@@ -214,7 +242,7 @@ export function BudgetView({
             <div className="mt-3.5 space-y-1.5">
               {visibleExpenses.length === 0 ? (
                 <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-white/[0.1] px-4 py-8 text-center">
-                  <ReceiptText className="mb-2 h-5 w-5 text-[#6e6e6b]" />
+                  <ReceiptText className="mb-2 h-5 w-5 text-ink-muted" />
                   <p className="text-[12px] text-[#a1a19e]">
                     {filterCat
                       ? `No expenses in ${filterCat.name} for ${formatMonthLabel(selectedMonth)}.`
@@ -246,7 +274,7 @@ export function BudgetView({
                             <div className="truncate text-[13px] font-medium text-[#ececea]">
                               {exp.merchant}
                             </div>
-                            <div className="truncate text-[10px] text-[#6e6e6b]">
+                            <div className="truncate text-[10px] text-ink-muted">
                               {cat?.name ?? "Other"} · {exp.date}
                             </div>
                           </div>
@@ -260,7 +288,7 @@ export function BudgetView({
                             type="button"
                             onClick={() => onDeleteExpense(exp.id)}
                             aria-label={`Delete ${exp.merchant}`}
-                            className="rounded p-1 text-[#6e6e6b] opacity-0 transition-all group-hover:opacity-100 hover:bg-red-500/15 hover:text-red-300"
+                            className="rounded p-1.5 text-ink-muted reveal-on-hover transition-all hover:bg-red-500/15 hover:text-red-300"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
                           </button>

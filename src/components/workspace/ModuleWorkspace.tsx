@@ -8,6 +8,7 @@ import {
   Search,
   Table2,
 } from "lucide-react";
+import { useConfirm } from "@/components/ConfirmDialog";
 import { Button } from "@/components/ui/button";
 import { MODULE_SCHEMAS } from "@/lib/workspaceSeed";
 import type {
@@ -59,6 +60,7 @@ export function ModuleWorkspace({
   const [query, setQuery] = useState("");
   const [activeTag, setActiveTag] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const confirm = useConfirm();
 
   const selectedItem = useMemo(
     () => items.find((i) => i.id === selectedId) ?? null,
@@ -79,8 +81,23 @@ export function ModuleWorkspace({
   }, [items, query, activeTag]);
 
   function handleCreate(date?: string) {
-    const created = onCreateItem(date ? { date } : undefined);
+    // Inherit the active filters, or the new item would be hidden right away
+    const created = onCreateItem({
+      ...(date && { date }),
+      ...(activeTag && { tag: activeTag }),
+    });
+    setQuery("");
     setSelectedId(created.id);
+  }
+
+  async function handleDelete(id: string) {
+    const target = items.find((i) => i.id === id);
+    const ok = await confirm({
+      title: `Delete “${target?.title || "Untitled"}”?`,
+      description: "The entry and its note are removed from this device.",
+      confirmLabel: "Delete",
+    });
+    if (ok) onDeleteItem(id);
   }
 
   return (
@@ -97,7 +114,7 @@ export function ModuleWorkspace({
           <div
             className="inline-flex items-center gap-0.5 rounded-full border border-white/[0.08] p-1"
             style={{ backgroundColor: "var(--bg-sidebar)" }}
-            role="tablist"
+            role="group"
             aria-label="Workspace view mode"
           >
             {VIEWS.map((v) => {
@@ -107,8 +124,7 @@ export function ModuleWorkspace({
                 <button
                   key={v.id}
                   type="button"
-                  role="tab"
-                  aria-selected={active}
+                  aria-pressed={active}
                   onClick={() => setView(v.id)}
                   className={`relative inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[12px] font-medium transition-colors ${
                     active
@@ -146,15 +162,16 @@ export function ModuleWorkspace({
           </span>
         </div>
 
-        <div className="flex items-center gap-2">
-          <div className="relative">
-            <Search className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-[#6e6e6b]" />
+        <div className="flex w-full items-center gap-2 sm:w-auto">
+          <div className="relative flex-1 sm:flex-none">
+            <Search className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-ink-muted" />
             <input
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder={`Filter ${schema.label.toLowerCase()}…`}
-              className="h-8 w-36 rounded-lg border border-white/[0.09] bg-white/[0.03] pr-2.5 pl-8 text-[12px] text-[#ececea] placeholder:text-[#6e6e6b] focus:border-white/[0.2] focus:outline-none sm:w-44"
+              aria-label={`Filter ${schema.label.toLowerCase()}`}
+              className="h-8 w-full rounded-lg border border-white/[0.09] bg-white/[0.03] pr-2.5 pl-8 text-[12px] text-[#ececea] placeholder:text-ink-muted focus:border-white/[0.2] focus:outline-none sm:w-44"
             />
           </div>
           <Button
@@ -174,6 +191,7 @@ export function ModuleWorkspace({
         <button
           type="button"
           onClick={() => setActiveTag(null)}
+          aria-pressed={activeTag === null}
           className={`rounded-full border px-2.5 py-0.5 text-[11px] font-medium transition-colors ${
             activeTag === null
               ? "border-transparent text-[#141414]"
@@ -194,6 +212,7 @@ export function ModuleWorkspace({
               key={tag}
               type="button"
               onClick={() => setActiveTag(active ? null : tag)}
+              aria-pressed={active}
               className={`rounded-full border px-2.5 py-0.5 text-[11px] font-medium transition-colors ${
                 active
                   ? "border-white/25 bg-white/[0.1] text-[#ececea]"
@@ -230,7 +249,7 @@ export function ModuleWorkspace({
           schema={schema}
           onSelectItem={(item) => setSelectedId(item.id)}
           onCycleStatus={onCycleStatus}
-          onDeleteItem={onDeleteItem}
+          onDeleteItem={(id) => void handleDelete(id)}
           onCreate={() => handleCreate()}
         />
       )}

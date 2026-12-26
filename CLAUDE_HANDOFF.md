@@ -75,16 +75,27 @@ npm.cmd run tauri build  # Build standalone .exe / .msi installer
    - Weather city selector (Open-Meteo Geocoding), portable **Export / Restore full `.json` backup**, **Dropbox OAuth 2.0 PKCE** flow, and **Tauri Local Dropbox Folder** path config.
 
 8. **Mobile PWA Polish**
-   - `MobileBottomBar.tsx` thumb-friendly bottom nav (`< 768px`), `inputMode="decimal" / "numeric"` on numeric fields, and `React.lazy()` code-splitting (`index.js` cut from `1.39 MB` → `716.5 KB` / `230.6 KB` gzip).
+   - `MobileBottomBar.tsx` thumb-friendly bottom nav (`< 768px`), `inputMode="decimal" / "numeric"` on numeric fields, and `React.lazy()` code-splitting plus separate `react` / `motion` / `ui` vendor chunks (`index.js` is about `308 KB` / `96 KB` gzip).
 
 ---
 
 ## Known Polish Opportunities (Great Areas for Review)
 1. **Live Spotify OAuth 2.0 PKCE** + global auto-hiding *"Now Playing"* mini-pill (currently a styled placeholder widget).
 2. **Custom Focus Mode Creator** (UI to create/edit/delete Focus Modes, pick tabs & custom accent).
-3. **Budget & Workouts Extras:** Spend breakdown chart / CSV import; per-exercise 1RM sparkline charts; editing past completed workouts or deleting custom templates; confirming before `Reset` wipes workout ranks.
+3. **Budget & Workouts Extras:** Spend breakdown chart / CSV import; per-exercise 1RM sparkline charts; editing past completed workouts.
 4. **Japan Trip Extras:** Flights / hotels / confirmation-code pinned card strip above Day 1; offline map tile caching strategy; edit existing stop details (not just add/delete/reorder).
 5. **Markdown vs HTML in `pages/<id>.md`:** TipTap currently reads/writes HTML via `getHTML()`; converting cleanly to/from real Markdown (e.g. `tiptap-markdown` or Turndown/Marked) would make Dropbox `.md` files cleaner in external editors like Obsidian.
 6. **Desktop/PWA Sync Two-Way Merge:** `syncAllToDropbox()` currently uploads local files (`overwrite`); adding timestamp/conflict-aware pull-and-merge would make true two-way multi-device sync airtight.
-7. **Bundle & Accessibility Audit:** Split `motion` / `radix` vendor chunks further (`manualChunks`), replace native `select` elements with styled shadcn `Select` where desired, and verify full keyboard navigation & narrow-phone layouts (`390px`).
-8. **Window Branding:** `productName` in `src-tauri/tauri.conf.json` is still `my-workstation` (window title is `Workstation`); updating bundle metadata & custom app icons gives a cleaner installed Start Menu entry.
+7. **Installer icons:** `productName` is now `Workstation`; custom app icons are still to do.
+
+---
+
+## Conventions Worth Knowing
+- **Destructive actions** go through `useConfirm()` (`src/components/ConfirmDialog.tsx`).
+- **Editable numbers** in the workout logger use `NumberInput`, which allows an empty field while typing.
+- **Row actions** use the `reveal-on-hover` utility, so they stay visible on touch screens.
+- **Colors:** use `text-ink-muted`, `bg-canvas`, `bg-sidebar` and `bg-card` instead of hex values, so the Obsidian preset applies.
+- **Backups** leave out device-only settings such as Dropbox tokens and the local folder path.
+- **Predicted Income** carries forward from the latest earlier month until a month has its own value.
+- **Desktop folder:** connecting one keeps files already in it and copies in only what is missing.
+- **CSP:** `src-tauri/tauri.conf.json` lists the allowed hosts. Add new API or image hosts there, or they fail only in the desktop app.

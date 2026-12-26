@@ -67,7 +67,7 @@ export function BudgetHero({ metrics, onUpdateIncome }: BudgetHeroProps) {
           <div className="flex items-center gap-2 text-[11px] font-medium tracking-wider text-[#a1a19e] uppercase">
             <span>Safe to Spend</span>
             <span className="h-1 w-1 rounded-full bg-white/25" />
-            <span className="text-[#6e6e6b] normal-case tracking-normal">
+            <span className="text-ink-muted normal-case tracking-normal">
               Income minus auto-deducted bills &amp; spend
             </span>
           </div>
@@ -104,7 +104,7 @@ export function BudgetHero({ metrics, onUpdateIncome }: BudgetHeroProps) {
             </span>
           </div>
 
-          <p className="mt-1.5 text-[12px] text-[#6e6e6b]">
+          <p className="mt-1.5 text-[12px] text-ink-muted">
             {metrics.daysRemaining > 0
               ? `${metrics.daysRemaining} ${
                   metrics.daysRemaining === 1 ? "day" : "days"
@@ -120,7 +120,7 @@ export function BudgetHero({ metrics, onUpdateIncome }: BudgetHeroProps) {
             className="rounded-xl border border-white/[0.08] px-3.5 py-2.5"
             style={{ backgroundColor: "var(--bg-sidebar)" }}
           >
-            <div className="flex items-center justify-between gap-2 text-[10px] font-medium tracking-wider text-[#6e6e6b] uppercase">
+            <div className="flex items-center justify-between gap-2 text-[10px] font-medium tracking-wider text-ink-muted uppercase">
               <span>Income</span>
               {!editingIncome && (
                 <button
@@ -128,7 +128,7 @@ export function BudgetHero({ metrics, onUpdateIncome }: BudgetHeroProps) {
                   onClick={() => setEditingIncome(true)}
                   aria-label="Edit predicted income"
                   title="Edit predicted income"
-                  className="text-[#6e6e6b] transition-colors hover:text-[#ececea]"
+                  className="text-ink-muted transition-colors hover:text-[#ececea]"
                 >
                   <Pencil className="h-3 w-3" />
                 </button>
@@ -136,9 +136,11 @@ export function BudgetHero({ metrics, onUpdateIncome }: BudgetHeroProps) {
             </div>
             {editingIncome ? (
               <div className="mt-1 flex items-center gap-1">
-                <span className="font-mono text-sm text-[#6e6e6b]">$</span>
+                <span className="font-mono text-sm text-ink-muted">$</span>
                 <input
                   type="number"
+                  inputMode="decimal"
+                  aria-label="Predicted income"
                   min={0}
                   step="0.01"
                   autoFocus
@@ -183,7 +185,7 @@ export function BudgetHero({ metrics, onUpdateIncome }: BudgetHeroProps) {
             className="rounded-xl border border-white/[0.08] px-3.5 py-2.5"
             style={{ backgroundColor: "var(--bg-sidebar)" }}
           >
-            <div className="text-[10px] font-medium tracking-wider text-[#6e6e6b] uppercase">
+            <div className="text-[10px] font-medium tracking-wider text-ink-muted uppercase">
               Bills
             </div>
             <div className="mt-1 font-mono text-lg font-semibold text-[#d4a574]">
@@ -196,7 +198,7 @@ export function BudgetHero({ metrics, onUpdateIncome }: BudgetHeroProps) {
             className="rounded-xl border border-white/[0.08] px-3.5 py-2.5"
             style={{ backgroundColor: "var(--bg-sidebar)" }}
           >
-            <div className="text-[10px] font-medium tracking-wider text-[#6e6e6b] uppercase">
+            <div className="text-[10px] font-medium tracking-wider text-ink-muted uppercase">
               Spent
             </div>
             <div className="mt-1 font-mono text-lg font-semibold text-[#a1a19e]">
@@ -233,7 +235,7 @@ export function BudgetHero({ metrics, onUpdateIncome }: BudgetHeroProps) {
           />
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#6e6e6b]">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-ink-muted">
           <div className="flex flex-wrap items-center gap-4">
             <span className="inline-flex items-center gap-1.5">
               <span className="h-2 w-2 rounded-full bg-[#d4a574]/85" />

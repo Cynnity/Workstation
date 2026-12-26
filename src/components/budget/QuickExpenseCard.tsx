@@ -71,7 +71,7 @@ export function QuickExpenseCard({
         <h2 className="text-[14px] font-semibold tracking-tight text-[#ececea]">
           Quick Expense Log
         </h2>
-        <p className="text-[11px] text-[#6e6e6b]">
+        <p className="text-[11px] text-ink-muted">
           Logs straight into Safe to Spend and today&apos;s streak.
         </p>
       </div>
@@ -79,7 +79,7 @@ export function QuickExpenseCard({
       <form onSubmit={handleSubmit} className="space-y-2.5">
         <div className="grid grid-cols-5 gap-2">
           <div className="relative col-span-2">
-            <span className="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 font-mono text-[13px] text-[#6e6e6b]">
+            <span className="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 font-mono text-[13px] text-ink-muted">
               $
             </span>
             <input
@@ -92,7 +92,7 @@ export function QuickExpenseCard({
               onChange={(e) => setAmount(e.target.value)}
               placeholder="0.00"
               aria-label="Expense amount"
-              className="w-full rounded-lg border border-white/[0.09] bg-white/[0.03] py-2 pr-2.5 pl-6 font-mono text-[13px] text-[#ececea] placeholder:text-[#6e6e6b] focus:border-white/[0.22] focus:outline-none"
+              className="w-full rounded-lg border border-white/[0.09] bg-white/[0.03] py-2 pr-2.5 pl-6 font-mono text-[13px] text-[#ececea] placeholder:text-ink-muted focus:border-white/[0.22] focus:outline-none"
             />
           </div>
           <input
@@ -101,7 +101,7 @@ export function QuickExpenseCard({
             onChange={(e) => setMerchant(e.target.value)}
             placeholder="Merchant or note"
             aria-label="Merchant or description"
-            className="col-span-3 rounded-lg border border-white/[0.09] bg-white/[0.03] px-2.5 py-2 text-[13px] text-[#ececea] placeholder:text-[#6e6e6b] focus:border-white/[0.22] focus:outline-none"
+            className="col-span-3 rounded-lg border border-white/[0.09] bg-white/[0.03] px-2.5 py-2 text-[13px] text-[#ececea] placeholder:text-ink-muted focus:border-white/[0.22] focus:outline-none"
           />
         </div>
 
@@ -110,7 +110,7 @@ export function QuickExpenseCard({
             value={categoryId}
             onChange={(e) => setCategoryId(e.target.value)}
             aria-label="Expense category"
-            className="rounded-lg border border-white/[0.09] bg-[#202020] px-2.5 py-2 text-[12px] text-[#ececea] focus:border-white/[0.22] focus:outline-none"
+            className="rounded-lg border border-white/[0.09] bg-card px-2.5 py-2 text-[12px] text-[#ececea] focus:border-white/[0.22] focus:outline-none"
           >
             {categories.map((cat) => (
               <option key={cat.id} value={cat.id}>
@@ -123,6 +123,7 @@ export function QuickExpenseCard({
             value={date}
             onChange={(e) => setDate(e.target.value)}
             aria-label="Expense date"
+            required
             className="rounded-lg border border-white/[0.09] bg-white/[0.03] px-2.5 py-2 font-mono text-[12px] text-[#ececea] focus:border-white/[0.22] focus:outline-none"
           />
         </div>

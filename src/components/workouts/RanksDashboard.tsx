@@ -103,14 +103,16 @@ export function RanksDashboard({
               className="flex items-center gap-2 rounded-xl border border-white/[0.09] px-3 py-2"
               style={{ backgroundColor: "var(--bg-sidebar)" }}
             >
-              <span className="text-[10px] font-medium tracking-wider text-[#6e6e6b] uppercase">
+              <span className="text-[10px] font-medium tracking-wider text-ink-muted uppercase">
                 Bodyweight
               </span>
               {editingBw ? (
                 <div className="flex items-center gap-1">
                   <input
                     type="number"
-                    min={50}
+                    inputMode="decimal"
+                    aria-label={`Bodyweight in ${unit}`}
+                    min={unit === "kg" ? 23 : 50}
                     autoFocus
                     value={bwDraft}
                     onChange={(e) => setBwDraft(e.target.value)}
@@ -127,6 +129,7 @@ export function RanksDashboard({
                       e.preventDefault();
                       commitBw();
                     }}
+                    aria-label="Save bodyweight"
                     className="text-[var(--ws-accent)]"
                   >
                     <Check className="h-3.5 w-3.5" />
@@ -142,7 +145,7 @@ export function RanksDashboard({
                   className="inline-flex items-center gap-1 font-mono text-sm font-semibold text-[#ececea] hover:text-[var(--ws-accent)]"
                 >
                   {displayBw} {unit}
-                  <Pencil className="h-2.5 w-2.5 text-[#6e6e6b]" />
+                  <Pencil className="h-2.5 w-2.5 text-ink-muted" />
                 </button>
               )}
             </div>
@@ -156,10 +159,11 @@ export function RanksDashboard({
                   key={u}
                   type="button"
                   onClick={() => onSetUnit(u)}
+                  aria-pressed={unit === u}
                   className={`rounded-lg px-2.5 py-1 font-mono text-[11px] font-medium uppercase transition-colors ${
                     unit === u
                       ? "bg-white/[0.1] text-[#ececea]"
-                      : "text-[#6e6e6b] hover:text-[#ececea]"
+                      : "text-ink-muted hover:text-[#ececea]"
                   }`}
                 >
                   {u}
@@ -171,7 +175,7 @@ export function RanksDashboard({
               type="button"
               onClick={onResetAll}
               title="Reset ranks & history to start fresh"
-              className="flex h-9 items-center gap-1.5 rounded-xl border border-white/[0.08] px-2.5 text-[11px] text-[#6e6e6b] hover:bg-red-500/10 hover:text-red-300"
+              className="flex h-9 items-center gap-1.5 rounded-xl border border-white/[0.08] px-2.5 text-[11px] text-ink-muted hover:bg-red-500/10 hover:text-red-300"
             >
               <RotateCcw className="h-3 w-3" />
               Reset
@@ -211,7 +215,7 @@ export function RanksDashboard({
             <h3 className="text-[13px] font-semibold text-[#ececea]">
               Muscle Rank Map
             </h3>
-            <p className="mb-2 text-[11px] text-[#6e6e6b]">
+            <p className="mb-2 text-[11px] text-ink-muted">
               Scaled to your {displayBw} {unit} bodyweight using Epley 1RM.
             </p>
             <MuscleMap
@@ -233,6 +237,7 @@ export function RanksDashboard({
                 key={m}
                 type="button"
                 onClick={() => setSelectedMuscle(m)}
+                aria-pressed={active}
                 className={`rounded-xl border p-3 text-left transition-colors ${
                   active
                     ? "border-white/[0.22] bg-white/[0.06]"
@@ -262,7 +267,7 @@ export function RanksDashboard({
                     style={{ backgroundColor: rank.color }}
                   />
                 </div>
-                <div className="mt-1 flex items-center justify-between text-[10px] text-[#6e6e6b]">
+                <div className="mt-1 flex items-center justify-between text-[10px] text-ink-muted">
                   <span>
                     {rank.nextLabel
                       ? `Next: ${rank.nextLabel}`

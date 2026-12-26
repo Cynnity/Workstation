@@ -122,7 +122,7 @@ export function TripBudgetPanel({
               className="rounded-xl border border-white/[0.08] px-3 py-2"
               style={{ backgroundColor: "var(--bg-sidebar)" }}
             >
-              <div className="flex items-center justify-between text-[10px] text-[#6e6e6b] uppercase">
+              <div className="flex items-center justify-between text-[10px] text-ink-muted uppercase">
                 <span>Cap</span>
                 {!editingBudget && (
                   <button
@@ -132,6 +132,7 @@ export function TripBudgetPanel({
                       setEditingBudget(true);
                     }}
                     aria-label="Edit Japan trip budget"
+                    className="relative before:absolute before:-inset-2.5"
                   >
                     <Pencil className="h-2.5 w-2.5 hover:text-[#ececea]" />
                   </button>
@@ -141,6 +142,8 @@ export function TripBudgetPanel({
                 <div className="mt-0.5 flex items-center gap-1">
                   <input
                     type="number"
+                    inputMode="decimal"
+                    aria-label="Japan trip budget in dollars"
                     autoFocus
                     min={0}
                     value={budgetDraft}
@@ -158,6 +161,7 @@ export function TripBudgetPanel({
                       e.preventDefault();
                       commitBudget();
                     }}
+                    aria-label="Save trip budget"
                     className="text-[var(--ws-accent)]"
                   >
                     <Check className="h-3 w-3" />
@@ -181,7 +185,7 @@ export function TripBudgetPanel({
               className="rounded-xl border border-white/[0.08] px-3 py-2"
               style={{ backgroundColor: "var(--bg-sidebar)" }}
             >
-              <div className="text-[10px] text-[#6e6e6b] uppercase">Planned</div>
+              <div className="text-[10px] text-ink-muted uppercase">Planned</div>
               <div className="mt-0.5 font-mono text-sm font-semibold text-[#d99b43]">
                 ${Math.round(stats.plannedUsd).toLocaleString()}
               </div>
@@ -191,7 +195,7 @@ export function TripBudgetPanel({
               className="rounded-xl border border-white/[0.08] px-3 py-2"
               style={{ backgroundColor: "var(--bg-sidebar)" }}
             >
-              <div className="text-[10px] text-[#6e6e6b] uppercase">Spent</div>
+              <div className="text-[10px] text-ink-muted uppercase">Spent</div>
               <div className="mt-0.5 font-mono text-sm font-semibold text-[#ececea]">
                 ${Math.round(stats.spentUsd).toLocaleString()}
               </div>
@@ -213,7 +217,7 @@ export function TripBudgetPanel({
             className="h-full bg-[#d99b43]/55"
           />
         </div>
-        <div className="mt-2 flex flex-wrap gap-4 text-[10px] text-[#6e6e6b]">
+        <div className="mt-2 flex flex-wrap gap-4 text-[10px] text-ink-muted">
           <span className="inline-flex items-center gap-1.5">
             <span
               className="h-2 w-2 rounded-full"
@@ -240,7 +244,7 @@ export function TripBudgetPanel({
           </h3>
           <div className="grid grid-cols-5 gap-2">
             <div className="relative col-span-2">
-              <span className="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 font-mono text-[12px] text-[#6e6e6b]">
+              <span className="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 font-mono text-[12px] text-ink-muted">
                 ¥
               </span>
               <input
@@ -251,7 +255,8 @@ export function TripBudgetPanel({
                 value={amountJpy}
                 onChange={(e) => setAmountJpy(e.target.value)}
                 placeholder="1500"
-                className="w-full rounded-lg border border-white/[0.09] bg-[#141414] py-2 pr-2 pl-6 font-mono text-[13px] text-[#ececea] outline-none"
+                aria-label="Amount in yen"
+                className="w-full rounded-lg border border-white/[0.09] bg-canvas py-2 pr-2 pl-6 font-mono text-[13px] text-[#ececea] outline-none"
               />
             </div>
             <input
@@ -259,14 +264,16 @@ export function TripBudgetPanel({
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="Ichiran, Suica, 7-Eleven…"
-              className="col-span-3 rounded-lg border border-white/[0.09] bg-[#141414] px-2.5 py-2 text-[12px] text-[#ececea] placeholder:text-[#6e6e6b] outline-none"
+              aria-label="What it was for"
+              className="col-span-3 rounded-lg border border-white/[0.09] bg-canvas px-2.5 py-2 text-[12px] text-[#ececea] placeholder:text-ink-muted outline-none"
             />
           </div>
           <div className="grid grid-cols-2 gap-2">
             <select
               value={category}
               onChange={(e) => setCategory(e.target.value as TripCategory)}
-              className="rounded-lg border border-white/[0.09] bg-[#141414] px-2.5 py-2 text-[12px] text-[#ececea]"
+              aria-label="Category"
+              className="rounded-lg border border-white/[0.09] bg-canvas px-2.5 py-2 text-[12px] text-[#ececea]"
             >
               {ALL_TRIP_CATEGORIES.map((c) => (
                 <option key={c} value={c}>
@@ -278,7 +285,9 @@ export function TripBudgetPanel({
               type="date"
               value={date}
               onChange={(e) => setDate(e.target.value)}
-              className="rounded-lg border border-white/[0.09] bg-[#141414] px-2 py-2 font-mono text-[12px] text-[#ececea]"
+              required
+              aria-label="Date"
+              className="rounded-lg border border-white/[0.09] bg-canvas px-2 py-2 font-mono text-[12px] text-[#ececea]"
             />
           </div>
           <Button
@@ -302,7 +311,7 @@ export function TripBudgetPanel({
             Trip Expenses ({expenses.length})
           </h3>
           {expenses.length === 0 ? (
-            <p className="py-8 text-center text-[12px] text-[#6e6e6b]">
+            <p className="py-8 text-center text-[12px] text-ink-muted">
               No expenses logged yet.
             </p>
           ) : (
@@ -323,7 +332,7 @@ export function TripBudgetPanel({
                       <div className="truncate text-[13px] font-medium text-[#ececea]">
                         {exp.title}
                       </div>
-                      <div className="text-[10px] text-[#6e6e6b]">
+                      <div className="text-[10px] text-ink-muted">
                         {exp.category} · {exp.date}
                       </div>
                     </div>
@@ -333,7 +342,7 @@ export function TripBudgetPanel({
                       <div className="text-[12px] font-semibold text-[#ececea]">
                         ¥{exp.amountJpy.toLocaleString()}
                       </div>
-                      <div className="text-[10px] text-[#6e6e6b]">
+                      <div className="text-[10px] text-ink-muted">
                         ${(exp.amountJpy / jpyPerUsd).toFixed(2)}
                       </div>
                     </div>
@@ -341,7 +350,7 @@ export function TripBudgetPanel({
                       type="button"
                       onClick={() => onDeleteExpense(exp.id)}
                       aria-label={`Delete ${exp.title}`}
-                      className="rounded p-1 text-[#6e6e6b] opacity-0 transition-opacity group-hover:opacity-100 hover:bg-red-500/15 hover:text-red-300"
+                      className="rounded p-1 text-ink-muted reveal-on-hover transition-opacity hover:bg-red-500/15 hover:text-red-300"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>

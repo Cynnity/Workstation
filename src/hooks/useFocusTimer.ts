@@ -13,42 +13,61 @@ export function formatTime(totalSeconds: number): string {
   return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
 }
 
+function secondsUntil(timestamp: number): number {
+  return Math.max(0, Math.ceil((timestamp - Date.now()) / 1000));
+}
+
 export function useFocusTimer(onComplete?: () => void) {
   const [presetMinutes, setPresetMinutes] = useState<number>(25);
   const [secondsLeft, setSecondsLeft] = useState<number>(25 * 60);
-  const [running, setRunning] = useState(false);
+  /** Wall-clock deadline while running, so throttled background tabs stay accurate */
+  const [endsAt, setEndsAt] = useState<number | null>(null);
   const onCompleteRef = useRef(onComplete);
+  const running = endsAt !== null;
 
   useEffect(() => {
     onCompleteRef.current = onComplete;
   }, [onComplete]);
 
   useEffect(() => {
-    if (!running) return;
-    const id = window.setInterval(() => {
-      setSecondsLeft((prev) => {
-        if (prev <= 1) {
-          setRunning(false);
-          onCompleteRef.current?.();
-          return presetMinutes * 60;
-        }
-        return prev - 1;
-      });
-    }, 1000);
-    return () => window.clearInterval(id);
-  }, [running, presetMinutes]);
+    if (endsAt === null) return;
+    let finished = false;
+    const tick = () => {
+      if (finished) return;
+      const left = secondsUntil(endsAt);
+      if (left > 0) {
+        setSecondsLeft(left);
+        return;
+      }
+      finished = true;
+      setEndsAt(null);
+      setSecondsLeft(presetMinutes * 60);
+      onCompleteRef.current?.();
+    };
+    const id = window.setInterval(tick, 500);
+    document.addEventListener("visibilitychange", tick);
+    return () => {
+      window.clearInterval(id);
+      document.removeEventListener("visibilitychange", tick);
+    };
+  }, [endsAt, presetMinutes]);
 
   const toggle = useCallback(() => {
-    setRunning((prev) => !prev);
-  }, []);
+    if (endsAt === null) {
+      setEndsAt(Date.now() + secondsLeft * 1000);
+    } else {
+      setSecondsLeft(Math.max(1, secondsUntil(endsAt)));
+      setEndsAt(null);
+    }
+  }, [endsAt, secondsLeft]);
 
   const reset = useCallback(() => {
-    setRunning(false);
+    setEndsAt(null);
     setSecondsLeft(presetMinutes * 60);
   }, [presetMinutes]);
 
   const selectPreset = useCallback((minutes: number) => {
-    setRunning(false);
+    setEndsAt(null);
     setPresetMinutes(minutes);
     setSecondsLeft(minutes * 60);
   }, []);

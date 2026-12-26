@@ -33,7 +33,9 @@ export function formatCurrency(amount: number, showCents = false): string {
     minimumFractionDigits: showCents ? 2 : 0,
     maximumFractionDigits: showCents ? 2 : 0,
   }).format(abs);
-  return amount < 0 ? `-${formatted}` : formatted;
+  // Amounts that round to zero shouldn't read as "-$0"
+  const roundsToZero = abs < (showCents ? 0.005 : 0.5);
+  return amount < 0 && !roundsToZero ? `-${formatted}` : formatted;
 }
 
 export function formatDueDay(day: number): string {
@@ -51,13 +53,24 @@ export function getDaysInMonth(monthKey: MonthKey): number {
   return new Date(y, m, 0).getDate();
 }
 
+/** Income set for the month, else the most recent earlier month's, else the default. */
+export function getPredictedIncome(
+  state: BudgetState,
+  monthKey: MonthKey,
+): number {
+  const latest = Object.keys(state.monthlyIncomeByMonth)
+    .filter((key) => key <= monthKey)
+    .sort()
+    .pop();
+  return latest ? state.monthlyIncomeByMonth[latest] : state.defaultIncome;
+}
+
 export function getMonthMetrics(
   state: BudgetState,
   monthKey: MonthKey,
   now = new Date(),
 ): BudgetMonthMetrics {
-  const predictedIncome =
-    state.monthlyIncomeByMonth[monthKey] ?? state.defaultIncome;
+  const predictedIncome = getPredictedIncome(state, monthKey);
 
   const activeBillsTotal = state.recurringBills
     .filter((b) => b.active)

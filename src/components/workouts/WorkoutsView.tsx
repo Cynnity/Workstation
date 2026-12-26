@@ -9,12 +9,13 @@ import {
   Trash2,
   Trophy,
 } from "lucide-react";
+import { useConfirm } from "@/components/ConfirmDialog";
 import { MUSCLE_LABELS } from "@/lib/exercises";
 import {
   formatDurationClock,
   type useWorkoutTracker,
 } from "@/hooks/useWorkoutTracker";
-import type { MuscleGroupId } from "@/types/workouts";
+import type { CompletedWorkout, MuscleGroupId } from "@/types/workouts";
 import { ActiveWorkoutPanel } from "./ActiveWorkoutPanel";
 import { ExerciseLibrary } from "./ExerciseLibrary";
 import { RanksDashboard } from "./RanksDashboard";
@@ -39,6 +40,25 @@ const TABS: {
 export function WorkoutsView({ tracker }: WorkoutsViewProps) {
   const [tab, setTab] = useState<WorkoutTab>("train");
   const { state } = tracker;
+  const confirm = useConfirm();
+
+  async function handleDeleteEntry(entry: CompletedWorkout) {
+    const ok = await confirm({
+      title: `Delete ${entry.name}?`,
+      description: `The workout from ${entry.date} is removed from your history. Ranks you earned stay.`,
+      confirmLabel: "Delete workout",
+    });
+    if (ok) tracker.deleteHistoryEntry(entry.id);
+  }
+
+  async function handleResetRanks() {
+    const ok = await confirm({
+      title: "Reset ranks and history?",
+      description: `All ${state.history.length} logged workouts and every personal record will be deleted. This can't be undone.`,
+      confirmLabel: "Reset everything",
+    });
+    if (ok) tracker.resetAllRanks();
+  }
 
   const totalPrs = state.history.reduce((s, h) => s + h.prCount, 0);
 
@@ -54,7 +74,7 @@ export function WorkoutsView({ tracker }: WorkoutsViewProps) {
         <div
           className="inline-flex items-center gap-0.5 rounded-full border border-white/[0.08] p-1"
           style={{ backgroundColor: "var(--bg-sidebar)" }}
-          role="tablist"
+          role="group"
           aria-label="Workout sections"
         >
           {TABS.map((t) => {
@@ -64,8 +84,7 @@ export function WorkoutsView({ tracker }: WorkoutsViewProps) {
               <button
                 key={t.id}
                 type="button"
-                role="tab"
-                aria-selected={active}
+                aria-pressed={active}
                 onClick={() => setTab(t.id)}
                 className={`relative inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[12px] font-medium transition-colors ${
                   active
@@ -176,6 +195,7 @@ export function WorkoutsView({ tracker }: WorkoutsViewProps) {
           onFinishWorkout={tracker.finishWorkout}
           onDiscardWorkout={tracker.discardWorkout}
           onSaveAsTemplate={tracker.saveActiveAsTemplate}
+          onDeleteTemplate={tracker.deleteTemplate}
         />
       )}
 
@@ -204,7 +224,7 @@ export function WorkoutsView({ tracker }: WorkoutsViewProps) {
           totalPrs={totalPrs}
           onSetUnit={tracker.setUnit}
           onSetBodyweight={tracker.setBodyweight}
-          onResetAll={tracker.resetAllRanks}
+          onResetAll={() => void handleResetRanks()}
         />
       )}
 
@@ -212,7 +232,7 @@ export function WorkoutsView({ tracker }: WorkoutsViewProps) {
         <div className="space-y-3">
           {state.history.length === 0 ? (
             <div
-              className="rounded-2xl border border-dashed border-white/[0.1] px-6 py-12 text-center text-[13px] text-[#6e6e6b]"
+              className="rounded-2xl border border-dashed border-white/[0.1] px-6 py-12 text-center text-[13px] text-ink-muted"
               style={{ backgroundColor: "var(--bg-sidebar)" }}
             >
               No completed workouts logged yet. Start a session in Train to
@@ -238,7 +258,7 @@ export function WorkoutsView({ tracker }: WorkoutsViewProps) {
                         </span>
                       )}
                     </div>
-                    <p className="mt-0.5 font-mono text-[11px] text-[#6e6e6b]">
+                    <p className="mt-0.5 font-mono text-[11px] text-ink-muted">
                       {entry.date} · {formatDurationClock(entry.durationSeconds)}{" "}
                       · {entry.setsCompleted} sets ·{" "}
                       {entry.totalVolume.toLocaleString()} {entry.unit}
@@ -247,9 +267,9 @@ export function WorkoutsView({ tracker }: WorkoutsViewProps) {
 
                   <button
                     type="button"
-                    onClick={() => tracker.deleteHistoryEntry(entry.id)}
+                    onClick={() => void handleDeleteEntry(entry)}
                     aria-label={`Delete ${entry.name}`}
-                    className="rounded-lg p-1.5 text-[#6e6e6b] opacity-0 transition-all group-hover:opacity-100 hover:bg-red-500/15 hover:text-red-300"
+                    className="rounded-lg p-1.5 text-ink-muted reveal-on-hover transition-all hover:bg-red-500/15 hover:text-red-300"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>

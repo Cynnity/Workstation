@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import {
   ArrowDown,
@@ -16,15 +16,18 @@ import {
   Trash2,
   Wallet,
 } from "lucide-react";
+import { useConfirm } from "@/components/ConfirmDialog";
 import { Button } from "@/components/ui/button";
+import { useNow } from "@/hooks/useNow";
 import { geocodeJapanPlace } from "@/lib/liveApis";
-import { downloadTripIcs } from "@/lib/tripIcs";
+import { canExportTripIcs, downloadTripIcs } from "@/lib/tripIcs";
 import type { useJapanTrip } from "@/hooks/useJapanTrip";
 import {
   ALL_TRIP_CATEGORIES,
   TRIP_CATEGORY_COLORS,
+  googleMapsUrl,
   type TripCategory,
-  type TripStop,
+  type TripDay,
 } from "@/types/trip";
 import { JapanMap } from "./JapanMap";
 import { TripBudgetPanel } from "./TripBudgetPanel";
@@ -37,12 +40,9 @@ interface JapanTripViewProps {
 export function JapanTripView({ trip }: JapanTripViewProps) {
   const { state, stats } = trip;
   const [subTab, setSubTab] = useState<"itinerary" | "budget">("itinerary");
-  const [selectedDayId, setSelectedDayId] = useState<string | null>(null);
+  const [pickedDayId, setPickedDayId] = useState<string | null>(null);
   const [collapsedDays, setCollapsedDays] = useState<Record<string, boolean>>({});
-  const [focusedStop, setFocusedStop] = useState<{
-    dayId: string;
-    stop: TripStop;
-  } | null>(null);
+  const [pickedStopId, setPickedStopId] = useState<string | null>(null);
   const [importOpen, setImportOpen] = useState(false);
 
   // Add Stop inline form state
@@ -53,12 +53,22 @@ export function JapanTripView({ trip }: JapanTripViewProps) {
   const [stopCost, setStopCost] = useState("0");
   const [stopNotes, setStopNotes] = useState("");
   const [geocoding, setGeocoding] = useState(false);
-  const [clockNow, setClockNow] = useState(() => new Date());
+  const clockNow = new Date(useNow(30_000));
+  const confirm = useConfirm();
 
-  useEffect(() => {
-    const id = window.setInterval(() => setClockNow(new Date()), 30_000);
-    return () => window.clearInterval(id);
-  }, []);
+  // The picked day or stop may since have been deleted or replaced by an import
+  const selectedDayId = state.days.some((d) => d.id === pickedDayId)
+    ? pickedDayId
+    : null;
+  const visibleDays = selectedDayId
+    ? state.days.filter((d) => d.id === selectedDayId)
+    : state.days;
+  const focusedStopId = visibleDays.some((d) =>
+    d.stops.some((s) => s.id === pickedStopId),
+  )
+    ? pickedStopId
+    : null;
+  const canExport = canExportTripIcs(state);
 
   const tokyoTime = clockNow.toLocaleTimeString(undefined, {
     timeZone: "Asia/Tokyo",
@@ -118,9 +128,19 @@ export function JapanTripView({ trip }: JapanTripViewProps) {
     setAddingDay(false);
   }
 
-  const visibleDays = selectedDayId
-    ? state.days.filter((d) => d.id === selectedDayId)
-    : state.days;
+  async function handleDeleteDay(day: TripDay) {
+    if (day.stops.length > 0) {
+      const ok = await confirm({
+        title: `Delete Day ${day.dayNumber}?`,
+        description: `${day.city} and its ${day.stops.length} ${
+          day.stops.length === 1 ? "stop" : "stops"
+        } will be removed. Later days are renumbered.`,
+        confirmLabel: "Delete day",
+      });
+      if (!ok) return;
+    }
+    trip.deleteDay(day.id);
+  }
 
   return (
     <motion.div
@@ -135,7 +155,7 @@ export function JapanTripView({ trip }: JapanTripViewProps) {
           <div
             className="inline-flex items-center gap-0.5 rounded-full border border-white/[0.08] p-1"
             style={{ backgroundColor: "var(--bg-sidebar)" }}
-            role="tablist"
+            role="group"
             aria-label="Japan Trip sections"
           >
             {(
@@ -150,8 +170,7 @@ export function JapanTripView({ trip }: JapanTripViewProps) {
                 <button
                   key={item.id}
                   type="button"
-                  role="tab"
-                  aria-selected={active}
+                  aria-pressed={active}
                   onClick={() => setSubTab(item.id)}
                   className={`relative inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[12px] font-medium transition-colors ${
                     active
@@ -193,15 +212,21 @@ export function JapanTripView({ trip }: JapanTripViewProps) {
           >
             <Clock className="h-3 w-3 text-[#e07a8f]" />
             <span>{localTime}</span>
-            <span className="text-[#6e6e6b]">↔</span>
+            <span className="text-ink-muted">↔</span>
             <span className="text-[#ececea]">{tokyoTime} JST</span>
           </span>
 
           <button
             type="button"
             onClick={() => downloadTripIcs(state)}
-            title="Export itinerary to Apple / Google Calendar (.ics)"
-            className="inline-flex h-8 items-center gap-1.5 rounded-full border border-white/[0.09] px-2.5 text-[11px] font-medium text-[#a1a19e] transition-colors hover:border-white/[0.2] hover:text-[#ececea]"
+            disabled={!canExport}
+            aria-label="Export itinerary to calendar"
+            title={
+              canExport
+                ? "Export itinerary to Apple / Google Calendar (.ics)"
+                : "Add a stop and a date to at least one day to export"
+            }
+            className="inline-flex h-8 items-center gap-1.5 rounded-full border border-white/[0.09] px-2.5 text-[11px] font-medium text-[#a1a19e] transition-colors not-disabled:hover:border-white/[0.2] not-disabled:hover:text-[#ececea] disabled:opacity-40"
             style={{ backgroundColor: "var(--bg-sidebar)" }}
           >
             <CalendarPlus className="h-3.5 w-3.5" />
@@ -244,17 +269,18 @@ export function JapanTripView({ trip }: JapanTripViewProps) {
           onDeleteExpense={trip.deleteExpense}
         />
       ) : (
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+        <div className="flex flex-col gap-4 lg:grid lg:grid-cols-12">
           {/* Left: Wanderlog-style Day-by-Day Itinerary */}
-          <div className="space-y-3 lg:col-span-6">
+          <div className="space-y-3 lg:col-span-6 lg:row-start-1">
             {/* Day Filter Pills */}
             <div className="flex flex-wrap items-center gap-1.5">
               <button
                 type="button"
                 onClick={() => {
-                  setSelectedDayId(null);
-                  setFocusedStop(null);
+                  setPickedDayId(null);
+                  setPickedStopId(null);
                 }}
+                aria-pressed={selectedDayId === null}
                 className={`rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors ${
                   selectedDayId === null
                     ? "border-transparent text-[#141414]"
@@ -275,9 +301,10 @@ export function JapanTripView({ trip }: JapanTripViewProps) {
                     key={d.id}
                     type="button"
                     onClick={() => {
-                      setSelectedDayId(active ? null : d.id);
-                      setFocusedStop(null);
+                      setPickedDayId(active ? null : d.id);
+                      setPickedStopId(null);
                     }}
+                    aria-pressed={active}
                     className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors ${
                       active
                         ? "border-white/25 bg-white/[0.1] text-[#ececea]"
@@ -296,6 +323,8 @@ export function JapanTripView({ trip }: JapanTripViewProps) {
               <button
                 type="button"
                 onClick={() => setAddingDay((v) => !v)}
+                aria-expanded={addingDay}
+                aria-label="Add a day"
                 className="inline-flex items-center gap-1 rounded-full border border-dashed border-white/[0.16] px-2.5 py-1 text-[11px] text-[#a1a19e] hover:border-white/[0.3] hover:text-[#ececea]"
               >
                 <Plus className="h-3 w-3" />
@@ -323,13 +352,15 @@ export function JapanTripView({ trip }: JapanTripViewProps) {
                       value={newCity}
                       onChange={(e) => setNewCity(e.target.value)}
                       placeholder="City / area (e.g. Nara)"
-                      className="min-w-[140px] flex-1 rounded-lg border border-white/[0.09] bg-[#141414] px-2.5 py-1.5 text-[12px] text-[#ececea] outline-none"
+                      aria-label="City or area"
+                      className="min-w-[140px] flex-1 rounded-lg border border-white/[0.09] bg-canvas px-2.5 py-1.5 text-[12px] text-[#ececea] outline-none"
                     />
                     <input
                       type="date"
                       value={newDate}
                       onChange={(e) => setNewDate(e.target.value)}
-                      className="rounded-lg border border-white/[0.09] bg-[#141414] px-2 py-1.5 font-mono text-[11px] text-[#ececea] outline-none"
+                      aria-label="Date (optional)"
+                      className="rounded-lg border border-white/[0.09] bg-canvas px-2 py-1.5 font-mono text-[11px] text-[#ececea] outline-none"
                     />
                     <Button
                       type="submit"
@@ -361,12 +392,13 @@ export function JapanTripView({ trip }: JapanTripViewProps) {
                       <button
                         type="button"
                         onClick={() => toggleDayCollapse(day.id)}
+                        aria-expanded={!isCollapsed}
                         className="flex min-w-0 flex-1 items-center gap-2 text-left"
                       >
                         {isCollapsed ? (
-                          <ChevronRight className="h-4 w-4 shrink-0 text-[#6e6e6b]" />
+                          <ChevronRight className="h-4 w-4 shrink-0 text-ink-muted" />
                         ) : (
-                          <ChevronDown className="h-4 w-4 shrink-0 text-[#6e6e6b]" />
+                          <ChevronDown className="h-4 w-4 shrink-0 text-ink-muted" />
                         )}
                         <span
                           className="h-2.5 w-2.5 shrink-0 rounded-full"
@@ -376,7 +408,7 @@ export function JapanTripView({ trip }: JapanTripViewProps) {
                           <div className="truncate text-[14px] font-semibold text-[#ececea]">
                             Day {day.dayNumber} · {day.city}
                           </div>
-                          <div className="font-mono text-[10px] text-[#6e6e6b]">
+                          <div className="font-mono text-[10px] text-ink-muted">
                             {day.date || "Unscheduled"} · {day.stops.length}{" "}
                             stops · ¥{dayCost.toLocaleString()} (~$
                             {Math.round(dayCost / (state.jpyPerUsd || 151.5))})
@@ -387,22 +419,27 @@ export function JapanTripView({ trip }: JapanTripViewProps) {
                       <div className="flex shrink-0 items-center gap-1">
                         <button
                           type="button"
-                          onClick={() =>
+                          onClick={() => {
                             setAddingStopDayId(
                               addingStopDayId === day.id ? null : day.id,
-                            )
-                          }
+                            );
+                            setCollapsedDays((prev) => ({
+                              ...prev,
+                              [day.id]: false,
+                            }));
+                          }}
+                          aria-label={`Add stop to Day ${day.dayNumber}`}
                           title="Add stop"
-                          className="flex h-7 w-7 items-center justify-center rounded-lg border border-white/[0.08] bg-white/[0.03] text-[#a1a19e] hover:bg-white/[0.08] hover:text-[#ececea]"
+                          className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/[0.08] bg-white/[0.03] text-[#a1a19e] hover:bg-white/[0.08] hover:text-[#ececea]"
                         >
                           <Plus className="h-3.5 w-3.5" />
                         </button>
                         <button
                           type="button"
-                          onClick={() => trip.deleteDay(day.id)}
+                          onClick={() => void handleDeleteDay(day)}
                           aria-label={`Delete Day ${day.dayNumber}`}
                           title="Delete day"
-                          className="flex h-7 w-7 items-center justify-center rounded-lg text-[#6e6e6b] hover:bg-red-500/15 hover:text-red-300"
+                          className="flex h-8 w-8 items-center justify-center rounded-lg text-ink-muted hover:bg-red-500/15 hover:text-red-300"
                         >
                           <Trash2 className="h-3 w-3" />
                         </button>
@@ -418,13 +455,13 @@ export function JapanTripView({ trip }: JapanTripViewProps) {
                             className="mb-2 space-y-2 rounded-xl border border-white/[0.1] p-2.5"
                             style={{ backgroundColor: "var(--bg-sidebar)" }}
                           >
-                            <div className="grid grid-cols-4 gap-2">
+                            <div className="grid grid-cols-[auto_1fr] gap-2">
                               <input
-                                type="text"
+                                type="time"
                                 value={stopTime}
                                 onChange={(e) => setStopTime(e.target.value)}
-                                placeholder="10:00"
-                                className="rounded-md border border-white/[0.09] bg-[#141414] px-2 py-1 font-mono text-[11px] text-[#ececea] outline-none"
+                                aria-label="Time"
+                                className="rounded-md border border-white/[0.09] bg-canvas px-2 py-1 font-mono text-[11px] text-[#ececea] outline-none"
                               />
                               <input
                                 type="text"
@@ -432,7 +469,8 @@ export function JapanTripView({ trip }: JapanTripViewProps) {
                                 value={stopTitle}
                                 onChange={(e) => setStopTitle(e.target.value)}
                                 placeholder="Place or event name"
-                                className="col-span-3 rounded-md border border-white/[0.09] bg-[#141414] px-2 py-1 text-[12px] text-[#ececea] outline-none"
+                                aria-label="Place or event name"
+                                className="min-w-0 rounded-md border border-white/[0.09] bg-canvas px-2 py-1 text-[12px] text-[#ececea] outline-none"
                               />
                             </div>
                             <div className="grid grid-cols-2 gap-2">
@@ -441,7 +479,8 @@ export function JapanTripView({ trip }: JapanTripViewProps) {
                                 onChange={(e) =>
                                   setStopCat(e.target.value as TripCategory)
                                 }
-                                className="rounded-md border border-white/[0.09] bg-[#141414] px-2 py-1 text-[11px] text-[#ececea]"
+                                aria-label="Category"
+                                className="rounded-md border border-white/[0.09] bg-canvas px-2 py-1 text-[11px] text-[#ececea]"
                               >
                                 {ALL_TRIP_CATEGORIES.map((c) => (
                                   <option key={c} value={c}>
@@ -451,11 +490,13 @@ export function JapanTripView({ trip }: JapanTripViewProps) {
                               </select>
                               <input
                                 type="number"
+                                inputMode="numeric"
                                 min={0}
                                 value={stopCost}
                                 onChange={(e) => setStopCost(e.target.value)}
                                 placeholder="Cost ¥"
-                                className="rounded-md border border-white/[0.09] bg-[#141414] px-2 py-1 font-mono text-[11px] text-[#ececea]"
+                                aria-label="Cost in yen"
+                                className="rounded-md border border-white/[0.09] bg-canvas px-2 py-1 font-mono text-[11px] text-[#ececea]"
                               />
                             </div>
                             <input
@@ -463,7 +504,8 @@ export function JapanTripView({ trip }: JapanTripViewProps) {
                               value={stopNotes}
                               onChange={(e) => setStopNotes(e.target.value)}
                               placeholder="Optional note…"
-                              className="w-full rounded-md border border-white/[0.09] bg-[#141414] px-2 py-1 text-[11px] text-[#ececea] outline-none"
+                              aria-label="Note"
+                              className="w-full rounded-md border border-white/[0.09] bg-canvas px-2 py-1 text-[11px] text-[#ececea] outline-none"
                             />
                             <div className="flex justify-end gap-1.5">
                               <Button
@@ -488,18 +530,16 @@ export function JapanTripView({ trip }: JapanTripViewProps) {
                         )}
 
                         {day.stops.length === 0 ? (
-                          <p className="py-4 text-center text-[11px] text-[#6e6e6b]">
+                          <p className="py-4 text-center text-[11px] text-ink-muted">
                             No stops yet. Tap + to add one.
                           </p>
                         ) : (
                           day.stops.map((stop, idx) => {
-                            const isFocused = focusedStop?.stop.id === stop.id;
+                            const isFocused = focusedStopId === stop.id;
                             return (
                               <div
                                 key={stop.id}
-                                onClick={() =>
-                                  setFocusedStop({ dayId: day.id, stop })
-                                }
+                                onClick={() => setPickedStopId(stop.id)}
                                 className={`group flex cursor-pointer items-start justify-between gap-2.5 rounded-xl border px-3 py-2.5 transition-colors ${
                                   isFocused
                                     ? "border-white/[0.24] bg-white/[0.06]"
@@ -513,12 +553,14 @@ export function JapanTripView({ trip }: JapanTripViewProps) {
                                       e.stopPropagation();
                                       trip.toggleStopVisited(day.id, stop.id);
                                     }}
+                                    aria-label={`${stop.title}: visited`}
+                                    aria-pressed={stop.visited}
                                     title={
                                       stop.visited
                                         ? "Mark unvisited"
                                         : "Mark visited"
                                     }
-                                    className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full font-mono text-[10px] font-bold transition-transform active:scale-90"
+                                    className="relative mt-0.5 flex h-5 w-5 before:absolute before:-inset-2.5 shrink-0 items-center justify-center rounded-full font-mono text-[10px] font-bold transition-transform active:scale-90"
                                     style={{
                                       backgroundColor: stop.visited
                                         ? "#2a2a2d"
@@ -537,13 +579,16 @@ export function JapanTripView({ trip }: JapanTripViewProps) {
 
                                   <div className="min-w-0">
                                     <div className="flex flex-wrap items-center gap-1.5">
-                                      <span
-                                        className={`truncate text-[13px] font-medium text-[#ececea] ${
+                                      {/* Click bubbles to the row; the button makes it keyboard-reachable */}
+                                      <button
+                                        type="button"
+                                        title="Show on map"
+                                        className={`max-w-full truncate rounded text-left text-[13px] font-medium text-[#ececea] ${
                                           stop.visited ? "line-through" : ""
                                         }`}
                                       >
                                         {stop.title}
-                                      </span>
+                                      </button>
                                       <span
                                         className="rounded px-1.5 py-0.2 text-[9px] font-medium"
                                         style={{
@@ -555,7 +600,7 @@ export function JapanTripView({ trip }: JapanTripViewProps) {
                                         {stop.category}
                                       </span>
                                     </div>
-                                    <div className="mt-0.5 flex flex-wrap items-center gap-2 font-mono text-[10px] text-[#6e6e6b]">
+                                    <div className="mt-0.5 flex flex-wrap items-center gap-2 font-mono text-[10px] text-ink-muted">
                                       {stop.time && <span>{stop.time}</span>}
                                       {stop.costJpy > 0 && (
                                         <span>
@@ -571,7 +616,7 @@ export function JapanTripView({ trip }: JapanTripViewProps) {
                                   </div>
                                 </div>
 
-                                <div className="flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity group-hover:opacity-100">
+                                <div className="flex shrink-0 items-center gap-0.5 reveal-on-hover transition-opacity">
                                   <button
                                     type="button"
                                     onClick={(e) => {
@@ -580,7 +625,7 @@ export function JapanTripView({ trip }: JapanTripViewProps) {
                                     }}
                                     disabled={idx === 0}
                                     aria-label="Move stop up"
-                                    className="rounded p-1 text-[#a1a19e] hover:bg-white/[0.08] disabled:opacity-25"
+                                    className="rounded p-1.5 text-[#a1a19e] hover:bg-white/[0.08] disabled:opacity-25"
                                   >
                                     <ArrowUp className="h-3 w-3" />
                                   </button>
@@ -592,17 +637,18 @@ export function JapanTripView({ trip }: JapanTripViewProps) {
                                     }}
                                     disabled={idx === day.stops.length - 1}
                                     aria-label="Move stop down"
-                                    className="rounded p-1 text-[#a1a19e] hover:bg-white/[0.08] disabled:opacity-25"
+                                    className="rounded p-1.5 text-[#a1a19e] hover:bg-white/[0.08] disabled:opacity-25"
                                   >
                                     <ArrowDown className="h-3 w-3" />
                                   </button>
                                   <a
-                                    href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${stop.title} ${day.city}`)}`}
+                                    href={googleMapsUrl(stop, day.city)}
                                     target="_blank"
                                     rel="noreferrer"
                                     onClick={(e) => e.stopPropagation()}
+                                    aria-label={`Open ${stop.title} in Google Maps`}
                                     title="Open in Google Maps"
-                                    className="rounded p-1 text-[#a1a19e] hover:bg-white/[0.08] hover:text-[#ececea]"
+                                    className="rounded p-1.5 text-[#a1a19e] hover:bg-white/[0.08] hover:text-[#ececea]"
                                   >
                                     <ExternalLink className="h-3 w-3" />
                                   </a>
@@ -613,7 +659,7 @@ export function JapanTripView({ trip }: JapanTripViewProps) {
                                       trip.deleteStop(day.id, stop.id);
                                     }}
                                     aria-label={`Delete ${stop.title}`}
-                                    className="rounded p-1 text-[#6e6e6b] hover:bg-red-500/15 hover:text-red-300"
+                                    className="rounded p-1.5 text-ink-muted hover:bg-red-500/15 hover:text-red-300"
                                   >
                                     <Trash2 className="h-3 w-3" />
                                   </button>
@@ -630,15 +676,15 @@ export function JapanTripView({ trip }: JapanTripViewProps) {
             </div>
           </div>
 
-          {/* Right: Sticky Live Interactive Map */}
-          <div className="lg:col-span-6">
+          {/* Map: pinned above the list on phones, beside it on desktop */}
+          <div className="sticky top-2 z-20 -order-1 lg:static lg:order-none lg:col-span-6 lg:row-start-1">
             <div className="lg:sticky lg:top-4">
               <JapanMap
                 days={state.days}
                 selectedDayId={selectedDayId}
-                focusedStop={focusedStop}
+                focusedStopId={focusedStopId}
                 jpyPerUsd={state.jpyPerUsd}
-                onSelectStop={(dayId, stop) => setFocusedStop({ dayId, stop })}
+                onSelectStop={setPickedStopId}
               />
             </div>
           </div>
@@ -649,6 +695,7 @@ export function JapanTripView({ trip }: JapanTripViewProps) {
       <TripImportDialog
         open={importOpen}
         onOpenChange={setImportOpen}
+        currentStopCount={stats.totalStops}
         onImport={trip.importDays}
       />
     </motion.div>

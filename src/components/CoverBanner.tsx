@@ -1,7 +1,6 @@
 import { AnimatePresence, motion } from "motion/react";
 import { Menu } from "lucide-react";
 import type { ReactNode } from "react";
-import { Badge } from "@/components/ui/badge";
 import type { TabDefinition } from "@/types/workstation";
 import { TabIcon } from "./TabIcon";
 
@@ -65,7 +64,7 @@ export function CoverBanner({
           className="pointer-events-none absolute inset-x-0 bottom-0 h-28"
           style={{
             background:
-              "linear-gradient(to bottom, rgba(20,20,20,0) 0%, color-mix(in srgb, var(--bg-canvas) 72%, transparent) 62%, var(--bg-canvas) 100%)",
+              "linear-gradient(to bottom, transparent 0%, color-mix(in srgb, var(--bg-canvas) 72%, transparent) 62%, var(--bg-canvas) 100%)",
           }}
         />
 
@@ -74,24 +73,14 @@ export function CoverBanner({
           type="button"
           onClick={onOpenMobileMenu}
           aria-label="Open navigation menu"
-          className="absolute top-3.5 left-3.5 z-20 flex h-9 w-9 items-center justify-center rounded-lg border border-white/[0.12] bg-[#191919]/75 text-[#ececea] backdrop-blur-md transition-colors hover:bg-[#242424] md:hidden"
+          className="absolute top-[calc(0.875rem+env(safe-area-inset-top))] left-3.5 z-20 flex h-9 w-9 items-center justify-center rounded-lg border border-white/[0.12] bg-sidebar/75 text-[#ececea] backdrop-blur-md transition-colors hover:bg-[#242424] md:hidden"
         >
           <Menu className="h-4 w-4" />
         </button>
 
         {/* Top-right utility controls */}
-        <div className="absolute top-3.5 right-4 z-20 flex items-center gap-2">
+        <div className="absolute top-[calc(0.875rem+env(safe-area-inset-top))] right-4 z-20 flex items-center gap-2">
           {topRight}
-          <Badge
-            variant="outline"
-            className="hidden h-8 items-center gap-1.5 rounded-full border-white/[0.09] bg-[#141414]/60 px-2.5 text-[11px] font-medium text-[#a1a19e] backdrop-blur-md sm:inline-flex"
-          >
-            <span
-              className="h-1.5 w-1.5 rounded-full transition-colors duration-300"
-              style={{ backgroundColor: accent }}
-            />
-            {tab.roadmapPhase}
-          </Badge>
         </div>
       </div>
 

@@ -4,6 +4,8 @@ import { TabIcon } from "./TabIcon";
 
 interface MobileBottomBarProps {
   activeTab: TabId;
+  /** Tabs the current Focus Mode shows; the rest stay reachable under More */
+  visibleTabs: TabId[];
   onSelectTab: (tab: TabId) => void;
   onOpenMenu: () => void;
 }
@@ -14,26 +16,32 @@ const ITEMS: { id: TabId; label: string }[] = [
   { id: "workouts", label: "Gym" },
   { id: "japan", label: "Japan" },
   { id: "planner", label: "Plan" },
+  { id: "journal", label: "Journal" },
 ];
 
 export function MobileBottomBar({
   activeTab,
+  visibleTabs,
   onSelectTab,
   onOpenMenu,
 }: MobileBottomBarProps) {
+  const items = ITEMS.filter((item) => visibleTabs.includes(item.id)).slice(0, 5);
+  const inMore = !items.some((item) => item.id === activeTab);
+
   return (
     <nav
       aria-label="Mobile quick navigation"
-      className="fixed inset-x-0 bottom-0 z-30 flex h-15 items-center justify-around border-t border-white/[0.09] bg-[#141414]/92 px-1 pb-[env(safe-area-inset-bottom)] backdrop-blur-lg md:hidden"
+      className="fixed inset-x-0 bottom-0 z-30 flex h-[calc(3.75rem+env(safe-area-inset-bottom))] items-stretch border-t border-white/[0.09] bg-canvas/92 px-1 pb-[env(safe-area-inset-bottom)] backdrop-blur-lg md:hidden"
     >
-      {ITEMS.map((item) => {
+      {items.map((item) => {
         const active = activeTab === item.id;
         return (
           <button
             key={item.id}
             type="button"
             onClick={() => onSelectTab(item.id)}
-            className={`flex min-w-[52px] flex-col items-center justify-center gap-0.5 rounded-lg py-1 text-[10px] font-medium transition-colors ${
+            aria-current={active ? "page" : undefined}
+            className={`flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-lg py-1 text-[10px] font-medium transition-colors ${
               active ? "text-[var(--ws-accent)]" : "text-[#a1a19e]"
             }`}
           >
@@ -45,7 +53,9 @@ export function MobileBottomBar({
       <button
         type="button"
         onClick={onOpenMenu}
-        className="flex min-w-[52px] flex-col items-center justify-center gap-0.5 rounded-lg py-1 text-[10px] font-medium text-[#a1a19e]"
+        className={`flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-lg py-1 text-[10px] font-medium transition-colors ${
+          inMore ? "text-[var(--ws-accent)]" : "text-[#a1a19e]"
+        }`}
         aria-label="More tabs and settings"
       >
         <Menu className="h-4.5 w-4.5" />

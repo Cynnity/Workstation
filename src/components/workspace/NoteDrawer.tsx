@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "motion/react";
-import { EditorContent, useEditor } from "@tiptap/react";
+import { EditorContent, useEditor, useEditorState } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import TaskList from "@tiptap/extension-task-list";
 import TaskItem from "@tiptap/extension-task-item";
@@ -18,6 +18,8 @@ import {
   Trash2,
   X,
 } from "lucide-react";
+import { useConfirm } from "@/components/ConfirmDialog";
+import { useFocusTrap } from "@/hooks/useFocusTrap";
 import { storage } from "@/lib/storage";
 import type { ModuleSchema, WorkspaceItem } from "@/types/records";
 
@@ -41,15 +43,62 @@ export function NoteDrawer({
   onDeleteItem,
   onSaveNote,
 }: NoteDrawerProps) {
-  const [savedState, setSavedState] = useState<"idle" | "saving" | "saved">(
-    "idle",
-  );
-  const saveTimerRef = useRef<number | null>(null);
+  const [savedState, setSavedState] = useState<
+    "idle" | "saving" | "saved" | "error"
+  >("idle");
+  /** Latest unsaved edit, tied to the item it was typed into */
+  const pendingRef = useRef<{
+    item: WorkspaceItem;
+    html: string;
+    timer: number;
+  } | null>(null);
   const currentItemRef = useRef<WorkspaceItem | null>(item);
+  const onSaveNoteRef = useRef(onSaveNote);
+  const panelRef = useRef<HTMLElement | null>(null);
+  const confirm = useConfirm();
+  useFocusTrap(panelRef, item !== null);
 
   useEffect(() => {
     currentItemRef.current = item;
-  }, [item]);
+    onSaveNoteRef.current = onSaveNote;
+  }, [item, onSaveNote]);
+
+  const discardPending = useCallback(() => {
+    if (pendingRef.current) window.clearTimeout(pendingRef.current.timer);
+    pendingRef.current = null;
+  }, []);
+
+  const flushPending = useCallback(() => {
+    const pending = pendingRef.current;
+    if (!pending) return;
+    discardPending();
+    const report = (state: "saved" | "error") => {
+      // Ignore the result once another note is open or more typing is pending
+      if (currentItemRef.current?.id === pending.item.id && !pendingRef.current) {
+        setSavedState(state);
+      }
+    };
+    onSaveNoteRef.current(pending.item, pending.html).then(
+      () => report("saved"),
+      (err) => {
+        console.warn("[notes] Save failed:", err);
+        report("error");
+      },
+    );
+  }, [discardPending]);
+
+  // Closing the tab or switching apps must not drop the last few keystrokes
+  useEffect(() => {
+    const onHide = () => {
+      if (document.visibilityState === "hidden") flushPending();
+    };
+    document.addEventListener("visibilitychange", onHide);
+    window.addEventListener("pagehide", flushPending);
+    return () => {
+      document.removeEventListener("visibilitychange", onHide);
+      window.removeEventListener("pagehide", flushPending);
+    };
+  }, [flushPending]);
 
   const editor = useEditor({
     extensions: [
@@ -61,50 +110,83 @@ export function NoteDrawer({
     editorProps: {
       attributes: {
         class: "ws-tiptap min-h-[260px] focus:outline-none",
+        role: "textbox",
+        "aria-multiline": "true",
+        "aria-label": "Note",
       },
     },
     onUpdate: ({ editor: ed }) => {
       const target = currentItemRef.current;
       if (!target) return;
       setSavedState("saving");
-      if (saveTimerRef.current) {
-        window.clearTimeout(saveTimerRef.current);
-      }
-      const html = ed.getHTML();
-      saveTimerRef.current = window.setTimeout(() => {
-        void onSaveNote(target, html).then(() => {
-          setSavedState("saved");
-        });
-      }, 320);
+      discardPending();
+      pendingRef.current = {
+        item: target,
+        html: ed.getHTML(),
+        timer: window.setTimeout(flushPending, 320),
+      };
     },
   });
 
+  const active = useEditorState({
+    editor,
+    selector: ({ editor: ed }) => ({
+      bold: ed?.isActive("bold") ?? false,
+      italic: ed?.isActive("italic") ?? false,
+      heading: ed?.isActive("heading", { level: 2 }) ?? false,
+      bulletList: ed?.isActive("bulletList") ?? false,
+      taskList: ed?.isActive("taskList") ?? false,
+      blockquote: ed?.isActive("blockquote") ?? false,
+      code: ed?.isActive("code") ?? false,
+    }),
+  });
+
   // Load linked Markdown/HTML page whenever selected item changes
+  const itemId = item?.id;
+  const pageId = item?.pageId;
   useEffect(() => {
-    if (!item || !editor) return;
+    if (!itemId || !pageId || !editor) return;
     let cancelled = false;
     setSavedState("idle");
+    // Read-only until loaded, so typing can't overwrite a note we haven't read
+    editor.setEditable(false, false);
+    editor.commands.setContent("<p></p>", { emitUpdate: false });
 
-    async function load() {
-      const content = await storage.readMarkdown(item!.pageId);
-      if (cancelled || !editor) return;
-      editor.commands.setContent(content ?? "<p></p>", { emitUpdate: false });
-    }
+    storage.readMarkdown(pageId).then(
+      (content) => {
+        if (cancelled) return;
+        editor.commands.setContent(content ?? "<p></p>", { emitUpdate: false });
+        editor.setEditable(true, false);
+      },
+      (err) => {
+        console.warn(`[notes] Failed to load ${pageId}:`, err);
+        if (!cancelled) setSavedState("error");
+      },
+    );
 
-    void load();
     return () => {
       cancelled = true;
-      if (saveTimerRef.current) {
-        window.clearTimeout(saveTimerRef.current);
-      }
+      flushPending();
     };
-  }, [item?.id, editor]);
+  }, [itemId, pageId, editor, flushPending]);
+
+  async function handleDelete(target: WorkspaceItem) {
+    const ok = await confirm({
+      title: `Delete “${target.title || "Untitled"}”?`,
+      description: "The entry and its note are removed from this device.",
+      confirmLabel: "Delete",
+    });
+    if (!ok) return;
+    discardPending();
+    onDeleteItem(target.id);
+    onClose();
+  }
 
   // Close drawer on Escape
   useEffect(() => {
     if (!item) return;
     function onKey(e: KeyboardEvent) {
-      if (e.key === "Escape") onClose();
+      if (e.key === "Escape" && !e.defaultPrevented) onClose();
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -120,8 +202,9 @@ export function NoteDrawer({
       type="button"
       onClick={onClick}
       aria-label={label}
+      aria-pressed={active}
       title={label}
-      className={`flex h-7 w-7 items-center justify-center rounded-md transition-colors ${
+      className={`flex h-8 w-8 items-center justify-center rounded-md transition-colors ${
         active
           ? "bg-white/[0.12] text-[var(--ws-accent)]"
           : "text-[#a1a19e] hover:bg-white/[0.07] hover:text-[#ececea]"
@@ -137,7 +220,8 @@ export function NoteDrawer({
         <div className="fixed inset-0 z-50 flex justify-end">
           <motion.button
             type="button"
-            aria-label="Close note drawer"
+            aria-hidden="true"
+            tabIndex={-1}
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
@@ -147,18 +231,24 @@ export function NoteDrawer({
           />
 
           <motion.aside
+            ref={panelRef}
             role="dialog"
-            aria-label={`${item.title} note drawer`}
+            aria-modal="true"
+            aria-label={`Note: ${item.title || "Untitled"}`}
+            tabIndex={-1}
             initial={{ x: "100%" }}
             animate={{ x: 0 }}
             exit={{ x: "100%" }}
             transition={{ type: "spring", stiffness: 360, damping: 34 }}
-            className="relative z-10 flex h-full w-full max-w-[540px] flex-col border-l border-white/[0.1] shadow-[0_0_60px_rgba(0,0,0,0.65)]"
+            className="relative z-10 flex h-full w-full max-w-[540px] flex-col border-l border-white/[0.1] pt-[env(safe-area-inset-top)] outline-none shadow-[0_0_60px_rgba(0,0,0,0.65)]"
             style={{ backgroundColor: "var(--bg-sidebar)" }}
           >
             {/* Header */}
             <div className="flex h-13 shrink-0 items-center justify-between border-b border-white/[0.08] px-4">
-              <div className="flex min-w-0 items-center gap-2 text-[11px] text-[#a1a19e]">
+              <div
+                role="status"
+                className="flex min-w-0 items-center gap-2 text-[11px] text-[#a1a19e]"
+              >
                 <FileCode2
                   className="h-3.5 w-3.5 shrink-0"
                   style={{ color: "var(--ws-accent)" }}
@@ -167,7 +257,10 @@ export function NoteDrawer({
                   pages/{item.pageId}.md
                 </span>
                 {savedState === "saving" && (
-                  <span className="text-[#6e6e6b]">· Saving…</span>
+                  <span className="text-ink-muted">· Saving…</span>
+                )}
+                {savedState === "error" && (
+                  <span className="shrink-0 text-red-300">· Not saved</span>
                 )}
                 {savedState === "saved" && (
                   <span className="inline-flex items-center gap-0.5 text-[var(--ws-accent)]">
@@ -180,10 +273,7 @@ export function NoteDrawer({
               <div className="flex items-center gap-1">
                 <button
                   type="button"
-                  onClick={() => {
-                    onDeleteItem(item.id);
-                    onClose();
-                  }}
+                  onClick={() => void handleDelete(item)}
                   aria-label="Delete item"
                   title="Delete"
                   className="flex h-8 w-8 items-center justify-center rounded-lg text-[#a1a19e] transition-colors hover:bg-red-500/15 hover:text-red-300"
@@ -202,35 +292,39 @@ export function NoteDrawer({
             </div>
 
             {/* Metadata + TipTap Body */}
-            <div className="flex-1 overflow-y-auto px-5 py-5">
+            <div className="flex-1 overflow-y-auto px-5 pt-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))]">
               <input
                 type="text"
                 value={item.title}
                 onChange={(e) =>
                   onUpdateItem(item.id, { title: e.target.value })
                 }
+                aria-label="Title"
                 placeholder={`Untitled ${schema.singular}`}
-                className="w-full bg-transparent text-2xl font-semibold tracking-tight text-[#ececea] placeholder:text-[#6e6e6b] focus:outline-none"
+                className="w-full bg-transparent text-2xl font-semibold tracking-tight text-[#ececea] placeholder:text-ink-muted focus:outline-none"
               />
 
               {/* Compact property table */}
               <div className="mt-4 grid grid-cols-2 gap-2.5 rounded-xl border border-white/[0.08] bg-white/[0.02] p-3 text-[12px]">
                 <label className="space-y-1">
-                  <span className="text-[10px] font-medium tracking-wider text-[#6e6e6b] uppercase">
+                  <span className="text-[10px] font-medium tracking-wider text-ink-muted uppercase">
                     Date
                   </span>
                   <input
                     type="date"
                     value={item.date}
-                    onChange={(e) =>
-                      onUpdateItem(item.id, { date: e.target.value })
-                    }
-                    className="w-full rounded-md border border-white/[0.08] bg-[#141414] px-2 py-1 font-mono text-[11px] text-[#ececea] focus:border-white/[0.2] focus:outline-none"
+                    onChange={(e) => {
+                      // Clearing the field would hide the item from the calendar
+                      if (e.target.value) {
+                        onUpdateItem(item.id, { date: e.target.value });
+                      }
+                    }}
+                    className="w-full rounded-md border border-white/[0.08] bg-canvas px-2 py-1 font-mono text-[11px] text-[#ececea] focus:border-white/[0.2] focus:outline-none"
                   />
                 </label>
 
                 <label className="space-y-1">
-                  <span className="text-[10px] font-medium tracking-wider text-[#6e6e6b] uppercase">
+                  <span className="text-[10px] font-medium tracking-wider text-ink-muted uppercase">
                     Status
                   </span>
                   <select
@@ -238,7 +332,7 @@ export function NoteDrawer({
                     onChange={(e) =>
                       onUpdateItem(item.id, { status: e.target.value })
                     }
-                    className="w-full rounded-md border border-white/[0.08] bg-[#141414] px-2 py-1 text-[11px] text-[#ececea] focus:border-white/[0.2] focus:outline-none"
+                    className="w-full rounded-md border border-white/[0.08] bg-canvas px-2 py-1 text-[11px] text-[#ececea] focus:border-white/[0.2] focus:outline-none"
                   >
                     {schema.statuses.map((s) => (
                       <option key={s} value={s}>
@@ -249,7 +343,7 @@ export function NoteDrawer({
                 </label>
 
                 <label className="space-y-1">
-                  <span className="text-[10px] font-medium tracking-wider text-[#6e6e6b] uppercase">
+                  <span className="text-[10px] font-medium tracking-wider text-ink-muted uppercase">
                     Tag
                   </span>
                   <select
@@ -257,7 +351,7 @@ export function NoteDrawer({
                     onChange={(e) =>
                       onUpdateItem(item.id, { tag: e.target.value })
                     }
-                    className="w-full rounded-md border border-white/[0.08] bg-[#141414] px-2 py-1 text-[11px] text-[#ececea] focus:border-white/[0.2] focus:outline-none"
+                    className="w-full rounded-md border border-white/[0.08] bg-canvas px-2 py-1 text-[11px] text-[#ececea] focus:border-white/[0.2] focus:outline-none"
                   >
                     {schema.tags.map((t) => (
                       <option key={t} value={t}>
@@ -268,7 +362,7 @@ export function NoteDrawer({
                 </label>
 
                 <label className="space-y-1">
-                  <span className="text-[10px] font-medium tracking-wider text-[#6e6e6b] uppercase">
+                  <span className="text-[10px] font-medium tracking-wider text-ink-muted uppercase">
                     Detail
                   </span>
                   <input
@@ -278,28 +372,32 @@ export function NoteDrawer({
                       onUpdateItem(item.id, { metric: e.target.value })
                     }
                     placeholder={schema.metricPlaceholder}
-                    className="w-full rounded-md border border-white/[0.08] bg-[#141414] px-2 py-1 text-[11px] text-[#ececea] placeholder:text-[#6e6e6b] focus:border-white/[0.2] focus:outline-none"
+                    className="w-full rounded-md border border-white/[0.08] bg-canvas px-2 py-1 text-[11px] text-[#ececea] placeholder:text-ink-muted focus:border-white/[0.2] focus:outline-none"
                   />
                 </label>
               </div>
 
               {/* Minimalist TipTap Toolbar */}
-              {editor && (
-                <div className="mt-4 flex flex-wrap items-center gap-0.5 rounded-t-xl border border-b-0 border-white/[0.08] bg-[#141414]/65 px-2 py-1.5">
+              {editor && active && (
+                <div
+                  role="toolbar"
+                  aria-label="Formatting"
+                  className="mt-4 flex flex-wrap items-center gap-0.5 rounded-t-xl border border-b-0 border-white/[0.08] bg-canvas/65 px-2 py-1.5"
+                >
                   {toolbarBtn(
-                    editor.isActive("bold"),
+                    active.bold,
                     "Bold",
                     () => editor.chain().focus().toggleBold().run(),
                     <Bold className="h-3.5 w-3.5" />,
                   )}
                   {toolbarBtn(
-                    editor.isActive("italic"),
+                    active.italic,
                     "Italic",
                     () => editor.chain().focus().toggleItalic().run(),
                     <Italic className="h-3.5 w-3.5" />,
                   )}
                   {toolbarBtn(
-                    editor.isActive("heading", { level: 2 }),
+                    active.heading,
                     "Heading",
                     () =>
                       editor.chain().focus().toggleHeading({ level: 2 }).run(),
@@ -307,25 +405,25 @@ export function NoteDrawer({
                   )}
                   <span className="mx-1 h-4 w-px bg-white/[0.09]" />
                   {toolbarBtn(
-                    editor.isActive("bulletList"),
+                    active.bulletList,
                     "Bullet list",
                     () => editor.chain().focus().toggleBulletList().run(),
                     <List className="h-3.5 w-3.5" />,
                   )}
                   {toolbarBtn(
-                    editor.isActive("taskList"),
+                    active.taskList,
                     "Task checklist",
                     () => editor.chain().focus().toggleTaskList().run(),
                     <ListChecks className="h-3.5 w-3.5" />,
                   )}
                   {toolbarBtn(
-                    editor.isActive("blockquote"),
+                    active.blockquote,
                     "Quote",
                     () => editor.chain().focus().toggleBlockquote().run(),
                     <Quote className="h-3.5 w-3.5" />,
                   )}
                   {toolbarBtn(
-                    editor.isActive("code"),
+                    active.code,
                     "Inline code",
                     () => editor.chain().focus().toggleCode().run(),
                     <Code className="h-3.5 w-3.5" />,

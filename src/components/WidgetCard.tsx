@@ -21,6 +21,7 @@ import {
   X,
 } from "lucide-react";
 import { getTodayDateKey, getTodayPrompt, WIDGET_CATALOG } from "@/config/widgets";
+import { useNow } from "@/hooks/useNow";
 import { TIMER_PRESETS } from "@/hooks/useFocusTimer";
 import { formatCurrency } from "@/lib/budget";
 import {
@@ -58,13 +59,14 @@ export interface LiveWidgetContext {
   onOpenBudget: () => void;
   plannerItems: WorkspaceItem[];
   onOpenPlanner: () => void;
-  workoutItems: WorkspaceItem[];
   onOpenWorkouts: () => void;
   overallRank?: RankInfo;
-  workoutHistoryCount?: number;
+  workoutsLast7Days: number;
   hasActiveWorkout?: boolean;
   weather: WeatherData | null;
   animeItems: AnimeAiringItem[];
+  feedErrors: { weather: boolean; anime: boolean };
+  onCaptureNote: (text: string) => void;
   onOpenSync: () => void;
 }
 
@@ -163,12 +165,10 @@ function buildHeatmapDays(count: number): string[] {
 }
 
 function DailyReflectionBody({
-  size,
   value,
   savedAt,
   onSave,
 }: {
-  size: WidgetSize;
   value: string;
   savedAt: number | null;
   onSave: (text: string) => void;
@@ -181,7 +181,8 @@ function DailyReflectionBody({
   }, [value]);
 
   useEffect(() => {
-    if (!savedAt) return;
+    // savedAt outlives this card, so only react to a save that just happened
+    if (!savedAt || Date.now() - savedAt > 1600) return;
     setJustSaved(true);
     const t = window.setTimeout(() => setJustSaved(false), 1600);
     return () => window.clearTimeout(t);
@@ -196,53 +197,165 @@ function DailyReflectionBody({
         &ldquo;{prompt}&rdquo;
       </p>
 
-      {size === "2x1" ? (
-        <div className="flex items-center gap-2">
-          <input
-            type="text"
-            value={draft}
-            onChange={(e) => setDraft(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && draft.trim()) {
-                onSave(draft.trim());
-              }
-            }}
-            placeholder="Write a quick line for today…"
-            className="min-w-0 flex-1 rounded-lg border border-white/[0.08] bg-white/[0.03] px-2.5 py-1.5 text-[12px] text-[#ececea] placeholder:text-[#6e6e6b] focus:border-white/[0.2] focus:outline-none"
-          />
-          <button
-            type="button"
-            onClick={() => onSave(draft.trim())}
-            disabled={!draft.trim() || (!dirty && !justSaved)}
-            className="inline-flex h-8 shrink-0 items-center gap-1 rounded-lg border border-white/[0.1] px-2.5 text-[11px] font-medium transition-colors disabled:opacity-40"
-            style={
-              justSaved
-                ? {
-                    backgroundColor: "var(--ws-accent-soft)",
-                    color: "var(--ws-accent)",
-                    borderColor: "transparent",
-                  }
-                : {
-                    backgroundColor: "rgba(255,255,255,0.06)",
-                    color: "#ececea",
-                  }
+      <div className="flex items-center gap-2">
+        <input
+          type="text"
+          value={draft}
+          onChange={(e) => setDraft(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && draft.trim()) {
+              onSave(draft.trim());
             }
-          >
-            {justSaved ? (
-              <>
-                <Check className="h-3 w-3" />
-                Saved
-              </>
-            ) : (
-              "Save"
-            )}
-          </button>
-        </div>
-      ) : (
-        <div className="text-[10px] text-[#6e6e6b]">
-          Resize to 2×1 to write inline · TipTap in Phase 3
-        </div>
-      )}
+          }}
+          placeholder="Write a quick line for today…"
+          aria-label="Today's reflection"
+          className="min-w-0 flex-1 rounded-lg border border-white/[0.08] bg-white/[0.03] px-2.5 py-1.5 text-[12px] text-[#ececea] placeholder:text-ink-muted focus:border-white/[0.2] focus:outline-none"
+        />
+        <button
+          type="button"
+          onClick={() => onSave(draft.trim())}
+          disabled={!draft.trim() || (!dirty && !justSaved)}
+          className="inline-flex h-8 shrink-0 items-center gap-1 rounded-lg border border-white/[0.1] px-2.5 text-[11px] font-medium transition-colors disabled:opacity-40"
+          style={
+            justSaved
+              ? {
+                  backgroundColor: "var(--ws-accent-soft)",
+                  color: "var(--ws-accent)",
+                  borderColor: "transparent",
+                }
+              : {
+                  backgroundColor: "rgba(255,255,255,0.06)",
+                  color: "#ececea",
+                }
+          }
+        >
+          {justSaved ? (
+            <>
+              <Check className="h-3 w-3" />
+              Saved
+            </>
+          ) : (
+            "Save"
+          )}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function QuickCaptureBody({ onSave }: { onSave: (text: string) => void }) {
+  const [draft, setDraft] = useState("");
+  const [justSaved, setJustSaved] = useState(false);
+
+  useEffect(() => {
+    if (!justSaved) return;
+    const t = window.setTimeout(() => setJustSaved(false), 1600);
+    return () => window.clearTimeout(t);
+  }, [justSaved]);
+
+  function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!draft.trim()) return;
+    onSave(draft);
+    setDraft("");
+    setJustSaved(true);
+  }
+
+  return (
+    <form onSubmit={handleSubmit} className="mt-auto flex flex-col gap-2 pt-2.5">
+      <div className="flex items-center gap-2">
+        <input
+          type="text"
+          value={draft}
+          onChange={(e) => setDraft(e.target.value)}
+          placeholder="Drop a thought or link…"
+          aria-label="Quick note"
+          className="min-w-0 flex-1 rounded-lg border border-white/[0.08] bg-white/[0.03] px-2.5 py-1.5 text-[12px] text-[#ececea] placeholder:text-ink-muted focus:border-white/[0.2] focus:outline-none"
+        />
+        <button
+          type="submit"
+          disabled={!draft.trim()}
+          className="h-8 shrink-0 rounded-lg border border-white/[0.1] bg-white/[0.06] px-2.5 text-[11px] font-medium text-[#ececea] transition-colors disabled:opacity-40"
+        >
+          Save
+        </button>
+      </div>
+      <div role="status" className="text-[10px] text-ink-muted">
+        {justSaved ? "Saved to Journal" : "Saves as a draft in Journal"}
+      </div>
+    </form>
+  );
+}
+
+function AnimeBody({
+  size,
+  items,
+  failed,
+}: {
+  size: WidgetSize;
+  items: AnimeAiringItem[];
+  failed: boolean;
+}) {
+  // Ticks the countdowns and drops episodes once they have aired
+  const now = useNow(30_000);
+  const upcoming = items
+    .filter((row) => row.airingAt * 1000 > now)
+    .slice(0, size === "2x2" ? 4 : 2);
+
+  return (
+    <div className="mt-3 flex flex-1 flex-col justify-between gap-2">
+      <div className="space-y-2">
+        {upcoming.length === 0 ? (
+          <div className="rounded-lg border border-dashed border-white/[0.1] px-3 py-4 text-center text-[11px] text-ink-muted">
+            {failed
+              ? "Couldn't reach AniList. It will retry when you're back online."
+              : items.length > 0
+                ? "No upcoming episodes in the last update."
+                : "Loading live schedule from AniList…"}
+          </div>
+        ) : (
+          upcoming.map((row) => (
+            <a
+              key={row.id}
+              href={row.siteUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="flex items-center justify-between gap-3 rounded-lg border border-white/[0.06] bg-white/[0.025] px-2.5 py-2 transition-colors hover:border-white/[0.16] hover:bg-white/[0.05]"
+            >
+              <div className="flex min-w-0 items-center gap-2.5">
+                <img
+                  src={row.coverImage}
+                  alt=""
+                  loading="lazy"
+                  className="h-9 w-7 shrink-0 rounded object-cover"
+                />
+                <div className="min-w-0">
+                  <div className="truncate text-[12px] font-medium text-[#ececea]">
+                    {row.title}
+                  </div>
+                  <div className="text-[10px] text-ink-muted">
+                    Ep {row.episode} · {row.format}
+                  </div>
+                </div>
+              </div>
+              <span
+                className="shrink-0 rounded-md px-2 py-0.5 font-mono text-[10px] font-medium"
+                style={{
+                  backgroundColor: "var(--ws-accent-soft)",
+                  color: "var(--ws-accent)",
+                }}
+              >
+                {formatCountdown(row.airingAt)}
+              </span>
+            </a>
+          ))
+        )}
+      </div>
+      <div className="text-[10px] text-ink-muted">
+        {failed && upcoming.length > 0
+          ? "Offline · showing the last update"
+          : "Live feed · AniList"}
+      </div>
     </div>
   );
 }
@@ -269,6 +382,7 @@ function WidgetPreviewBody({
                     key={preset.minutes}
                     type="button"
                     onClick={() => live.timer.selectPreset(preset.minutes)}
+                    aria-pressed={active}
                     className={`rounded-md border px-2 py-0.5 font-mono text-[10px] transition-colors ${
                       active
                         ? "border-transparent text-[#141414]"
@@ -391,7 +505,8 @@ function WidgetPreviewBody({
               gridTemplateColumns:
                 size === "2x1" ? "repeat(14, minmax(0, 1fr))" : "repeat(7, minmax(0, 1fr))",
             }}
-            aria-label="Daily activity heatmap"
+            role="img"
+            aria-label={`Activity over the last ${cellCount} days: ${days.filter((key) => (live.activityMap[key] ?? 0) > 0).length} active days`}
           >
             {days.map((key) => {
               const count = live.activityMap[key] ?? 0;
@@ -432,14 +547,16 @@ function WidgetPreviewBody({
               {w ? `${w.tempF}°` : "—"}
             </div>
             <div className="mt-0.5 truncate text-[11px] text-[#a1a19e]">
-              {w ? `${w.condition} · ${w.city.split(",")[0]}` : "Loading Open-Meteo…"}
+              {w ? `${w.condition} · ${w.city.split(",")[0]}` : live.feedErrors.weather
+                  ? "Weather unavailable offline"
+                  : "Loading weather…"}
             </div>
           </div>
           {size === "2x1" && w?.hourly && w.hourly.length > 0 && (
             <div className="flex shrink-0 items-center gap-2.5 text-center text-[10px]">
               {w.hourly.map((hr) => (
                 <div key={hr.timeLabel} className="space-y-0.5">
-                  <div className="text-[#6e6e6b]">{hr.timeLabel}</div>
+                  <div className="text-ink-muted">{hr.timeLabel}</div>
                   <div className="font-mono font-medium text-[#ececea]">
                     {hr.tempF}°
                   </div>
@@ -465,8 +582,8 @@ function WidgetPreviewBody({
               <div className="truncate text-[13px] font-medium text-[#ececea]">
                 Connect Spotify
               </div>
-              <div className="truncate text-[11px] text-[#6e6e6b]">
-                OAuth PKCE + auto-hiding mini-pill
+              <div className="truncate text-[11px] text-ink-muted">
+                Coming later
               </div>
             </div>
           </div>
@@ -479,60 +596,14 @@ function WidgetPreviewBody({
         </div>
       );
 
-    case "anime": {
-      const limit = size === "2x2" ? 4 : 2;
-      const items = live.animeItems.slice(0, limit);
-
+    case "anime":
       return (
-        <div className="mt-3 flex flex-1 flex-col justify-between gap-2">
-          <div className="space-y-2">
-            {items.length === 0 ? (
-              <div className="rounded-lg border border-dashed border-white/[0.1] px-3 py-4 text-center text-[11px] text-[#6e6e6b]">
-                Loading live schedule from AniList…
-              </div>
-            ) : (
-              items.map((row) => (
-                <a
-                  key={row.id}
-                  href={row.siteUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="flex items-center justify-between gap-3 rounded-lg border border-white/[0.06] bg-white/[0.025] px-2.5 py-2 transition-colors hover:border-white/[0.16] hover:bg-white/[0.05]"
-                >
-                  <div className="flex min-w-0 items-center gap-2.5">
-                    <img
-                      src={row.coverImage}
-                      alt=""
-                      className="h-9 w-7 shrink-0 rounded object-cover"
-                    />
-                    <div className="min-w-0">
-                      <div className="truncate text-[12px] font-medium text-[#ececea]">
-                        {row.title}
-                      </div>
-                      <div className="text-[10px] text-[#6e6e6b]">
-                        Ep {row.episode} · {row.format}
-                      </div>
-                    </div>
-                  </div>
-                  <span
-                    className="shrink-0 rounded-md px-2 py-0.5 font-mono text-[10px] font-medium"
-                    style={{
-                      backgroundColor: "var(--ws-accent-soft)",
-                      color: "var(--ws-accent)",
-                    }}
-                  >
-                    {formatCountdown(row.airingAt)}
-                  </span>
-                </a>
-              ))
-            )}
-          </div>
-          <div className="text-[10px] text-[#6e6e6b]">
-            Live feed · AniList GraphQL API
-          </div>
-        </div>
+        <AnimeBody
+          size={size}
+          items={live.animeItems}
+          failed={live.feedErrors.anime}
+        />
       );
-    }
 
     case "budget-snapshot": {
       const m = live.budgetMetrics;
@@ -550,7 +621,7 @@ function WidgetPreviewBody({
         >
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <div>
-              <div className="text-[11px] text-[#6e6e6b]">Safe to Spend</div>
+              <div className="text-[11px] text-ink-muted">Safe to Spend</div>
               <div
                 className="font-mono text-2xl font-semibold tracking-tight"
                 style={{ color: isNegative ? "#f08080" : "#ececea" }}
@@ -559,7 +630,7 @@ function WidgetPreviewBody({
               </div>
             </div>
             <div className="text-right">
-              <div className="text-[11px] text-[#6e6e6b]">Daily Pace</div>
+              <div className="text-[11px] text-ink-muted">Daily Pace</div>
               <div
                 className="font-mono text-sm font-medium transition-colors duration-300"
                 style={{ color: isNegative ? "#f08080" : "var(--ws-accent)" }}
@@ -600,7 +671,7 @@ function WidgetPreviewBody({
         >
           <div className="space-y-2">
             {shown.length === 0 ? (
-              <div className="rounded-lg border border-dashed border-white/[0.1] px-2.5 py-3 text-[11px] text-[#6e6e6b]">
+              <div className="rounded-lg border border-dashed border-white/[0.1] px-2.5 py-3 text-[11px] text-ink-muted">
                 No tasks scheduled — click to open Planner.
               </div>
             ) : (
@@ -627,7 +698,7 @@ function WidgetPreviewBody({
                       {task.title}
                     </span>
                   </div>
-                  <span className="shrink-0 font-mono text-[10px] text-[#6e6e6b]">
+                  <span className="shrink-0 font-mono text-[10px] text-ink-muted">
                     {task.date.slice(5)}
                   </span>
                 </div>
@@ -635,7 +706,7 @@ function WidgetPreviewBody({
             )}
           </div>
           {size === "2x2" && (
-            <div className="text-[10px] text-[#6e6e6b]">
+            <div className="text-[10px] text-ink-muted">
               {openTasks.length} open {openTasks.length === 1 ? "task" : "tasks"} · Click to open Planner
             </div>
           )}
@@ -645,7 +716,7 @@ function WidgetPreviewBody({
 
     case "workout-streak": {
       const rank = live.overallRank;
-      const count = live.workoutHistoryCount ?? 0;
+      const count = live.workoutsLast7Days;
       const target = 5;
       return (
         <button
@@ -655,7 +726,7 @@ function WidgetPreviewBody({
           title="Open Workouts tracker"
         >
           <div className="min-w-0">
-            <div className="text-[11px] text-[#6e6e6b]">
+            <div className="text-[11px] text-ink-muted">
               {live.hasActiveWorkout ? "Session active" : "Lifter rank"}
             </div>
             <div
@@ -665,7 +736,7 @@ function WidgetPreviewBody({
               {rank ? rank.label : "Unranked"}
             </div>
             <div className="mt-0.5 text-[11px] text-[#a1a19e]">
-              {count} logged · {Math.min(count, target)} / {target} weekly
+              {count} / {target} in the last 7 days
             </div>
           </div>
           <div className="flex shrink-0 items-end gap-1">
@@ -688,7 +759,6 @@ function WidgetPreviewBody({
     case "journal-prompt":
       return (
         <DailyReflectionBody
-          size={size}
           value={live.dailyReflection}
           savedAt={live.reflectionSavedAt}
           onSave={live.onSaveReflection}
@@ -696,17 +766,7 @@ function WidgetPreviewBody({
       );
 
     case "quick-capture":
-      return (
-        <div className="mt-auto flex flex-col gap-2">
-          <div className="rounded-lg border border-dashed border-white/[0.12] bg-white/[0.02] px-3 py-2.5 text-[12px] text-[#6e6e6b]">
-            Drop a thought, link, or checklist item…
-          </div>
-          <div className="text-[10px] text-[#6e6e6b]">
-            Will save locally to{" "}
-            <code className="text-[#a1a19e]">pages/&lt;id&gt;.md</code>
-          </div>
-        </div>
-      );
+      return <QuickCaptureBody onSave={live.onCaptureNote} />;
   }
 }
 
@@ -724,15 +784,7 @@ export function WidgetCard({
   const def = WIDGET_CATALOG[instance.type];
   const Icon = getWidgetIcon(instance.type);
   const canResize = def.allowedSizes.length > 1;
-  const isLiveCard =
-    instance.type === "focus-timer" ||
-    instance.type === "streak-heatmap" ||
-    instance.type === "journal-prompt" ||
-    instance.type === "budget-snapshot" ||
-    instance.type === "planner-queue" ||
-    instance.type === "workout-streak" ||
-    instance.type === "weather" ||
-    instance.type === "anime";
+  const isLiveCard = instance.type !== "spotify";
 
   return (
     <motion.article
@@ -775,7 +827,7 @@ export function WidgetCard({
             <h3 className="truncate text-[13px] font-medium text-[#ececea]">
               {def.title}
             </h3>
-            <p className="truncate text-[10px] text-[#6e6e6b]">
+            <p className="truncate text-[10px] text-ink-muted">
               {def.category} · {instance.size}
             </p>
           </div>
@@ -842,7 +894,7 @@ export function WidgetCard({
                 : {
                     borderColor: "rgba(255,255,255,0.07)",
                     backgroundColor: "rgba(255,255,255,0.03)",
-                    color: "#6e6e6b",
+                    color: "var(--text-muted)",
                   }
             }
           >

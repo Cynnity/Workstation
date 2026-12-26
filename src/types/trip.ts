@@ -78,3 +78,9 @@ export const ALL_TRIP_CATEGORIES: TripCategory[] = [
   "Shopping",
   "Activity",
 ];
+
+export function googleMapsUrl(stop: Pick<TripStop, "title">, city: string): string {
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+    `${stop.title} ${city}`,
+  )}`;
+}

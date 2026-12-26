@@ -1,17 +1,20 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { getTodayDateKey } from "@/config/widgets";
+import { useTodayKey } from "@/hooks/useNow";
+import { usePersistedState } from "@/hooks/usePersistedState";
 import {
   COMMERCIAL_EXERCISES,
   DEFAULT_WORKOUT_TEMPLATES,
 } from "@/lib/exercises";
 import {
+  convertWeight,
   estimate1RmLb,
   fromLb,
   getMuscleRanks,
   getOverallRank,
   toLb,
 } from "@/lib/ranks";
-import { storage } from "@/lib/storage";
+import { makeId } from "@/lib/id";
 import type {
   ActiveWorkoutSession,
   CompletedWorkout,
@@ -23,12 +26,6 @@ import type {
   WorkoutStoreState,
   WorkoutTemplate,
 } from "@/types/workouts";
-
-const STORE_FILE = "workouts-pro.json";
-
-function makeId(prefix: string): string {
-  return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
-}
 
 function createStarterWorkoutState(): WorkoutStoreState {
   const now = Date.now();
@@ -137,60 +134,39 @@ export function formatDurationClock(totalSeconds: number): string {
 }
 
 export function useWorkoutTracker(onWorkoutCompleted?: () => void) {
-  const [state, setState] = useState<WorkoutStoreState>(() =>
-    createStarterWorkoutState(),
-  );
-  const [hydrated, setHydrated] = useState(false);
+  const { state, hydrated, update: persist } =
+    usePersistedState<WorkoutStoreState>({
+      fileName: "workouts-pro.json",
+      createInitial: createStarterWorkoutState,
+      isValid: (stored) =>
+        stored.version === 1 && Array.isArray(stored.templates),
+    });
   const [tickNow, setTickNow] = useState(() => Date.now());
-  const [restSecondsLeft, setRestSecondsLeft] = useState<number>(0);
+  /** Wall-clock end of the current rest, so it stays right in the background */
+  const [restEndsAt, setRestEndsAt] = useState<number | null>(null);
+  const restSecondsLeft = restEndsAt
+    ? Math.max(0, Math.ceil((restEndsAt - tickNow) / 1000))
+    : 0;
 
-  useEffect(() => {
-    let cancelled = false;
-    async function hydrate() {
-      try {
-        const saved = await storage.readJson<WorkoutStoreState>(STORE_FILE);
-        if (cancelled) return;
-        if (saved && saved.version === 1 && Array.isArray(saved.templates)) {
-          setState(saved);
-        } else {
-          const starter = createStarterWorkoutState();
-          setState(starter);
-          await storage.writeJson(STORE_FILE, starter);
-        }
-      } catch (err) {
-        console.warn("[workouts] Failed to hydrate workouts-pro.json:", err);
-      } finally {
-        if (!cancelled) setHydrated(true);
-      }
-    }
-    void hydrate();
-    return () => {
-      cancelled = true;
-    };
+  const setRestSecondsLeft = useCallback((seconds: number) => {
+    const now = Date.now();
+    setTickNow(now);
+    setRestEndsAt(seconds > 0 ? now + seconds * 1000 : null);
   }, []);
 
   // Tick every second while active session is running OR rest timer active
+  const needsTick =
+    state.activeSession?.runningSince != null || restSecondsLeft > 0;
   useEffect(() => {
-    const running = state.activeSession?.runningSince != null;
-    if (!running && restSecondsLeft <= 0) return;
-
-    const id = window.setInterval(() => {
-      setTickNow(Date.now());
-      setRestSecondsLeft((prev) => (prev > 0 ? prev - 1 : 0));
-    }, 1000);
-    return () => window.clearInterval(id);
-  }, [state.activeSession?.runningSince, restSecondsLeft > 0]);
-
-  const persist = useCallback(
-    (updater: (prev: WorkoutStoreState) => WorkoutStoreState) => {
-      setState((prev) => {
-        const next = { ...updater(prev), updatedAt: Date.now() };
-        void storage.writeJson(STORE_FILE, next);
-        return next;
-      });
-    },
-    [],
-  );
+    if (!needsTick) return;
+    const tick = () => setTickNow(Date.now());
+    const id = window.setInterval(tick, 1000);
+    document.addEventListener("visibilitychange", tick);
+    return () => {
+      window.clearInterval(id);
+      document.removeEventListener("visibilitychange", tick);
+    };
+  }, [needsTick]);
 
   const allExercises = useMemo(
     () => [...COMMERCIAL_EXERCISES, ...state.customExercises],
@@ -429,7 +405,7 @@ export function useWorkoutTracker(onWorkoutCompleted?: () => void) {
                   ...ex.sets,
                   {
                     id: makeId("set"),
-                    weight: last?.weight ?? 45,
+                    weight: last?.weight ?? (prev.unit === "kg" ? 20 : 45),
                     reps: last?.reps ?? 8,
                     completed: false,
                   },
@@ -495,6 +471,11 @@ export function useWorkoutTracker(onWorkoutCompleted?: () => void) {
 
   const toggleSetComplete = useCallback(
     (instanceId: string, setId: string, startRest = true) => {
+      const wasCompleted = state.activeSession?.exercises
+        .find((ex) => ex.id === instanceId)
+        ?.sets.find((s) => s.id === setId)?.completed;
+      if (startRest && wasCompleted === false) setRestSecondsLeft(90);
+
       persist((prev) => {
         if (!prev.activeSession) return prev;
         return {
@@ -523,9 +504,6 @@ export function useWorkoutTracker(onWorkoutCompleted?: () => void) {
                     if (e1 > prevBest && e1 > 0) {
                       isPr = true;
                     }
-                    if (startRest) {
-                      setRestSecondsLeft(90);
-                    }
                   }
                   return { ...s, completed: nextDone, isPr };
                 }),
@@ -535,7 +513,7 @@ export function useWorkoutTracker(onWorkoutCompleted?: () => void) {
         };
       });
     },
-    [exerciseMap, persist],
+    [exerciseMap, persist, setRestSecondsLeft, state.activeSession],
   );
 
   const finishWorkout = useCallback((): CompletedWorkout | null => {
@@ -548,10 +526,15 @@ export function useWorkoutTracker(onWorkoutCompleted?: () => void) {
     let prCount = 0;
     const musclesWorked: Record<string, number> = {};
 
-    for (const ex of s.exercises) {
+    // Unticked sets were never performed, so they don't belong in history
+    const performed = s.exercises
+      .map((ex) => ({ ...ex, sets: ex.sets.filter((set) => set.completed) }))
+      .filter((ex) => ex.sets.length > 0);
+
+    for (const ex of performed) {
       const def = exerciseMap.get(ex.exerciseId);
+      const previousBest = nextBest[ex.exerciseId] ?? 0;
       for (const set of ex.sets) {
-        if (!set.completed) continue;
         setsCompleted += 1;
         totalVolume += set.weight * set.reps;
         if (def) {
@@ -567,10 +550,11 @@ export function useWorkoutTracker(onWorkoutCompleted?: () => void) {
           );
           if (e1 > (nextBest[ex.exerciseId] ?? 0)) {
             nextBest[ex.exerciseId] = Math.round(e1 * 10) / 10;
-            prCount += 1;
           }
         }
       }
+      // One PR per lift, however many ramp-up sets beat the old best
+      if ((nextBest[ex.exerciseId] ?? 0) > previousBest) prCount += 1;
     }
 
     const completed: CompletedWorkout = {
@@ -582,7 +566,7 @@ export function useWorkoutTracker(onWorkoutCompleted?: () => void) {
       unit: state.unit,
       setsCompleted,
       prCount,
-      exercises: s.exercises,
+      exercises: performed,
       musclesWorked,
       finishedAt: Date.now(),
     };
@@ -596,12 +580,19 @@ export function useWorkoutTracker(onWorkoutCompleted?: () => void) {
     setRestSecondsLeft(0);
     onWorkoutCompleted?.();
     return completed;
-  }, [state, liveElapsedSeconds, exerciseMap, persist, onWorkoutCompleted]);
+  }, [
+    state,
+    liveElapsedSeconds,
+    exerciseMap,
+    persist,
+    onWorkoutCompleted,
+    setRestSecondsLeft,
+  ]);
 
   const discardWorkout = useCallback(() => {
     persist((prev) => ({ ...prev, activeSession: null }));
     setRestSecondsLeft(0);
-  }, [persist]);
+  }, [persist, setRestSecondsLeft]);
 
   const createCustomExercise = useCallback(
     (input: {
@@ -632,15 +623,33 @@ export function useWorkoutTracker(onWorkoutCompleted?: () => void) {
 
   const setUnit = useCallback(
     (unit: UnitSystem) => {
-      persist((prev) => ({ ...prev, unit }));
+      persist((prev) => {
+        if (prev.unit === unit) return prev;
+        const session = prev.activeSession;
+        return {
+          ...prev,
+          unit,
+          // Sets are stored in the display unit, so a live session converts too
+          activeSession: session && {
+            ...session,
+            exercises: session.exercises.map((ex) => ({
+              ...ex,
+              sets: ex.sets.map((set) => ({
+                ...set,
+                weight: convertWeight(set.weight, prev.unit, unit),
+              })),
+            })),
+          },
+        };
+      });
     },
     [persist],
   );
 
   const setBodyweight = useCallback(
     (value: number, unit: UnitSystem) => {
-      const lb = toLb(Math.max(50, value), unit);
-      persist((prev) => ({ ...prev, bodyweightLb: Math.round(lb) }));
+      const lb = Math.max(50, Math.round(toLb(value, unit)));
+      persist((prev) => ({ ...prev, bodyweightLb: lb }));
     },
     [persist],
   );
@@ -682,8 +691,28 @@ export function useWorkoutTracker(onWorkoutCompleted?: () => void) {
     return tpl;
   }, [state.activeSession, persist]);
 
+  const deleteTemplate = useCallback(
+    (id: string) => {
+      persist((prev) => ({
+        ...prev,
+        templates: prev.templates.filter((t) => t.id !== id),
+      }));
+    },
+    [persist],
+  );
+
+  const todayKey = useTodayKey();
+  const workoutsLast7Days = useMemo(() => {
+    const start = new Date(`${todayKey}T00:00:00`);
+    start.setDate(start.getDate() - 6);
+    const startKey = getTodayDateKey(start);
+    return state.history.filter((h) => h.date >= startKey).length;
+  }, [state.history, todayKey]);
+
   return {
     hydrated,
+    workoutsLast7Days,
+    deleteTemplate,
     state,
     allExercises,
     exerciseMap,

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Disc3 } from "lucide-react";
+import { NumberInput } from "@/components/NumberInput";
 import {
   Dialog,
   DialogContent,
@@ -55,11 +56,9 @@ export function PlateCalculatorDialog({
     }
   }, [open, initialWeight, barWeight]);
 
-  const effectiveWeight = target;
-
   const { perSide, remainder, achieved } = useMemo(() => {
     const palette = unit === "kg" ? PLATES_KG : PLATES_LB;
-    let remainingSide = Math.max(0, (effectiveWeight - barWeight) / 2);
+    let remainingSide = Math.max(0, (target - barWeight) / 2);
     const stack: { wt: number; h: number; color: string }[] = [];
 
     for (const plate of palette) {
@@ -74,7 +73,7 @@ export function PlateCalculatorDialog({
       remainder: Math.round(remainingSide * 2 * 100) / 100,
       achieved: Math.round((barWeight + sideTotal * 2) * 100) / 100,
     };
-  }, [effectiveWeight, barWeight, unit]);
+  }, [target, barWeight, unit]);
 
   const counts = useMemo(() => {
     const map = new Map<number, number>();
@@ -83,14 +82,8 @@ export function PlateCalculatorDialog({
   }, [perSide]);
 
   return (
-    <Dialog
-      open={open}
-      onOpenChange={(next) => {
-        if (next) setTarget(Math.max(barWeight, initialWeight || barWeight));
-        onOpenChange(next);
-      }}
-    >
-      <DialogContent className="border-white/[0.1] bg-[#191919] text-[#ececea] sm:max-w-md">
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="border-white/[0.1] bg-sidebar text-[#ececea] sm:max-w-md">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-lg">
             <Disc3
@@ -111,23 +104,22 @@ export function PlateCalculatorDialog({
               onClick={() =>
                 setTarget((w) => Math.max(barWeight, w - (unit === "kg" ? 2.5 : 5)))
               }
-              className="h-10 rounded-lg border border-white/[0.1] bg-[#202020] px-3 font-mono text-sm text-[#ececea] hover:bg-white/[0.08]"
+              className="h-10 rounded-lg border border-white/[0.1] bg-card px-3 font-mono text-sm text-[#ececea] hover:bg-white/[0.08]"
             >
               -{unit === "kg" ? "2.5" : "5"}
             </button>
-            <input
-              type="number"
-              inputMode="decimal"
+            <NumberInput
               min={barWeight}
               step={unit === "kg" ? 2.5 : 5}
               value={target}
-              onChange={(e) => setTarget(Number.parseFloat(e.target.value) || barWeight)}
-              className="h-10 flex-1 rounded-lg border border-white/[0.1] bg-[#141414] px-3 text-center font-mono text-lg font-semibold text-[#ececea] outline-none"
+              onValueChange={setTarget}
+              aria-label={`Target weight in ${unit}`}
+              className="h-10 min-w-0 flex-1 rounded-lg border border-white/[0.1] bg-canvas px-3 text-center font-mono text-lg font-semibold text-[#ececea] outline-none"
             />
             <button
               type="button"
               onClick={() => setTarget((w) => w + (unit === "kg" ? 2.5 : 5))}
-              className="h-10 rounded-lg border border-white/[0.1] bg-[#202020] px-3 font-mono text-sm text-[#ececea] hover:bg-white/[0.08]"
+              className="h-10 rounded-lg border border-white/[0.1] bg-card px-3 font-mono text-sm text-[#ececea] hover:bg-white/[0.08]"
             >
               +{unit === "kg" ? "2.5" : "5"}
             </button>
@@ -146,7 +138,7 @@ export function PlateCalculatorDialog({
               {/* Loaded Plates */}
               <div className="flex items-center gap-[3px] pl-[3px]">
                 {perSide.length === 0 ? (
-                  <span className="pl-3 font-mono text-[11px] text-[#6e6e6b]">
+                  <span className="pl-3 font-mono text-[11px] text-ink-muted">
                     Empty bar ({barWeight} {unit})
                   </span>
                 ) : (
@@ -173,12 +165,12 @@ export function PlateCalculatorDialog({
           <div className="flex flex-wrap items-center justify-between gap-2 text-[12px]">
             <div className="flex flex-wrap gap-1.5">
               {counts.length === 0 ? (
-                <span className="text-[#6e6e6b]">No plates needed</span>
+                <span className="text-ink-muted">No plates needed</span>
               ) : (
                 counts.map(([wt, qty]) => (
                   <span
                     key={wt}
-                    className="rounded-md border border-white/[0.09] bg-[#202020] px-2 py-0.5 font-mono text-[11px] text-[#ececea]"
+                    className="rounded-md border border-white/[0.09] bg-card px-2 py-0.5 font-mono text-[11px] text-[#ececea]"
                   >
                     {qty}× {wt} {unit}
                   </span>

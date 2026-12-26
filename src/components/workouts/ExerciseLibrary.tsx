@@ -114,13 +114,14 @@ export function ExerciseLibrary({
         >
           <div className="flex flex-wrap items-center gap-2">
             <div className="relative flex-1">
-              <Search className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-[#6e6e6b]" />
+              <Search className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-ink-muted" />
               <input
                 type="text"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder={`Search ${exercises.length} commercial gym exercises…`}
-                className="w-full rounded-lg border border-white/[0.09] bg-[#141414] py-1.5 pr-3 pl-8 text-[12px] text-[#ececea] placeholder:text-[#6e6e6b] focus:border-white/[0.2] focus:outline-none"
+                aria-label="Search exercises"
+                className="w-full rounded-lg border border-white/[0.09] bg-canvas py-1.5 pr-3 pl-8 text-[12px] text-[#ececea] placeholder:text-ink-muted focus:border-white/[0.2] focus:outline-none"
               />
             </div>
             <Button
@@ -153,15 +154,17 @@ export function ExerciseLibrary({
                     value={customName}
                     onChange={(e) => setCustomName(e.target.value)}
                     placeholder="Custom exercise name (e.g. Converging Chest Press)"
-                    className="w-full rounded-lg border border-white/[0.09] bg-[#141414] px-2.5 py-1.5 text-[12px] text-[#ececea] placeholder:text-[#6e6e6b] focus:outline-none"
+                    aria-label="Custom exercise name"
+                    className="w-full rounded-lg border border-white/[0.09] bg-canvas px-2.5 py-1.5 text-[12px] text-[#ececea] placeholder:text-ink-muted focus:outline-none"
                   />
-                  <div className="grid grid-cols-3 gap-2">
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
                     <select
                       value={customEquip}
                       onChange={(e) =>
                         setCustomEquip(e.target.value as EquipmentType)
                       }
-                      className="rounded-lg border border-white/[0.09] bg-[#141414] px-2 py-1.5 text-[11px] text-[#ececea]"
+                      aria-label="Equipment"
+                      className="rounded-lg border border-white/[0.09] bg-canvas px-2 py-1.5 text-[11px] text-[#ececea]"
                     >
                       {EQUIPMENTS.filter((x) => x !== "All").map((eq) => (
                         <option key={eq} value={eq}>
@@ -174,7 +177,8 @@ export function ExerciseLibrary({
                       onChange={(e) =>
                         setCustomPrimary(e.target.value as MuscleGroupId)
                       }
-                      className="rounded-lg border border-white/[0.09] bg-[#141414] px-2 py-1.5 text-[11px] text-[#ececea]"
+                      aria-label="Primary muscle"
+                      className="rounded-lg border border-white/[0.09] bg-canvas px-2 py-1.5 text-[11px] text-[#ececea]"
                     >
                       {ALL_MUSCLES.map((m) => (
                         <option key={m} value={m}>
@@ -187,7 +191,8 @@ export function ExerciseLibrary({
                       onChange={(e) =>
                         setCustomSecondary(e.target.value as MuscleGroupId)
                       }
-                      className="rounded-lg border border-white/[0.09] bg-[#141414] px-2 py-1.5 text-[11px] text-[#ececea]"
+                      aria-label="Secondary muscle"
+                      className="rounded-lg border border-white/[0.09] bg-canvas px-2 py-1.5 text-[11px] text-[#ececea]"
                     >
                       {ALL_MUSCLES.map((m) => (
                         <option key={m} value={m}>
@@ -220,6 +225,7 @@ export function ExerciseLibrary({
                   key={eq}
                   type="button"
                   onClick={() => setEquipment(eq)}
+                  aria-pressed={active}
                   className={`rounded-full border px-2.5 py-0.5 text-[11px] font-medium transition-colors ${
                     active
                       ? "border-transparent text-[#141414]"
@@ -235,21 +241,32 @@ export function ExerciseLibrary({
                 </button>
               );
             })}
-            {muscleFilter && (
-              <button
-                type="button"
-                onClick={() => setMuscleFilter(null)}
-                className="inline-flex items-center gap-1 rounded-full bg-white/[0.1] px-2.5 py-0.5 text-[11px] text-[#ececea]"
-              >
-                {MUSCLE_LABELS[muscleFilter]}
-                <X className="h-3 w-3" />
-              </button>
-            )}
+            {/* Same filter as tapping the muscle map, but reachable by keyboard */}
+            <select
+              value={muscleFilter ?? ""}
+              onChange={(e) =>
+                setMuscleFilter((e.target.value as MuscleGroupId) || null)
+              }
+              aria-label="Filter by muscle"
+              className="rounded-full border border-white/[0.08] bg-card px-2 py-0.5 text-[11px] font-medium text-[#a1a19e]"
+            >
+              <option value="">Any muscle</option>
+              {ALL_MUSCLES.map((m) => (
+                <option key={m} value={m}>
+                  {MUSCLE_LABELS[m]}
+                </option>
+              ))}
+            </select>
           </div>
         </div>
 
         {/* Scrollable Exercise List */}
-        <div className="max-h-[520px] space-y-1.5 overflow-y-auto pr-1">
+        <div className="max-h-[min(520px,60dvh)] space-y-1.5 overflow-y-auto pr-1">
+          {filtered.length === 0 && (
+            <p className="rounded-xl border border-dashed border-white/[0.1] py-10 text-center text-[12px] text-ink-muted">
+              No exercises match these filters.
+            </p>
+          )}
           {filtered.map((ex) => {
             const best = best1RmLb[ex.id] ?? 0;
             const rank = getExerciseRank(ex, best, bodyweightLb);
@@ -260,6 +277,7 @@ export function ExerciseLibrary({
                 key={ex.id}
                 type="button"
                 onClick={() => setSelectedId(ex.id)}
+                aria-pressed={active}
                 className={`flex w-full items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5 text-left transition-colors ${
                   active
                     ? "border-white/[0.22] bg-white/[0.07]"
@@ -277,7 +295,7 @@ export function ExerciseLibrary({
                       </span>
                     )}
                   </div>
-                  <div className="mt-0.5 truncate text-[10px] text-[#6e6e6b]">
+                  <div className="mt-0.5 truncate text-[10px] text-ink-muted">
                     {ex.equipment} ·{" "}
                     {ex.primaryMuscles.map((m) => MUSCLE_LABELS[m]).join(", ")}
                   </div>
@@ -301,7 +319,7 @@ export function ExerciseLibrary({
       {/* Right: Live Muscle Map Preview + Details */}
       <aside className="lg:col-span-5">
         <div
-          className="sticky top-4 space-y-3 rounded-2xl border border-white/[0.08] p-4"
+          className="lg:sticky lg:top-4 space-y-3 rounded-2xl border border-white/[0.08] p-4"
           style={{ backgroundColor: "var(--bg-card)" }}
         >
           {selected && selectedRank ? (
@@ -357,7 +375,7 @@ export function ExerciseLibrary({
               )}
             </>
           ) : (
-            <p className="py-12 text-center text-[12px] text-[#6e6e6b]">
+            <p className="py-12 text-center text-[12px] text-ink-muted">
               Select an exercise to inspect its muscle map.
             </p>
           )}

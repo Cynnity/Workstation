@@ -24,6 +24,7 @@ const PAIR_KEY = "currency.pair";
 interface CurrencyConverterPopoverProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  onRatesUpdated?: (cache: CachedRates) => void;
   onLogExpenseToBudget?: (input: {
     amount: number;
     merchant: string;
@@ -34,6 +35,7 @@ interface CurrencyConverterPopoverProps {
 export function CurrencyConverterPopover({
   open,
   onOpenChange,
+  onRatesUpdated,
   onLogExpenseToBudget,
 }: CurrencyConverterPopoverProps) {
   const [from, setFrom] = useState("JPY");
@@ -50,7 +52,9 @@ export function CurrencyConverterPopover({
   const [copied, setCopied] = useState(false);
   const [logged, setLogged] = useState(false);
 
+  // Re-read on open: the app refreshes the cached rates in the background
   useEffect(() => {
+    if (!open) return;
     let cancelled = false;
     async function hydrate() {
       const [savedRates, savedPair] = await Promise.all([
@@ -68,7 +72,7 @@ export function CurrencyConverterPopover({
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [open]);
 
   function updatePair(nextFrom: string, nextTo: string) {
     setFrom(nextFrom);
@@ -86,6 +90,7 @@ export function CurrencyConverterPopover({
     try {
       const live = await fetchLiveRates();
       setCache(live);
+      onRatesUpdated?.(live);
       await setSetting(RATES_KEY, live);
     } catch {
       setRefreshError("Offline — using cached rates");
@@ -133,7 +138,7 @@ export function CurrencyConverterPopover({
           size="icon-sm"
           aria-label="Open currency converter"
           title="Travel Currency Converter"
-          className="h-8 w-8 rounded-full border-white/[0.1] bg-[#141414]/60 text-[#a1a19e] backdrop-blur-md hover:bg-[#242424] hover:text-[#ececea]"
+          className="h-8 w-8 rounded-full border-white/[0.1] bg-canvas/60 text-[#a1a19e] backdrop-blur-md hover:bg-[#242424] hover:text-[#ececea]"
         >
           <ArrowLeftRight className="h-3.5 w-3.5" />
         </Button>
@@ -142,7 +147,7 @@ export function CurrencyConverterPopover({
       <PopoverContent
         align="end"
         sideOffset={8}
-        className="w-[310px] border-white/[0.1] bg-[#191919] p-4 text-[#ececea] shadow-[0_20px_54px_rgba(0,0,0,0.6)]"
+        className="w-[310px] border-white/[0.1] bg-sidebar p-4 text-[#ececea] shadow-[0_20px_54px_rgba(0,0,0,0.6)]"
       >
         <div className="space-y-3">
           {/* Header */}
@@ -151,7 +156,7 @@ export function CurrencyConverterPopover({
               <div className="text-[12px] font-semibold tracking-tight text-[#ececea]">
                 Currency Exchange
               </div>
-              <p className="text-[10px] text-[#6e6e6b]">
+              <p className="text-[10px] text-ink-muted">
                 {refreshError
                   ? refreshError
                   : cache.source === "live"
@@ -183,7 +188,7 @@ export function CurrencyConverterPopover({
                 value={from}
                 onChange={(e) => updatePair(e.target.value, to)}
                 aria-label="From currency"
-                className="rounded-md border border-white/[0.09] bg-[#191919] px-2 py-1 text-[12px] font-medium text-[#ececea] focus:outline-none"
+                className="rounded-md border border-white/[0.09] bg-sidebar px-2 py-1 text-[12px] font-medium text-[#ececea] focus:outline-none"
               >
                 {CURRENCIES.map((c) => (
                   <option key={c.code} value={c.code}>
@@ -191,12 +196,13 @@ export function CurrencyConverterPopover({
                   </option>
                 ))}
               </select>
-              <span className="font-mono text-[10px] text-[#6e6e6b]">
+              <span className="font-mono text-[10px] text-ink-muted">
                 {fromInfo.symbol}
               </span>
             </div>
             <input
               type="number"
+              inputMode="decimal"
               min={0}
               step="any"
               value={amount}
@@ -242,7 +248,7 @@ export function CurrencyConverterPopover({
                 value={to}
                 onChange={(e) => updatePair(from, e.target.value)}
                 aria-label="To currency"
-                className="rounded-md border border-white/[0.09] bg-[#191919] px-2 py-1 text-[12px] font-medium text-[#ececea] focus:outline-none"
+                className="rounded-md border border-white/[0.09] bg-sidebar px-2 py-1 text-[12px] font-medium text-[#ececea] focus:outline-none"
               >
                 {CURRENCIES.map((c) => (
                   <option key={c.code} value={c.code}>
@@ -271,7 +277,7 @@ export function CurrencyConverterPopover({
               {toInfo.symbol}
               {formatMoneyCode(converted, to)}
             </div>
-            <div className="mt-1 font-mono text-[10px] text-[#6e6e6b]">
+            <div className="mt-1 font-mono text-[10px] text-ink-muted">
               1 {from} ≈ {unitRate.toFixed(unitRate < 0.1 ? 4 : 2)} {to}
             </div>
           </div>

@@ -1,6 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "my-workstation",
+  "productName": "Workstation",
   "version": "0.1.0",
   "identifier": "com.personal.my-workstation",
   "build": {
@@ -21,7 +21,17 @@
       }
     ],
     "security": {
-      "csp": null
+      "csp": {
+        "default-src": "'self'",
+        "script-src": "'self'",
+        "style-src": "'self' 'unsafe-inline'",
+        "font-src": "'self' data:",
+        "img-src": "'self' data: blob: https:",
+        "connect-src": "'self' ipc: http://ipc.localhost https://api.open-meteo.com https://geocoding-api.open-meteo.com https://graphql.anilist.co https://nominatim.openstreetmap.org https://open.er-api.com https://api.dropboxapi.com https://content.dropboxapi.com",
+        "object-src": "'none'",
+        "base-uri": "'self'"
+      },
+      "devCsp": null
     }
   },
   "bundle": {
