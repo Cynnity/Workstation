@@ -71,7 +71,7 @@ interface TokenResponse {
   account_id?: string;
 }
 
-function getRedirectUri(): string {
+export function getRedirectUri(): string {
   return `${window.location.origin}${window.location.pathname}`;
 }
 
@@ -128,7 +128,10 @@ export async function completeDropboxPkceIfPresent(): Promise<boolean> {
     null,
   );
   await db.settings.delete(DROPBOX_VERIFIER_KEY);
-  if (!code || !cfg.appKey || !pending || pending.state !== state) return false;
+  if (!code) throw new Error("Dropbox sign-in was cancelled.");
+  if (!cfg.appKey || !pending || pending.state !== state) {
+    throw new Error("That sign-in was started somewhere else. Try Connect again here.");
+  }
 
   const token = await requestToken({
     code,
@@ -137,7 +140,9 @@ export async function completeDropboxPkceIfPresent(): Promise<boolean> {
     redirect_uri: getRedirectUri(),
     code_verifier: pending.verifier,
   });
-  if (!token?.access_token) return false;
+  if (!token?.access_token) {
+    throw new Error("Dropbox didn’t accept the sign-in. Check the App key and try again.");
+  }
 
   await saveDropboxConfig({
     ...cfg,

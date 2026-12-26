@@ -32,10 +32,11 @@ export function unitPrice(item: CardItem, book: PriceBook): number | null {
   return item.customUsd ?? book[priceKey(item)]?.usd[item.finish] ?? null;
 }
 
-const plain = (text: string) =>
+export const plain = (text: string) =>
   text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
-const trimNumber = (number: string) =>
+/** "004/102" → "4" */
+export const trimNumber = (number: string) =>
   plain(number).split("/")[0].replace(/^([a-z]*)0+(?=\d)/, "$1");
 
 /** Every word has to appear in the name or set, or be the card's number. */
@@ -69,12 +70,15 @@ export function nameWord(query: string): string {
 }
 
 /** Words that can be a card's number: "4/102", "#025", "TG05", "SWSH123" */
+export const isNumberWord = (word: string) =>
+  /^#?[a-z]{0,5}\d{1,4}[a-z*]?(\/\w+)?$/i.test(word);
+
 export function numberWords(query: string): string[] {
   return query
     .trim()
     .split(/\s+/)
-    .map((word) => word.replace(/^#/, "").split("/")[0].toUpperCase())
-    .filter((word) => /^[A-Z]{0,5}\d{1,4}[A-Z]?$/.test(word));
+    .filter(isNumberWord)
+    .map((word) => word.replace(/^#/, "").split("/")[0].toUpperCase());
 }
 
 export function addQuotes(
@@ -258,6 +262,10 @@ export function cardsToCsv(items: CardItem[], book: PriceBook): string {
   return [[...COLUMNS.map(([h]) => h), "Market price (USD)"], ...rows]
     .map((row) => row.join(","))
     .join("\r\n");
+}
+
+export function isOwnCsv(text: string): boolean {
+  return /^\uFEFF?Game,Name,.*Card ID,Image/.test(text);
 }
 
 /** Reads a file made by `cardsToCsv`. */

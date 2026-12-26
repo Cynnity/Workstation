@@ -38,7 +38,7 @@ import { useWorkoutTracker } from "@/hooks/useWorkoutTracker";
 import { useWorkstationState } from "@/hooks/useWorkstationState";
 import { AppearancePopover } from "@/components/AppearancePopover";
 import { BentoGrid } from "@/components/BentoGrid";
-import { ToastProvider } from "@/components/ToastProvider";
+import { ToastProvider, useToast } from "@/components/ToastProvider";
 import { CommandPalette } from "@/components/CommandPalette";
 import { CoverBanner } from "@/components/CoverBanner";
 import { CurrencyConverterPopover } from "@/components/CurrencyConverter";
@@ -108,6 +108,7 @@ function TabFallback() {
 
 function Workstation() {
   const confirm = useConfirm();
+  const { show: showToast } = useToast();
   const {
     hydrated,
     focusModes,
@@ -214,13 +215,20 @@ function Workstation() {
       if (cachedW) setWeather(cachedW);
       if (cachedA.length > 0) setAnimeItems(cachedA);
       try {
-        if (await completeDropboxPkceIfPresent()) void syncNow();
+        if (await completeDropboxPkceIfPresent()) {
+          void syncNow();
+          showToast({ message: "Dropbox connected", detail: "Your data is syncing", durationMs: 6_000 });
+        }
       } catch (err) {
         console.warn("[dropbox] Sign-in could not be completed:", err);
+        showToast({
+          message: "Dropbox isn’t connected",
+          detail: err instanceof Error ? err.message : undefined,
+        });
       }
       reloadLiveFeeds();
     })();
-  }, [reloadLiveFeeds]);
+  }, [reloadLiveFeeds, showToast]);
 
   // Syncing before starter data is in place would mistake it for real edits
   const dataReady =

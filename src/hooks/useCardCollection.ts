@@ -143,19 +143,30 @@ export function useCardCollection(onActivity?: () => void) {
     };
   }, [ready, count, refresh]);
 
-  const addCard = useCallback(
-    (card: NewCard, quote?: CardQuote) => {
-      if (quote) saveQuotes([quote]);
-      const item: CardItem = { ...card, id: makeId("card"), addedAt: Date.now() };
+  const addCards = useCallback(
+    (added: { card: NewCard; quote?: CardQuote }[]) => {
+      saveQuotes(added.flatMap(({ quote }) => quote ?? []));
+      const now = Date.now();
+      const items = added.map(
+        ({ card }): CardItem => ({ ...card, id: makeId("card"), addedAt: now }),
+      );
       change((cards) => {
-        const same = cards.find((c) => isSameCopy(c, item));
-        return same
-          ? cards.map((c) => (c === same ? { ...c, qty: c.qty + item.qty } : c))
-          : [item, ...cards];
+        const next = [...cards];
+        for (const item of items) {
+          const at = next.findIndex((c) => isSameCopy(c, item));
+          if (at === -1) next.unshift(item);
+          else next[at] = { ...next[at], qty: next[at].qty + item.qty };
+        }
+        return next;
       });
       onActivity?.();
     },
     [change, onActivity, saveQuotes],
+  );
+
+  const addCard = useCallback(
+    (card: NewCard, quote?: CardQuote) => addCards([{ card, quote }]),
+    [addCards],
   );
 
   const updateCard = useCallback(
@@ -205,6 +216,7 @@ export function useCardCollection(onActivity?: () => void) {
     failed,
     refresh,
     addCard,
+    addCards,
     updateCard,
     removeCard,
     importCards,

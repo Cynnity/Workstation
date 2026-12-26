@@ -14,19 +14,14 @@ import {
 import type { CardCollection } from "@/hooks/useCardCollection";
 import { formatCurrency } from "@/lib/budget";
 import { CARD_GAMES } from "@/lib/cards";
-import { fetchQuote, searchCards } from "@/lib/cardSources";
-import type { CardGame, CardQuote, CardRef } from "@/types/cards";
+import { fetchQuote, searchCards, type SearchResult } from "@/lib/cardSources";
+import type { CardGame, CardQuote } from "@/types/cards";
 
 const EXAMPLES: Record<CardGame, string> = {
   pokemon: "charizard 4/102, or pikachu 151",
   riftbound: "jinx, or ahri origins",
   magic: "lightning bolt, or sol ring commander",
 };
-
-interface Result {
-  card: CardRef;
-  quote?: CardQuote;
-}
 
 interface AddCardDialogProps {
   open: boolean;
@@ -45,10 +40,10 @@ function priceRange(quote?: CardQuote): string | null {
 export function AddCardDialog({ open, wish, onOpenChange, onAdd }: AddCardDialogProps) {
   const [game, setGame] = useState<CardGame>("pokemon");
   const [query, setQuery] = useState("");
-  const [results, setResults] = useState<Result[] | null>(null);
+  const [results, setResults] = useState<SearchResult[] | null>(null);
   const [searching, setSearching] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [picked, setPicked] = useState<Result | null>(null);
+  const [picked, setPicked] = useState<SearchResult | null>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   const { show } = useToast();
 
@@ -84,7 +79,7 @@ export function AddCardDialog({ open, wish, onOpenChange, onAdd }: AddCardDialog
     };
   }, [game, query]);
 
-  async function pick(result: Result) {
+  async function pick(result: SearchResult) {
     setPicked(result);
     if (result.quote) return;
     // An unknown price doesn't stop the card from being added

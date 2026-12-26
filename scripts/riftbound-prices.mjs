@@ -8,6 +8,8 @@ import { mkdir, writeFile } from "node:fs/promises";
 const SOURCE = "https://tcgcsv.com/tcgplayer/89";
 const LIVE = "https://cynnity.github.io/Workstation/prices/riftbound.json";
 const OUT = new URL("../public/prices/riftbound.json", import.meta.url);
+/** Raise it when the file's format changes, to rebuild it right away */
+const VERSION = 2;
 const pause = (ms) => new Promise((done) => setTimeout(done, ms));
 
 async function get(url) {
@@ -47,6 +49,7 @@ async function build(updated) {
         id: String(product.productId),
         name: product.name,
         set: group.name,
+        code: group.abbreviation,
         number,
         rarity: field("Rarity"),
         usd: byProduct.get(product.productId) ?? {},
@@ -54,7 +57,7 @@ async function build(updated) {
     }
   }
   if (cards.length < 500) throw new Error(`Only ${cards.length} cards found`);
-  return { updated, cards };
+  return { version: VERSION, updated, cards };
 }
 
 const live = await get(LIVE)
@@ -64,7 +67,7 @@ const live = await get(LIVE)
 let result = live;
 try {
   const updated = (await (await get("https://tcgcsv.com/last-updated.txt")).text()).trim();
-  if (live?.updated !== updated) result = await build(updated);
+  if (live?.updated !== updated || live.version !== VERSION) result = await build(updated);
 } catch (err) {
   console.warn("Prices could not be refreshed, keeping the last ones:", err.message);
 }

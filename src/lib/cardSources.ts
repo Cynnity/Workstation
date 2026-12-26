@@ -1,4 +1,4 @@
-import { matchesQuery, nameWord, numberWords } from "@/lib/cards";
+import { matchesQuery, nameWord, numberWords, plain, trimNumber } from "@/lib/cards";
 import { FALLBACK_RATES_USD } from "@/lib/currency";
 import { refreshFxIfStale } from "@/lib/liveApis";
 import type { CardGame, CardQuote, CardRef } from "@/types/cards";
@@ -81,9 +81,20 @@ async function searchPokemon(query: string): Promise<CardRef[]> {
   const byName = name ? await findPokemon({ name }, query) : [];
   const numbers = numberWords(query);
   if (byName.length > 0 || numbers.length === 0) return byName;
+  // The code printed on newer cards, as in "MEW 025"
+  const code = query.trim().split(/\s+/).find((w) => /^[a-z]{3}$/i.test(w));
+  if (code) {
+    const inSets = await Promise.all(
+      (await findSets("pokemon", code)).map((id) => pokemonSetCards(id)),
+    );
+    const cards = inSets
+      .flat()
+      .filter((c) => numbers.some((n) => trimNumber(n) === trimNumber(c.number)));
+    if (cards.length > 0) return cards;
+  }
   // Only a number, or a set and a number. Sets write 4 as "4", "04" or "004".
   const spellings = numbers.flatMap((number) => {
-    const [, prefix, digits, suffix] = /^(\D*)0*(\d+)(\D*)$/.exec(number)!;
+    const [, prefix, digits, suffix] = /^(\D*)0*(\d+)(.*)$/.exec(number)!;
     return [1, 2, 3].map((length) => prefix + digits.padStart(length, "0") + suffix);
   });
   // The list needs two values or more to compare exactly
@@ -156,8 +167,9 @@ export function toPokemonQuote(card: TcgdexCard, eurPerUsd: number): CardQuote {
   ];
   if (finishes.length === 0) finishes.push("normal");
   // The first one is preselected, so start with the most common
-  const common = ["holofoil", "normal"];
-  finishes.sort((a, b) => common.indexOf(b) - common.indexOf(a));
+  const rank = (finish: string) =>
+    finish.startsWith("1st") ? 4 : { normal: 0, holofoil: 1 }[finish] ?? (/reverse/.test(finish) ? 3 : 2);
+  finishes.sort((a, b) => rank(a) - rank(b));
 
   let approx = false;
   if (priced.length === 0) {
@@ -193,6 +205,7 @@ interface ScryfallImages {
 }
 export interface ScryfallCard {
   id: string;
+  set?: string;
   name: string;
   set_name: string;
   collector_number: string;
@@ -264,16 +277,21 @@ async function searchMagic(query: string): Promise<CardQuote[]> {
   return loose.filter((q) => matchesQuery(q.card, query));
 }
 
-async function quoteMagic(ids: string[]): Promise<CardQuote[]> {
+type ScryfallId =
+  | { id: string }
+  | { set: string; collector_number: string }
+  | { name: string; set: string };
+
+async function getCollection(identifiers: ScryfallId[]): Promise<ScryfallCard[]> {
   const { data } = await getJson<{ data: ScryfallCard[] }>(
     `${SCRYFALL}/cards/collection`,
     {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ identifiers: ids.map((id) => ({ id })) }),
+      body: JSON.stringify({ identifiers }),
     },
   );
-  return data.map(toMagicQuote);
+  return data;
 }
 
 // ======================= RIFTBOUND (TCGplayer via TCGCSV) =======================
@@ -282,6 +300,8 @@ interface RiftboundCard {
   id: string;
   name: string;
   set: string;
+  /** As printed on the card: "OGN" */
+  code?: string;
   number: string;
   rarity: string;
   usd: Record<string, number | null>;
@@ -289,7 +309,11 @@ interface RiftboundCard {
 
 const riftboundCards = cached(async () => {
   const { cards } = await getJson<{ cards: RiftboundCard[] }>(RIFTBOUND);
-  return new Map(cards.map((card) => [card.id, toRiftboundQuote(card)]));
+  return {
+    quotes: new Map(cards.map((card) => [card.id, toRiftboundQuote(card)])),
+    codes: new Map(cards.map((card) => [card.id, card.code ?? ""])),
+    sets: [...new Map(cards.map((c) => [c.set, c.code ?? ""]))],
+  };
 }, 6 * 3_600_000);
 
 function toRiftboundQuote(card: RiftboundCard): CardQuote {
@@ -312,22 +336,249 @@ function toRiftboundQuote(card: RiftboundCard): CardQuote {
   };
 }
 
+async function searchRiftbound(query: string): Promise<CardQuote[]> {
+  const { quotes, codes } = await riftboundCards();
+  return [...quotes.values()].filter(({ card }) =>
+    matchesQuery(
+      { ...card, setName: `${card.setName} ${codes.get(card.cardId)}` },
+      query,
+    ),
+  );
+}
+
+// ======================= SETS =======================
+
+export interface CardSet {
+  id: string;
+  name: string;
+  code: string;
+}
+
+const magicSets = cached(async () => {
+  const { data } = await getJson<{
+    data: { code: string; name: string; digital: boolean }[];
+  }>(`${SCRYFALL}/sets`);
+  return data.filter((set) => !set.digital);
+}, 24 * 3_600_000);
+
+/** Sets to pick from, newest first. */
+export async function listSets(game: CardGame): Promise<CardSet[]> {
+  if (game === "pokemon") {
+    return [...(await pokemonSets()).values()]
+      .filter((set) => !set.digital)
+      .reverse()
+      .map(({ id, name }) => ({ id, name, code: "" }));
+  }
+  if (game === "magic") {
+    return (await magicSets()).map(({ code, name }) => ({ id: code, name, code }));
+  }
+  return (await riftboundCards()).sets.map(([name, code]) => ({ id: name, name, code }));
+}
+
+const setText = (text: string) =>
+  plain(text)
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+
+/** Spellings of a set's name in other apps: "SWSH07: Evolving Skies" */
+export function setNames(text: string): string[] {
+  const short = text.replace(/^[A-Za-z0-9.]+(:| -) */, "");
+  const era = /^(scarlet violet|sword shield|sun moon|xy) (?=.)/;
+  const name = setText(short);
+  const bare = name.replace(era, "");
+  // "SV01: Scarlet & Violet Base Set" is not the Base Set of 1999
+  const last = bare === "base set" ? name.replace(/ base set$/, "") : bare;
+  return [...new Set([setText(text), name, last])].filter(
+    (n) => n && (n !== "base set" || setText(text) === n),
+  );
+}
+
+const pokemonCodes = new Map<string, Promise<string[]>>();
+
+/** The ids of the sets that a name or code stands for. */
+async function findSets(game: CardGame, text: string): Promise<string[]> {
+  const labelled = /^(.*) \(([\w-]+)\)$/.exec(text);
+  const names = setNames(labelled ? labelled[1] : text);
+  const code = plain(labelled ? labelled[2] : text.trim());
+  const sets = await listSets(game);
+  const byCode = sets.filter((s) => plain(s.code || s.id) === code);
+  if (byCode.length > 0) return byCode.map((s) => s.id);
+  for (const name of names) {
+    const found = sets.filter((s) => setText(s.name) === name);
+    if (found.length > 0) return found.map((s) => s.id);
+  }
+  if (game !== "pokemon" || !/^[a-z0-9]{3}$/.test(code)) return [];
+  if (!pokemonCodes.has(code)) {
+    const load = getJson<{ id: string }[]>(
+      `${TCGDEX}/sets?abbreviation.official=eq:${code.toUpperCase()}`,
+    ).then((found) => found.map((s) => s.id));
+    pokemonCodes.set(code, load);
+    load.catch(() => pokemonCodes.delete(code));
+  }
+  return pokemonCodes.get(code)!;
+}
+
+const pokemonSetLists = new Map<string, Promise<CardRef[]>>();
+
+function pokemonSetCards(setId: string): Promise<CardRef[]> {
+  let list = pokemonSetLists.get(setId);
+  if (!list) {
+    list = getJson<TcgdexCard["set"] & { cards: Omit<TcgdexCard, "set">[] }>(
+      `${TCGDEX}/sets/${encodeURIComponent(setId)}`,
+    ).then((set) => set.cards.map((card) => toPokemonRef({ ...card, set })));
+    pokemonSetLists.set(setId, list);
+    list.catch(() => pokemonSetLists.delete(setId));
+  }
+  return list;
+}
+
+// ======================= LOOKING UP A LIST =======================
+
+export interface WantedCard {
+  game: CardGame;
+  /** A name or code. Without a match its words are searched for instead. */
+  set?: string;
+  number?: string;
+  name?: string;
+  /** Scryfall's id for Magic, TCGplayer's for Riftbound */
+  cardId?: string;
+}
+
+/** "Charizard ex - 199/165 (Special Art)" → "Charizard ex" */
+const bareName = (name: string) =>
+  name.replace(/\s+-\s+\S*\d.*$/, "").replace(/\s*[([].*$/, "").trim();
+
+const sameName = (a: string, b: string) => {
+  const [x, y] = [setText(a), setText(bareName(b))];
+  return x.startsWith(y) || y.startsWith(x);
+};
+
+function pickFrom(cards: CardRef[], want: WantedCard): CardRef[] {
+  const number = want.number && trimNumber(want.number.replace(/^#/, ""));
+  return cards.filter(
+    (c) =>
+      (!number || trimNumber(c.number) === number) &&
+      (!want.name || sameName(c.name, want.name)),
+  );
+}
+
+async function lookupOne(want: WantedCard): Promise<SearchResult[]> {
+  const sets = want.set ? await findSets(want.game, want.set) : [];
+  if (want.game === "pokemon" && sets.length > 0) {
+    const cards = (await Promise.all(sets.map(pokemonSetCards))).flat();
+    const found = pickFrom(cards, want);
+    if (found.length > 0) return found.map((card) => ({ card }));
+  }
+  if (want.game === "riftbound") {
+    const { quotes } = await riftboundCards();
+    const byId = want.cardId && quotes.get(want.cardId);
+    if (byId) return [{ card: byId.card, quote: byId }];
+    if (sets.length > 0) {
+      const inSet = [...quotes.values()].filter((q) => sets.includes(q.card.setName));
+      const refs = new Set(pickFrom(inSet.map((q) => q.card), want));
+      const found = inSet.filter((q) => refs.has(q.card));
+      if (found.length > 0) return found.map((quote) => ({ card: quote.card, quote }));
+    }
+  }
+  if (want.game === "magic" && sets.length > 0 && !want.number && !want.name) return [];
+
+  // In a known set nothing matched, so don't offer the number from other sets
+  if (sets.length > 0 && !want.name) return [];
+  const name = want.name && bareName(want.name);
+  const words = [sets.length > 0 || name ? "" : want.set, name, want.number];
+  return searchCards(want.game, words.filter(Boolean).join(" "));
+}
+
+/**
+ * Finds cards by set and number or by name. Reports each one as it is found:
+ * several results when it isn't clear which is meant, null when the source
+ * couldn't be reached.
+ */
+export async function lookupCards(
+  wanted: WantedCard[],
+  onFound: (index: number, results: SearchResult[] | null) => void,
+): Promise<void> {
+  const one = async (index: number) => {
+    let results: SearchResult[] | null = null;
+    try {
+      results = await lookupOne(wanted[index]);
+      if (results.length === 1 && !results[0].quote) {
+        const quote = await fetchQuote(results[0].card);
+        results = [{ card: quote.card, quote }];
+      }
+    } catch {
+      results = null;
+    }
+    onFound(index, results);
+  };
+
+  const magic: number[] = [];
+  const queue: number[] = [];
+  wanted.forEach((w, i) => (w.game === "magic" ? magic : queue).push(i));
+  const worker = async () => {
+    for (let i = queue.shift(); i !== undefined; i = queue.shift()) await one(i);
+  };
+
+  async function lookupMagic() {
+    const batch: { index: number; id: ScryfallId }[] = [];
+    const rest: number[] = [];
+    for (const index of magic) {
+      const { cardId, set, number, name } = wanted[index];
+      const [code] = set ? await findSets("magic", set).catch(() => []) : [];
+      if (cardId) batch.push({ index, id: { id: cardId } });
+      else if (code && number) {
+        const collector_number = number.replace(/^#?0*(?=\d)|\/.*/g, "");
+        batch.push({ index, id: { set: code, collector_number } });
+      } else if (code && name) {
+        batch.push({ index, id: { name: bareName(name), set: code } });
+      } else rest.push(index);
+    }
+    for (let i = 0; i < batch.length; i += 75) {
+      const part = batch.slice(i, i + 75);
+      const found = await getCollection(part.map((p) => p.id)).catch(() => null);
+      for (const { index, id } of part) {
+        const card = found?.find((c) =>
+          "id" in id
+            ? c.id === id.id
+            : c.set === id.set &&
+              ("collector_number" in id
+                ? plain(c.collector_number) === plain(id.collector_number)
+                : sameName(c.name, id.name)),
+        );
+        const quote = card && toMagicQuote(card);
+        onFound(index, found && (quote ? [{ card: quote.card, quote }] : []));
+      }
+      await new Promise((next) => setTimeout(next, 150));
+    }
+    // Scryfall asks for a pause between searches
+    for (const index of rest) {
+      await one(index);
+      await new Promise((next) => setTimeout(next, 120));
+    }
+  }
+
+  await Promise.all([lookupMagic(), worker(), worker(), worker(), worker()]);
+}
+
 // ======================= ALL GAMES =======================
+
+export interface SearchResult {
+  card: CardRef;
+  quote?: CardQuote;
+}
 
 /** Matching printings, newest first. Pokémon prices need `fetchQuote`. */
 export async function searchCards(
   game: CardGame,
   query: string,
-): Promise<{ card: CardRef; quote?: CardQuote }[]> {
+): Promise<SearchResult[]> {
   if (game === "pokemon") {
     return (await searchPokemon(query)).slice(0, MAX_RESULTS).map((card) => ({ card }));
   }
   const quotes =
     game === "magic"
       ? await searchMagic(query)
-      : [...(await riftboundCards()).values()].filter((q) =>
-          matchesQuery(q.card, query),
-        );
+      : await searchRiftbound(query);
   return quotes.slice(0, MAX_RESULTS).map((quote) => ({ card: quote.card, quote }));
 }
 
@@ -370,7 +621,9 @@ export async function fetchQuotes(
       const batch = all.slice(i, i + 75);
       if (i > 0) await new Promise((next) => setTimeout(next, 600));
       try {
-        quotes.push(...(await quoteMagic(batch)));
+        quotes.push(
+          ...(await getCollection(batch.map((id) => ({ id })))).map(toMagicQuote),
+        );
       } catch {
         // Counted below
       }
@@ -382,7 +635,7 @@ export async function fetchQuotes(
     const all = ids("riftbound");
     if (all.length === 0) return;
     try {
-      const known = await riftboundCards();
+      const { quotes: known } = await riftboundCards();
       quotes.push(...all.flatMap((id) => known.get(id) ?? []));
     } catch {
       // Counted below

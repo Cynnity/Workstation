@@ -23,6 +23,7 @@ import { PREF_KEYS, getSetting } from "@/lib/db";
 import {
   exportFullBackupJson,
   getDropboxConfig,
+  getRedirectUri,
   importFullBackupJson,
   saveDropboxConfig,
   startDropboxPkceAuth,
@@ -293,6 +294,36 @@ export function SyncSettingsDialog({
               </span>
             </div>
 
+            {!connected && !isDesktop && (
+              <details className="text-[11px] leading-relaxed text-ink-soft">
+                <summary className="cursor-pointer py-0.5 hover:text-ink">
+                  How to get an App key
+                </summary>
+                <ol className="mt-1 list-decimal space-y-1 pl-4">
+                  <li>
+                    Open{" "}
+                    <a
+                      href="https://www.dropbox.com/developers/apps/create"
+                      target="_blank"
+                      rel="noreferrer"
+                      className="font-medium text-[var(--ws-accent)] hover:underline"
+                    >
+                      dropbox.com/developers
+                    </a>
+                    , choose Scoped access, then App folder, and pick any name.
+                  </li>
+                  <li>
+                    Under Permissions, tick files.metadata.read, files.content.read
+                    and files.content.write, then Submit.
+                  </li>
+                  <li>
+                    Under Settings, add this Redirect URI:{" "}
+                    <code className="break-all text-ink select-all">{getRedirectUri()}</code>
+                  </li>
+                  <li>Copy the App key here. The App secret isn’t needed.</li>
+                </ol>
+              </details>
+            )}
             {!connected ? (
               <div className="flex gap-2">
                 <input

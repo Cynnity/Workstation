@@ -9,10 +9,12 @@ import {
   RefreshCw,
   Search,
   Upload,
+  Zap,
 } from "lucide-react";
 import { AddCardDialog } from "@/components/cards/AddCardDialog";
 import { CardDialog } from "@/components/cards/CardDialog";
 import { CardImage } from "@/components/cards/CardImage";
+import { QuickAddDialog } from "@/components/cards/QuickAddDialog";
 import { ValuePanel } from "@/components/cards/ValuePanel";
 import { EmptyState } from "@/components/EmptyState";
 import { useToast } from "@/components/ToastProvider";
@@ -20,11 +22,14 @@ import { FIELD } from "@/components/trip/formStyles";
 import { Button } from "@/components/ui/button";
 import { getTodayDateKey } from "@/config/widgets";
 import type { CardCollection } from "@/hooks/useCardCollection";
+import { useStagedCards } from "@/hooks/useStagedCards";
 import { formatCurrency } from "@/lib/budget";
+import { readCardFile } from "@/lib/cardImport";
 import {
   CARD_GAMES,
   cardsFromCsv,
   cardsToCsv,
+  isOwnCsv,
   finishLabel,
   matchesQuery,
   sortCards,
@@ -63,6 +68,8 @@ export function CardsView({ collection }: { collection: CardCollection }) {
   const [sort, setSort] = useState<CardSort>("value");
   const [shown, setShown] = useState(PAGE);
   const [adding, setAdding] = useState(false);
+  const [quickAdding, setQuickAdding] = useState(false);
+  const staged = useStagedCards();
   const [openId, setOpenId] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const { show } = useToast();
@@ -91,7 +98,22 @@ export function CardsView({ collection }: { collection: CardCollection }) {
 
   async function importFile(file: File) {
     try {
-      const incoming = cardsFromCsv(await file.text());
+      const text = await file.text();
+      if (!isOwnCsv(text)) {
+        const { requests, skipped } = readCardFile(text, activeGame ?? "pokemon");
+        if (requests.length === 0) throw new Error("It has no cards that can be read.");
+        staged.add(requests);
+        setQuickAdding(true);
+        if (skipped > 0) {
+          show({
+            message: `${skipped} ${skipped === 1 ? "line" : "lines"} left out`,
+            detail: "Other games, or lines without a card",
+            durationMs: 6_000,
+          });
+        }
+        return;
+      }
+      const incoming = cardsFromCsv(text);
       const added = collection.importCards(incoming);
       const skipped = incoming.length - added;
       show({
@@ -159,7 +181,7 @@ export function CardsView({ collection }: { collection: CardCollection }) {
             </button>
           ))}
         </div>
-        <div className="flex items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-1.5">
           <Button
             variant="ghost"
             size="icon"
@@ -206,6 +228,19 @@ export function CardsView({ collection }: { collection: CardCollection }) {
               if (file) void importFile(file);
             }}
           />
+          <Button
+            variant="outline"
+            className="gap-1.5"
+            aria-label={staged.rows.length > 0 ? `Quick add, ${staged.rows.length} waiting` : undefined}
+            onClick={() => setQuickAdding(true)}
+          >
+            <Zap /> Quick add
+            {staged.rows.length > 0 && (
+              <span className="rounded-full bg-[var(--ws-accent)] px-1.5 text-[10px] font-semibold text-on-accent">
+                {staged.rows.length}
+              </span>
+            )}
+          </Button>
           <Button
             className="gap-1.5 bg-[var(--ws-accent)] text-on-accent hover:brightness-110"
             onClick={() => setAdding(true)}
@@ -384,6 +419,13 @@ export function CardsView({ collection }: { collection: CardCollection }) {
         wish={wishTab}
         onOpenChange={setAdding}
         onAdd={collection.addCard}
+      />
+      <QuickAddDialog
+        open={quickAdding}
+        onOpenChange={setQuickAdding}
+        staged={staged}
+        onAdd={collection.addCards}
+        onImport={() => fileRef.current?.click()}
       />
       <CardDialog
         item={cards.find((c) => c.id === openId) ?? null}
