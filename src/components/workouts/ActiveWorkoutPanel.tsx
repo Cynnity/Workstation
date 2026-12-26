@@ -32,6 +32,7 @@ import {
 import { MUSCLE_LABELS } from "@/lib/exercises";
 import { formatDurationClock } from "@/hooks/useWorkoutTracker";
 import { getExerciseRank } from "@/lib/ranks";
+import { lastSetsOf } from "@/lib/workoutStats";
 import type {
   ActiveWorkoutSession,
   CompletedWorkout,
@@ -47,6 +48,7 @@ import { PlateCalculatorDialog } from "./PlateCalculatorDialog";
 interface ActiveWorkoutPanelProps {
   session: ActiveWorkoutSession | null;
   templates: WorkoutTemplate[];
+  history: CompletedWorkout[];
   allExercises: ExerciseDef[];
   exerciseMap: Map<string, ExerciseDef>;
   best1RmLb: Record<string, number>;
@@ -81,6 +83,7 @@ interface ActiveWorkoutPanelProps {
 export function ActiveWorkoutPanel({
   session,
   templates,
+  history,
   allExercises,
   exerciseMap,
   best1RmLb,
@@ -189,15 +192,6 @@ export function ActiveWorkoutPanel({
     if (ok) onDiscardWorkout();
   }
 
-  async function handleDeleteTemplate(tpl: WorkoutTemplate) {
-    const ok = await confirm({
-      title: `Delete ${tpl.name}?`,
-      description: "The template is removed. Past workouts are kept.",
-      confirmLabel: "Delete template",
-    });
-    if (ok) onDeleteTemplate(tpl.id);
-  }
-
   // ============ NO ACTIVE SESSION → SHOW PRE-MADE TEMPLATES ============
   if (!session) {
     return (
@@ -270,7 +264,7 @@ export function ActiveWorkoutPanel({
                       {tpl.isCustom && (
                         <button
                           type="button"
-                          onClick={() => void handleDeleteTemplate(tpl)}
+                          onClick={() => onDeleteTemplate(tpl.id)}
                           aria-label={`Delete template ${tpl.name}`}
                           title="Delete template"
                           className="rounded p-1.5 text-ink-muted hover:bg-red-500/15 hover:text-red-300"
@@ -651,6 +645,7 @@ export function ActiveWorkoutPanel({
               if (!def) return null;
               const best = best1RmLb[def.id] ?? 0;
               const rank = getExerciseRank(def, best, bodyweightLb);
+              const lastSets = lastSetsOf(history, def.id, unit);
 
               return (
                 <article
@@ -791,6 +786,13 @@ export function ActiveWorkoutPanel({
                           >
                             <X className="h-3 w-3" />
                           </button>
+
+                          {lastSets[idx] && (
+                            <p className="col-span-4 col-start-2 -mt-0.5 text-[11px] text-ink-muted">
+                              Last time {lastSets[idx].weight} {unit} ×{" "}
+                              {lastSets[idx].reps}
+                            </p>
+                          )}
                         </div>
                       ))}
                     </div>

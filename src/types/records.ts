@@ -2,6 +2,8 @@ export type ModuleCollection = "planner" | "workouts" | "journal";
 export type WorkspaceViewMode = "calendar" | "gallery" | "table";
 export type TableScope = "week" | "month" | "list";
 
+export type RepeatRule = "daily" | "weekdays" | "weekly" | "monthly";
+
 export interface WorkspaceItem {
   id: string;
   collection: ModuleCollection;
@@ -16,6 +18,17 @@ export interface WorkspaceItem {
   excerpt: string;
   /** Linked Markdown page stored in pages/<pageId>.md */
   pageId: string;
+  /** Local "HH:MM" */
+  time?: string;
+  /** Minutes before `time` to remind; no reminder when missing */
+  remindBefore?: number;
+  repeat?: RepeatRule;
+  /** Day of the month a monthly task belongs to, e.g. 31 */
+  repeatDay?: number;
+  /** Id of the first task in a repeating series */
+  seriesId?: string;
+  /** The task that was added when this one was finished */
+  nextId?: string;
   updatedAt: number;
 }
 

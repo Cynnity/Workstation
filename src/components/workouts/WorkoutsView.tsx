@@ -6,6 +6,7 @@ import {
   Flame,
   History,
   Library,
+  Pencil,
   Trash2,
   Trophy,
 } from "lucide-react";
@@ -17,6 +18,7 @@ import {
 } from "@/hooks/useWorkoutTracker";
 import type { CompletedWorkout, MuscleGroupId } from "@/types/workouts";
 import { ActiveWorkoutPanel } from "./ActiveWorkoutPanel";
+import { EditWorkoutDialog } from "./EditWorkoutDialog";
 import { ExerciseLibrary } from "./ExerciseLibrary";
 import { RanksDashboard } from "./RanksDashboard";
 
@@ -39,17 +41,9 @@ const TABS: {
 
 export function WorkoutsView({ tracker }: WorkoutsViewProps) {
   const [tab, setTab] = useState<WorkoutTab>("train");
+  const [editing, setEditing] = useState<CompletedWorkout | null>(null);
   const { state } = tracker;
   const confirm = useConfirm();
-
-  async function handleDeleteEntry(entry: CompletedWorkout) {
-    const ok = await confirm({
-      title: `Delete ${entry.name}?`,
-      description: `The workout from ${entry.date} is removed from your history. Ranks you earned stay.`,
-      confirmLabel: "Delete workout",
-    });
-    if (ok) tracker.deleteHistoryEntry(entry.id);
-  }
 
   async function handleResetRanks() {
     const ok = await confirm({
@@ -171,6 +165,7 @@ export function WorkoutsView({ tracker }: WorkoutsViewProps) {
         <ActiveWorkoutPanel
           session={state.activeSession}
           templates={state.templates}
+          history={state.history}
           allExercises={tracker.allExercises}
           exerciseMap={tracker.exerciseMap}
           best1RmLb={state.best1RmLb}
@@ -202,6 +197,7 @@ export function WorkoutsView({ tracker }: WorkoutsViewProps) {
       {tab === "library" && (
         <ExerciseLibrary
           exercises={tracker.allExercises}
+          history={state.history}
           best1RmLb={state.best1RmLb}
           bodyweightLb={state.bodyweightLb}
           unit={state.unit}
@@ -265,14 +261,24 @@ export function WorkoutsView({ tracker }: WorkoutsViewProps) {
                     </p>
                   </div>
 
-                  <button
-                    type="button"
-                    onClick={() => void handleDeleteEntry(entry)}
-                    aria-label={`Delete ${entry.name}`}
-                    className="rounded-lg p-1.5 text-ink-muted reveal-on-hover transition-all hover:bg-red-500/15 hover:text-red-300"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </button>
+                  <div className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() => setEditing(entry)}
+                      aria-label={`Edit ${entry.name}`}
+                      className="rounded-lg p-1.5 text-[#a1a19e] reveal-on-hover transition-all hover:bg-white/[0.08] hover:text-[#ececea]"
+                    >
+                      <Pencil className="h-3.5 w-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => tracker.deleteHistoryEntry(entry.id)}
+                      aria-label={`Delete ${entry.name}`}
+                      className="rounded-lg p-1.5 text-ink-muted reveal-on-hover transition-all hover:bg-red-500/15 hover:text-red-300"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
                 </div>
 
                 <div className="mt-3 flex flex-wrap gap-1.5">
@@ -288,6 +294,12 @@ export function WorkoutsView({ tracker }: WorkoutsViewProps) {
               </article>
             ))
           )}
+          <EditWorkoutDialog
+            workout={editing}
+            exerciseMap={tracker.exerciseMap}
+            onClose={() => setEditing(null)}
+            onSave={tracker.updateHistoryEntry}
+          />
         </div>
       )}
     </motion.div>

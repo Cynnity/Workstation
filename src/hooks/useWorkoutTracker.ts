@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { getTodayDateKey } from "@/config/widgets";
 import { useTodayKey } from "@/hooks/useNow";
+import { useUndo } from "@/components/ToastProvider";
 import { usePersistedState } from "@/hooks/usePersistedState";
 import {
   COMMERCIAL_EXERCISES,
@@ -15,6 +16,12 @@ import {
   toLb,
 } from "@/lib/ranks";
 import { makeId } from "@/lib/id";
+import { removeById } from "@/lib/removeById";
+import {
+  editWorkout,
+  summarizeExercises,
+  type WorkoutEdit,
+} from "@/lib/workoutStats";
 import type {
   ActiveWorkoutSession,
   CompletedWorkout,
@@ -141,6 +148,7 @@ export function useWorkoutTracker(onWorkoutCompleted?: () => void) {
       isValid: (stored) =>
         stored.version === 1 && Array.isArray(stored.templates),
     });
+  const undo = useUndo();
   const [tickNow, setTickNow] = useState(() => Date.now());
   /** Wall-clock end of the current rest, so it stays right in the background */
   const [restEndsAt, setRestEndsAt] = useState<number | null>(null);
@@ -521,10 +529,7 @@ export function useWorkoutTracker(onWorkoutCompleted?: () => void) {
     if (!s) return null;
     const duration = liveElapsedSeconds;
     const nextBest = { ...state.best1RmLb };
-    let totalVolume = 0;
-    let setsCompleted = 0;
     let prCount = 0;
-    const musclesWorked: Record<string, number> = {};
 
     // Unticked sets were never performed, so they don't belong in history
     const performed = s.exercises
@@ -535,12 +540,7 @@ export function useWorkoutTracker(onWorkoutCompleted?: () => void) {
       const def = exerciseMap.get(ex.exerciseId);
       const previousBest = nextBest[ex.exerciseId] ?? 0;
       for (const set of ex.sets) {
-        setsCompleted += 1;
-        totalVolume += set.weight * set.reps;
         if (def) {
-          for (const m of def.primaryMuscles) {
-            musclesWorked[m] = (musclesWorked[m] ?? 0) + 1;
-          }
           const e1 = estimate1RmLb(
             set.weight,
             set.reps,
@@ -562,12 +562,10 @@ export function useWorkoutTracker(onWorkoutCompleted?: () => void) {
       name: s.name.trim() || "Workout",
       date: getTodayDateKey(),
       durationSeconds: duration,
-      totalVolume: Math.round(totalVolume),
+      ...summarizeExercises(performed, exerciseMap),
       unit: state.unit,
-      setsCompleted,
       prCount,
       exercises: performed,
-      musclesWorked,
       finishedAt: Date.now(),
     };
 
@@ -656,12 +654,24 @@ export function useWorkoutTracker(onWorkoutCompleted?: () => void) {
 
   const deleteHistoryEntry = useCallback(
     (id: string) => {
-      persist((prev) => ({
-        ...prev,
-        history: prev.history.filter((h) => h.id !== id),
-      }));
+      persist((prev) => {
+        const { rest, removed, restore } = removeById(prev.history, id);
+        if (removed) {
+          undo(removed.name, () =>
+            persist((now) => ({ ...now, history: restore(now.history) })),
+          );
+        }
+        return { ...prev, history: rest };
+      });
     },
-    [persist],
+    [persist, undo],
+  );
+
+  const updateHistoryEntry = useCallback(
+    (id: string, edit: WorkoutEdit) => {
+      persist((prev) => editWorkout(prev, id, edit, exerciseMap));
+    },
+    [persist, exerciseMap],
   );
 
   const resetAllRanks = useCallback(() => {
@@ -693,12 +703,17 @@ export function useWorkoutTracker(onWorkoutCompleted?: () => void) {
 
   const deleteTemplate = useCallback(
     (id: string) => {
-      persist((prev) => ({
-        ...prev,
-        templates: prev.templates.filter((t) => t.id !== id),
-      }));
+      persist((prev) => {
+        const { rest, removed, restore } = removeById(prev.templates, id);
+        if (removed) {
+          undo(removed.name, () =>
+            persist((now) => ({ ...now, templates: restore(now.templates) })),
+          );
+        }
+        return { ...prev, templates: rest };
+      });
     },
-    [persist],
+    [persist, undo],
   );
 
   const todayKey = useTodayKey();
@@ -740,6 +755,7 @@ export function useWorkoutTracker(onWorkoutCompleted?: () => void) {
     setUnit,
     setBodyweight,
     deleteHistoryEntry,
+    updateHistoryEntry,
     resetAllRanks,
     saveActiveAsTemplate,
   };

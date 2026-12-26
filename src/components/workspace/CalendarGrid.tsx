@@ -227,6 +227,7 @@ export function CalendarGrid({
                   style={{ backgroundColor: dotColor(item) }}
                 />
                 <span className="min-w-0 flex-1 truncate">
+                  {item.time && `${item.time} `}
                   {item.title || "Untitled"}
                 </span>
                 <span className="shrink-0 text-[11px] text-ink-muted">
@@ -287,7 +288,10 @@ export function CalendarGrid({
                       className="h-1.5 w-1.5 shrink-0 rounded-full"
                       style={{ backgroundColor: dotColor(item) }}
                     />
-                    <span className="truncate">{item.title || "Untitled"}</span>
+                    <span className="truncate">
+                      {item.time && `${item.time} `}
+                      {item.title || "Untitled"}
+                    </span>
                   </button>
                 ))}
                 {dayItems.length > 3 && (

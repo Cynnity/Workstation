@@ -1,0 +1,128 @@
+import { describe, expect, it } from "vitest";
+import { MAX_OFFLINE_TILES, offlineTiles, tileAt } from "./mapTiles";
+import { mapCacheKey, offlineAreaKey } from "./offlineMap";
+import { removeById } from "./removeById";
+import { sortBookings, updateTripStop } from "./tripEdits";
+import { buildTripIcs, canExportTripIcs } from "./tripIcs";
+import type { JapanTripState, TripBooking, TripDay } from "@/types/trip";
+
+const stop = (id: string) => ({
+  id,
+  time: "",
+  title: id,
+  category: "Food" as const,
+  costJpy: 0,
+  lat: 35.68,
+  lng: 139.76,
+  visited: true,
+});
+const days: TripDay[] = [
+  { id: "d1", dayNumber: 1, date: "", city: "Tokyo", color: "", stops: [stop("a"), stop("b")] },
+  { id: "d2", dayNumber: 2, date: "", city: "Kyoto", color: "", stops: [stop("c")] },
+];
+const ids = (list: TripDay[]) => list.map((d) => d.stops.map((s) => s.id).join(""));
+
+describe("updateTripStop", () => {
+  it("edits in place and keeps the visited mark", () => {
+    const next = updateTripStop(days, "d1", "a", { title: "New" });
+    expect(next[0].stops[0]).toMatchObject({ title: "New", visited: true });
+    expect(ids(next)).toEqual(["ab", "c"]);
+  });
+
+  it("moves to another day, or stays if that day is gone", () => {
+    expect(ids(updateTripStop(days, "d1", "a", {}, "d2"))).toEqual(["b", "ca"]);
+    expect(ids(updateTripStop(days, "d1", "a", {}, "nope"))).toEqual(["ab", "c"]);
+  });
+});
+
+describe("removeById", () => {
+  it("restores to the same place, once", () => {
+    const list = [{ id: "1" }, { id: "2" }, { id: "3" }];
+    const { rest, restore } = removeById(list, "2");
+    expect(rest).toHaveLength(2);
+    expect(restore(rest)).toEqual(list);
+    expect(restore(list)).toBe(list);
+  });
+});
+
+describe("bookings", () => {
+  const booking = (patch: Partial<TripBooking>): TripBooking => ({
+    id: "x",
+    type: "Hotel",
+    title: "Hotel",
+    confirmation: "",
+    date: "",
+    time: "",
+    ...patch,
+  });
+
+  it("sort by date and time, undated last", () => {
+    const sorted = sortBookings([
+      booking({ id: "none" }),
+      booking({ id: "late", date: "2026-04-02", time: "18:00" }),
+      booking({ id: "early", date: "2026-04-02", time: "09:00" }),
+    ]);
+    expect(sorted.map((b) => b.id)).toEqual(["early", "late", "none"]);
+  });
+
+  it("export as all-day events with an exclusive end date", () => {
+    const trip: JapanTripState = {
+      version: 1,
+      tripName: "Japan",
+      totalBudgetUsd: 0,
+      jpyPerUsd: 150,
+      days: [],
+      expenses: [],
+      updatedAt: 0,
+      bookings: [
+        booking({ date: "2026-04-02", endDate: "2026-04-05", confirmation: "ABC", time: "15:00" }),
+      ],
+    };
+    expect(canExportTripIcs(trip)).toBe(true);
+    const ics = buildTripIcs(trip);
+    expect(ics).toContain("DTSTART;VALUE=DATE:20260402");
+    expect(ics).toContain("DTEND;VALUE=DATE:20260406");
+    expect(ics).toContain("SUMMARY:15:00 Hotel");
+    expect(ics).toContain("Confirmation: ABC");
+    expect(canExportTripIcs({ ...trip, bookings: undefined })).toBe(false);
+  });
+});
+
+describe("offline map", () => {
+  it("finds the tile for a place", () => {
+    // Tokyo Station, checked against the standard slippy-map formula
+    expect(tileAt(35.6812, 139.7671, 14)).toEqual({ z: 14, x: 14552, y: 6451 });
+    expect(tileAt(0, 0, 1)).toEqual({ z: 1, x: 1, y: 1 });
+  });
+
+  it("covers each stop at full detail and shares tiles between neighbours", () => {
+    const one = offlineTiles([{ lat: 35.6812, lng: 139.7671 }]);
+    expect(one).toContainEqual({ z: 14, x: 14552, y: 6451 });
+    expect(one.filter((t) => t.z === 14)).toHaveLength(9);
+    const twins = offlineTiles([
+      { lat: 35.6812, lng: 139.7671 },
+      { lat: 35.6813, lng: 139.7672 },
+    ]);
+    expect(twins).toHaveLength(one.length);
+  });
+
+  it("stays within the provider's limit", () => {
+    const many = Array.from({ length: 900 }, (_, i) => ({
+      lat: 31 + (i % 30) * 0.4,
+      lng: 130 + Math.floor(i / 30) * 0.4,
+    }));
+    expect(offlineTiles(many)).toHaveLength(MAX_OFFLINE_TILES);
+  });
+
+  it("matches saved tiles after the weekly rebuild", () => {
+    expect(mapCacheKey("https://t/planet/20261220_1_pt/3/1/2.pbf")).toBe(
+      mapCacheKey("https://t/planet/20261227_9_pt/3/1/2.pbf"),
+    );
+  });
+
+  it("ignores tiny pin moves when checking for new stops", () => {
+    expect(offlineAreaKey([{ lat: 35.6811, lng: 139.7671 }])).toBe(
+      offlineAreaKey([{ lat: 35.6812, lng: 139.7672 }]),
+    );
+  });
+});

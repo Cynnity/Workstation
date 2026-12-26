@@ -3,6 +3,9 @@ import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { googleMapsUrl, type TripDay, type TripStop } from "@/types/trip";
 
+const VECTOR_ATTRIBUTION =
+  '<a href="https://openfreemap.org" target="_blank" rel="noreferrer">OpenFreeMap</a> &copy; <a href="https://www.openmaptiles.org/" target="_blank" rel="noreferrer">OpenMapTiles</a> Data from <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a>';
+
 interface JapanMapProps {
   days: TripDay[];
   selectedDayId: string | null;
@@ -111,12 +114,28 @@ export function JapanMap({
     // Bottom corner, so popups on the short phone map don't cover the buttons
     L.control.zoom({ position: "bottomleft" }).addTo(map);
 
-    // Free OpenStreetMap tiles styled into matte dark charcoal via CSS filter (zero API key)
-    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      attribution: "&copy; OpenStreetMap contributors",
-      maxZoom: 19,
-      className: "ws-dark-tiles",
-    }).addTo(map);
+    map.setMaxZoom(19);
+    map.attributionControl.setPrefix(false);
+
+    // The vector map can be saved for offline use. OpenStreetMap's own image
+    // tiles can't, but they work on devices without WebGL.
+    let cancelled = false;
+    import("./vectorBaseLayer")
+      .then((m) => m.createVectorBaseLayer())
+      .then((layer) => {
+        if (cancelled) return;
+        layer.addTo(map);
+        map.attributionControl.addAttribution(VECTOR_ATTRIBUTION);
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        console.warn("[map] Using image tiles instead of the vector map:", err);
+        L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+          attribution: "&copy; OpenStreetMap contributors",
+          maxZoom: 19,
+          className: "ws-dark-tiles",
+        }).addTo(map);
+      });
 
     mapRef.current = map;
     layerRef.current = L.layerGroup().addTo(map);
@@ -126,6 +145,7 @@ export function JapanMap({
     observer.observe(containerRef.current);
 
     return () => {
+      cancelled = true;
       observer.disconnect();
       map.remove();
       mapRef.current = null;

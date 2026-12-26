@@ -1,5 +1,6 @@
 import { motion } from "motion/react";
 import { CalendarDays, FileText, Plus } from "lucide-react";
+import { ItemWhen } from "./ItemWhen";
 import type { ModuleSchema, WorkspaceItem } from "@/types/records";
 
 interface GalleryGridProps {
@@ -81,7 +82,7 @@ export function GalleryGrid({
             <div className="relative mt-4 flex items-center justify-between gap-2 border-t border-white/[0.07] pt-2.5 text-[10px] text-ink-muted">
               <span className="inline-flex items-center gap-1 font-mono">
                 <CalendarDays className="h-3 w-3" />
-                {item.date}
+                <ItemWhen item={item} />
               </span>
               <span className="inline-flex items-center gap-1 truncate text-[#a1a19e]">
                 {item.metric ? (

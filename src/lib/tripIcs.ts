@@ -56,8 +56,9 @@ function resolveDayStart(days: TripDay[], index: number): number | null {
 /** An .ics export needs at least one real date to anchor the itinerary. */
 export function canExportTripIcs(trip: JapanTripState): boolean {
   return (
-    trip.days.some((d) => parseDate(d.date) !== null) &&
-    trip.days.some((d) => d.stops.length > 0)
+    (trip.days.some((d) => parseDate(d.date) !== null) &&
+      trip.days.some((d) => d.stops.length > 0)) ||
+    (trip.bookings ?? []).some((b) => parseDate(b.date) !== null)
   );
 }
 
@@ -118,6 +119,30 @@ export function buildTripIcs(trip: JapanTripState): string {
       );
     });
   });
+
+  // All-day, with the printed time in the title: a departure outside Japan
+  // isn't in Tokyo time, and the booking doesn't say which zone it uses
+  for (const booking of trip.bookings ?? []) {
+    const start = parseDate(booking.date);
+    if (start === null) continue;
+    const end = Math.max(start, parseDate(booking.endDate ?? "") ?? start);
+    const description = [
+      booking.confirmation && `Confirmation: ${booking.confirmation}`,
+      booking.notes,
+    ]
+      .filter(Boolean)
+      .join("\n");
+    lines.push(
+      "BEGIN:VEVENT",
+      `UID:${booking.id}@workstation.local`,
+      `DTSTAMP:${stamp}`,
+      `DTSTART;VALUE=DATE:${formatStamp(start).slice(0, 8)}`,
+      `DTEND;VALUE=DATE:${formatStamp(end + DAY_MS).slice(0, 8)}`,
+      `SUMMARY:${escapeIcs([booking.time, booking.title].filter(Boolean).join(" "))}`,
+      `DESCRIPTION:${escapeIcs(description)}`,
+      "END:VEVENT",
+    );
+  }
 
   lines.push("END:VCALENDAR");
   return `${lines.map(foldLine).join("\r\n")}\r\n`;

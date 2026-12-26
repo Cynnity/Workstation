@@ -1,10 +1,14 @@
 import { useCallback, useMemo } from "react";
 import { usePersistedState } from "@/hooks/usePersistedState";
+import { useUndo } from "@/components/ToastProvider";
 import { makeId } from "@/lib/id";
+import { removeById } from "@/lib/removeById";
+import { sortBookings, updateTripStop, type StopPatch } from "@/lib/tripEdits";
 import { createStarterJapanTrip, guessCoords } from "@/lib/tripParser";
 import {
   TRIP_DAY_COLORS,
   type JapanTripState,
+  type TripBooking,
   type TripCategory,
   type TripDay,
   type TripExpense,
@@ -18,6 +22,8 @@ export function useJapanTrip(onActivity?: () => void) {
       createInitial: createStarterJapanTrip,
       isValid: (stored) => stored.version === 1 && Array.isArray(stored.days),
     });
+
+  const undo = useUndo();
 
   /** Adopts the latest cached FX rate so ¥ and $ totals agree with the converter */
   const syncFxRate = useCallback(
@@ -137,16 +143,63 @@ export function useJapanTrip(onActivity?: () => void) {
 
   const deleteStop = useCallback(
     (dayId: string, stopId: string) => {
+      const editStops = (edit: (stops: TripStop[]) => TripStop[]) =>
+        persist((prev) => ({
+          ...prev,
+          days: prev.days.map((d) =>
+            d.id === dayId ? { ...d, stops: edit(d.stops) } : d,
+          ),
+        }));
+      editStops((stops) => {
+        const { rest, removed, restore } = removeById(stops, stopId);
+        if (removed) undo(removed.title, () => editStops(restore));
+        return rest;
+      });
+    },
+    [persist, undo],
+  );
+
+  const updateStop = useCallback(
+    (dayId: string, stopId: string, patch: StopPatch, toDayId = dayId) => {
       persist((prev) => ({
         ...prev,
-        days: prev.days.map((d) =>
-          d.id === dayId
-            ? { ...d, stops: d.stops.filter((s) => s.id !== stopId) }
-            : d,
-        ),
+        days: updateTripStop(prev.days, dayId, stopId, patch, toDayId),
       }));
     },
     [persist],
+  );
+
+  /** Adds the booking, or replaces the one with the same id. */
+  const saveBooking = useCallback(
+    (input: Omit<TripBooking, "id"> & { id?: string }) => {
+      const booking: TripBooking = { ...input, id: input.id ?? makeId("bkg") };
+      persist((prev) => ({
+        ...prev,
+        bookings: sortBookings([
+          ...(prev.bookings ?? []).filter((b) => b.id !== booking.id),
+          booking,
+        ]),
+      }));
+    },
+    [persist],
+  );
+
+  const deleteBooking = useCallback(
+    (id: string) => {
+      persist((prev) => {
+        const { rest, removed, restore } = removeById(prev.bookings ?? [], id);
+        if (removed) {
+          undo(removed.title, () =>
+            persist((now) => ({
+              ...now,
+              bookings: restore(now.bookings ?? []),
+            })),
+          );
+        }
+        return { ...prev, bookings: rest };
+      });
+    },
+    [persist, undo],
   );
 
   const moveStop = useCallback(
@@ -227,12 +280,17 @@ export function useJapanTrip(onActivity?: () => void) {
 
   const deleteExpense = useCallback(
     (id: string) => {
-      persist((prev) => ({
-        ...prev,
-        expenses: prev.expenses.filter((e) => e.id !== id),
-      }));
+      persist((prev) => {
+        const { rest, removed, restore } = removeById(prev.expenses, id);
+        if (removed) {
+          undo(removed.title, () =>
+            persist((now) => ({ ...now, expenses: restore(now.expenses) })),
+          );
+        }
+        return { ...prev, expenses: rest };
+      });
     },
-    [persist],
+    [persist, undo],
   );
 
   const importDays = useCallback(
@@ -279,6 +337,9 @@ export function useJapanTrip(onActivity?: () => void) {
     toggleStopVisited,
     addStop,
     deleteStop,
+    updateStop,
+    saveBooking,
+    deleteBooking,
     moveStop,
     addDay,
     deleteDay,

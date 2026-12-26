@@ -8,7 +8,9 @@ import {
   toMonthKey,
 } from "@/lib/budget";
 import { getTodayDateKey } from "@/config/widgets";
+import { useToast } from "@/components/ToastProvider";
 import { makeId } from "@/lib/id";
+import { removeById } from "@/lib/removeById";
 import type {
   BudgetCategory,
   BudgetState,
@@ -24,6 +26,7 @@ export function useBudgetState(onLogActivity?: () => void) {
     isValid: (stored) =>
       stored.version === 1 && Array.isArray(stored.categories),
   });
+  const { undo, show } = useToast();
   const [selectedMonth, setSelectedMonth] = useState<MonthKey>(() =>
     toMonthKey(),
   );
@@ -90,14 +93,56 @@ export function useBudgetState(onLogActivity?: () => void) {
     [persist, onLogActivity],
   );
 
-  const deleteExpense = useCallback(
-    (id: string) => {
+  /** Adds many at once; a single Undo takes them all out again. */
+  const importExpenses = useCallback(
+    (
+      list: Pick<ExpenseEntry, "amount" | "merchant" | "categoryId" | "date">[],
+    ) => {
+      const now = Date.now();
+      const entries = list.map((input, i): ExpenseEntry => ({
+        ...input,
+        id: `${makeId("exp")}${i}`,
+        monthKey: input.date.slice(0, 7) as MonthKey,
+        createdAt: now,
+      }));
+      const ids = new Set(entries.map((e) => e.id));
       persist((prev) => ({
         ...prev,
-        expenses: prev.expenses.filter((e) => e.id !== id),
+        expenses: [...entries, ...prev.expenses],
       }));
+      show({
+        key: "undo",
+        message: `Imported ${entries.length} ${
+          entries.length === 1 ? "expense" : "expenses"
+        }`,
+        action: {
+          label: "Undo",
+          run: () =>
+            persist((prev) => ({
+              ...prev,
+              expenses: prev.expenses.filter((e) => !ids.has(e.id)),
+            })),
+        },
+        durationMs: 12_000,
+      });
+      onLogActivity?.();
     },
-    [persist],
+    [persist, show, onLogActivity],
+  );
+
+  const deleteExpense = useCallback(
+    (id: string) => {
+      persist((prev) => {
+        const { rest, removed, restore } = removeById(prev.expenses, id);
+        if (removed) {
+          undo(removed.merchant, () =>
+            persist((now) => ({ ...now, expenses: restore(now.expenses) })),
+          );
+        }
+        return { ...prev, expenses: rest };
+      });
+    },
+    [persist, undo],
   );
 
   const updateCategoryLimit = useCallback(
@@ -180,12 +225,20 @@ export function useBudgetState(onLogActivity?: () => void) {
 
   const deleteBill = useCallback(
     (billId: string) => {
-      persist((prev) => ({
-        ...prev,
-        recurringBills: prev.recurringBills.filter((b) => b.id !== billId),
-      }));
+      persist((prev) => {
+        const bills = removeById(prev.recurringBills, billId);
+        if (bills.removed) {
+          undo(bills.removed.name, () =>
+            persist((now) => ({
+              ...now,
+              recurringBills: bills.restore(now.recurringBills),
+            })),
+          );
+        }
+        return { ...prev, recurringBills: bills.rest };
+      });
     },
-    [persist],
+    [persist, undo],
   );
 
   const clearMonthExpenses = useCallback(() => {
@@ -207,6 +260,8 @@ export function useBudgetState(onLogActivity?: () => void) {
     goToCurrentMonth,
     setMonthIncome,
     addExpense,
+    importExpenses,
+    selectMonth: setSelectedMonth,
     deleteExpense,
     updateCategoryLimit,
     addCategory,

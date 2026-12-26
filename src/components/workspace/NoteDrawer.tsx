@@ -15,13 +15,13 @@ import {
   Trash2,
   X,
 } from "lucide-react";
-import { useConfirm } from "@/components/ConfirmDialog";
 import { useFocusTrap } from "@/hooks/useFocusTrap";
 import { toNoteMarkdown } from "@/lib/legacyNotes";
 import { noteExtensions } from "@/lib/noteMarkdown";
 import { storage } from "@/lib/storage";
 import { onFileChange } from "@/lib/sync/fileEvents";
 import { mergeText } from "@/lib/sync/merge";
+import { PlannerFields } from "./PlannerFields";
 import type { ModuleSchema, WorkspaceItem } from "@/types/records";
 
 interface NoteDrawerProps {
@@ -61,7 +61,6 @@ export function NoteDrawer({
   const currentItemRef = useRef<WorkspaceItem | null>(item);
   const onSaveNoteRef = useRef(onSaveNote);
   const panelRef = useRef<HTMLElement | null>(null);
-  const confirm = useConfirm();
   useFocusTrap(panelRef, item !== null);
 
   useEffect(() => {
@@ -203,15 +202,16 @@ export function NoteDrawer({
   }, [pageId, editor, discardPending]);
 
   async function handleDelete(target: WorkspaceItem) {
-    const ok = await confirm({
-      title: `Delete “${target.title || "Untitled"}”?`,
-      description: "The entry and its note are deleted here and on your synced devices.",
-      confirmLabel: "Delete",
-    });
-    if (!ok) return;
+    const pending = pendingRef.current;
     discardPending();
-    onDeleteItem(target.id);
     onClose();
+    // Saved first, so Undo brings back the last few words as well
+    if (pending) {
+      await onSaveNote(pending.item, pending.markdown, pending.plainText).catch(
+        (err) => console.warn("[notes] Save failed:", err),
+      );
+    }
+    onDeleteItem(target.id);
   }
 
   // Close drawer on Escape
@@ -407,6 +407,13 @@ export function NoteDrawer({
                     className="w-full rounded-md border border-white/[0.08] bg-canvas px-2 py-1 text-[11px] text-[#ececea] placeholder:text-ink-muted focus:border-white/[0.2] focus:outline-none"
                   />
                 </label>
+
+                {schema.collection === "planner" && (
+                  <PlannerFields
+                    item={item}
+                    onChange={(patch) => onUpdateItem(item.id, patch)}
+                  />
+                )}
               </div>
 
               {/* Minimalist TipTap Toolbar */}

@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { motion } from "motion/react";
 import {
   Braces,
@@ -8,7 +8,6 @@ import {
   Search,
   Table2,
 } from "lucide-react";
-import { useConfirm } from "@/components/ConfirmDialog";
 import { Button } from "@/components/ui/button";
 import { MODULE_SCHEMAS } from "@/lib/workspaceSeed";
 import type {
@@ -24,6 +23,9 @@ import { StructuredTable } from "./StructuredTable";
 interface ModuleWorkspaceProps {
   collection: ModuleCollection;
   items: WorkspaceItem[];
+  /** Item to open, e.g. from a reminder */
+  openRequest: string | null;
+  onOpenHandled: () => void;
   onCreateItem: (
     overrides?: Partial<Omit<WorkspaceItem, "id" | "collection" | "pageId">>,
   ) => WorkspaceItem;
@@ -49,6 +51,8 @@ const VIEWS: {
 export function ModuleWorkspace({
   collection,
   items,
+  openRequest,
+  onOpenHandled,
   onCreateItem,
   onUpdateItem,
   onCycleStatus,
@@ -60,7 +64,12 @@ export function ModuleWorkspace({
   const [query, setQuery] = useState("");
   const [activeTag, setActiveTag] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const confirm = useConfirm();
+
+  useEffect(() => {
+    if (!openRequest) return;
+    setSelectedId(openRequest);
+    onOpenHandled();
+  }, [openRequest, onOpenHandled]);
 
   const selectedItem = useMemo(
     () => items.find((i) => i.id === selectedId) ?? null,
@@ -88,16 +97,6 @@ export function ModuleWorkspace({
     });
     setQuery("");
     setSelectedId(created.id);
-  }
-
-  async function handleDelete(id: string) {
-    const target = items.find((i) => i.id === id);
-    const ok = await confirm({
-      title: `Delete “${target?.title || "Untitled"}”?`,
-      description: "The entry and its note are deleted here and on your synced devices.",
-      confirmLabel: "Delete",
-    });
-    if (ok) onDeleteItem(id);
   }
 
   return (
@@ -249,7 +248,7 @@ export function ModuleWorkspace({
           schema={schema}
           onSelectItem={(item) => setSelectedId(item.id)}
           onCycleStatus={onCycleStatus}
-          onDeleteItem={(id) => void handleDelete(id)}
+          onDeleteItem={onDeleteItem}
           onCreate={() => handleCreate()}
         />
       )}

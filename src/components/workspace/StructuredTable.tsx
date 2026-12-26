@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { motion } from "motion/react";
 import { FileText, Plus, Trash2 } from "lucide-react";
 import { getTodayDateKey } from "@/config/widgets";
+import { ItemWhen } from "./ItemWhen";
 import type { ModuleSchema, TableScope, WorkspaceItem } from "@/types/records";
 
 interface StructuredTableProps {
@@ -151,11 +152,11 @@ export function StructuredTable({
                         {item.title || "Untitled"}
                       </button>
                       <span className="mt-0.5 block font-mono text-[10px] font-normal text-ink-muted sm:hidden">
-                        {item.date}
+                        <ItemWhen item={item} />
                       </span>
                     </td>
                     <td className="hidden px-3 py-3 sm:table-cell font-mono text-[11px] whitespace-nowrap text-[#a1a19e]">
-                      {item.date}
+                      <ItemWhen item={item} />
                     </td>
                     <td className="px-3 py-3 whitespace-nowrap">
                       <button

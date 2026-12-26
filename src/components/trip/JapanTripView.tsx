@@ -12,6 +12,7 @@ import {
   ExternalLink,
   FileUp,
   Map as MapIcon,
+  Pencil,
   Plus,
   Trash2,
   Wallet,
@@ -28,8 +29,12 @@ import {
   googleMapsUrl,
   type TripCategory,
   type TripDay,
+  type TripStop,
 } from "@/types/trip";
 import { JapanMap } from "./JapanMap";
+import { OfflineMapButton } from "./OfflineMapButton";
+import { StopEditorDialog } from "./StopEditorDialog";
+import { TripBookings } from "./TripBookings";
 import { TripBudgetPanel } from "./TripBudgetPanel";
 import { TripImportDialog } from "./TripImportDialog";
 
@@ -44,6 +49,10 @@ export function JapanTripView({ trip }: JapanTripViewProps) {
   const [collapsedDays, setCollapsedDays] = useState<Record<string, boolean>>({});
   const [pickedStopId, setPickedStopId] = useState<string | null>(null);
   const [importOpen, setImportOpen] = useState(false);
+  const [editing, setEditing] = useState<{
+    dayId: string;
+    stop: TripStop;
+  } | null>(null);
 
   // Add Stop inline form state
   const [addingStopDayId, setAddingStopDayId] = useState<string | null>(null);
@@ -375,6 +384,16 @@ export function JapanTripView({ trip }: JapanTripViewProps) {
               )}
             </AnimatePresence>
 
+            <OfflineMapButton days={state.days} />
+
+            {selectedDayId === null && (
+              <TripBookings
+                bookings={state.bookings ?? []}
+                onSave={trip.saveBooking}
+                onDelete={trip.deleteBooking}
+              />
+            )}
+
             {/* Day Accordions */}
             <div className="space-y-3">
               {visibleDays.map((day) => {
@@ -641,6 +660,18 @@ export function JapanTripView({ trip }: JapanTripViewProps) {
                                   >
                                     <ArrowDown className="h-3 w-3" />
                                   </button>
+                                  <button
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      setEditing({ dayId: day.id, stop });
+                                    }}
+                                    aria-label={`Edit ${stop.title}`}
+                                    title="Edit stop"
+                                    className="rounded p-1.5 text-[#a1a19e] hover:bg-white/[0.08] hover:text-[#ececea]"
+                                  >
+                                    <Pencil className="h-3 w-3" />
+                                  </button>
                                   <a
                                     href={googleMapsUrl(stop, day.city)}
                                     target="_blank"
@@ -690,6 +721,13 @@ export function JapanTripView({ trip }: JapanTripViewProps) {
           </div>
         </div>
       )}
+
+      <StopEditorDialog
+        target={editing}
+        days={state.days}
+        onClose={() => setEditing(null)}
+        onSave={trip.updateStop}
+      />
 
       {/* Gemini .txt Itinerary Importer Modal */}
       <TripImportDialog

@@ -31,10 +31,12 @@ import { useBudgetState } from "@/hooks/useBudgetState";
 import { useFocusTimer } from "@/hooks/useFocusTimer";
 import { useJapanTrip } from "@/hooks/useJapanTrip";
 import { useModuleRecords } from "@/hooks/useModuleRecords";
+import { useReminders } from "@/hooks/useReminders";
 import { useWorkoutTracker } from "@/hooks/useWorkoutTracker";
 import { useWorkstationState } from "@/hooks/useWorkstationState";
 import { AppearancePopover } from "@/components/AppearancePopover";
 import { BentoGrid } from "@/components/BentoGrid";
+import { ToastProvider } from "@/components/ToastProvider";
 import { CommandPalette } from "@/components/CommandPalette";
 import { CoverBanner } from "@/components/CoverBanner";
 import { CurrencyConverterPopover } from "@/components/CurrencyConverter";
@@ -224,6 +226,13 @@ function Workstation() {
     },
     [setActiveTab, setCustomizing],
   );
+
+  const [openTaskId, setOpenTaskId] = useState<string | null>(null);
+  const clearOpenTask = useCallback(() => setOpenTaskId(null), []);
+  useReminders(records.byCollection.planner, dataReady, (id) => {
+    handleSelectTab("planner");
+    setOpenTaskId(id);
+  });
 
   /** The converter hangs off the banner, so bring the banner into view first */
   function openCurrency() {
@@ -437,6 +446,7 @@ function Workstation() {
                 key="budget"
                 metrics={budget.metrics}
                 categories={budget.state.categories}
+                expenses={budget.state.expenses}
                 recurringBills={budget.state.recurringBills}
                 selectedMonth={budget.selectedMonth}
                 currentMonthKey={budget.currentMonthKey}
@@ -445,6 +455,8 @@ function Workstation() {
                 onGoToCurrentMonth={budget.goToCurrentMonth}
                 onUpdateIncome={(amt) => budget.setMonthIncome(amt)}
                 onAddExpense={budget.addExpense}
+                onImportExpenses={budget.importExpenses}
+                onSelectMonth={budget.selectMonth}
                 onDeleteExpense={budget.deleteExpense}
                 onUpdateCategoryLimit={budget.updateCategoryLimit}
                 onAddCategory={budget.addCategory}
@@ -464,6 +476,8 @@ function Workstation() {
                 key={activeTab}
                 collection={activeTab}
                 items={records.byCollection[activeTab]}
+                openRequest={activeTab === "planner" ? openTaskId : null}
+                onOpenHandled={clearOpenTask}
                 onCreateItem={(overrides) =>
                   records.createItem(activeTab, overrides)
                 }
@@ -560,7 +574,9 @@ function App() {
     <MotionConfig reducedMotion="user">
       <TooltipProvider delayDuration={250}>
         <ConfirmProvider>
-          <Workstation />
+          <ToastProvider>
+            <Workstation />
+          </ToastProvider>
         </ConfirmProvider>
       </TooltipProvider>
     </MotionConfig>

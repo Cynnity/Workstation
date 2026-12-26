@@ -40,6 +40,30 @@ export interface TripExpense {
   createdAt: number;
 }
 
+export type TripBookingType = "Flight" | "Hotel" | "Train" | "Other";
+
+export const TRIP_BOOKING_TYPES: TripBookingType[] = [
+  "Flight",
+  "Hotel",
+  "Train",
+  "Other",
+];
+
+export interface TripBooking {
+  id: string;
+  type: TripBookingType;
+  title: string;
+  /** Confirmation or reservation code */
+  confirmation: string;
+  /** YYYY-MM-DD, or "" if not known yet */
+  date: string;
+  /** Local time as printed on the booking, or "" */
+  time: string;
+  /** Check-out or arrival date */
+  endDate?: string;
+  notes?: string;
+}
+
 export interface JapanTripState {
   version: 1;
   tripName: string;
@@ -49,6 +73,8 @@ export interface JapanTripState {
   jpyPerUsd: number;
   days: TripDay[];
   expenses: TripExpense[];
+  /** Missing in files saved before bookings existed */
+  bookings?: TripBooking[];
   updatedAt: number;
 }
 

@@ -4,16 +4,20 @@ import { Plus, Search, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ALL_MUSCLES, MUSCLE_LABELS } from "@/lib/exercises";
 import { fromLb, getExerciseRank } from "@/lib/ranks";
+import { strengthHistory } from "@/lib/workoutStats";
 import type {
+  CompletedWorkout,
   EquipmentType,
   ExerciseDef,
   MuscleGroupId,
   UnitSystem,
 } from "@/types/workouts";
 import { MuscleMap } from "./MuscleMap";
+import { StrengthChart } from "./StrengthChart";
 
 interface ExerciseLibraryProps {
   exercises: ExerciseDef[];
+  history: CompletedWorkout[];
   best1RmLb: Record<string, number>;
   bodyweightLb: number;
   unit: UnitSystem;
@@ -40,6 +44,7 @@ const EQUIPMENTS: ("All" | EquipmentType)[] = [
 
 export function ExerciseLibrary({
   exercises,
+  history,
   best1RmLb,
   bodyweightLb,
   unit,
@@ -88,6 +93,11 @@ export function ExerciseLibrary({
   const selectedRank = selected
     ? getExerciseRank(selected, selectedBestLb, bodyweightLb)
     : null;
+
+  const strength = useMemo(
+    () => (selected ? strengthHistory(history, selected, bodyweightLb) : []),
+    [history, selected, bodyweightLb],
+  );
 
   function handleCreate(e: React.FormEvent) {
     e.preventDefault();
@@ -355,6 +365,20 @@ export function ExerciseLibrary({
                   setMuscleFilter((prev) => (prev === m ? null : m))
                 }
               />
+
+              {strength.length > 1 ? (
+                <StrengthChart
+                  key={selected.id}
+                  points={strength}
+                  unit={unit}
+                />
+              ) : (
+                <p className="text-[11px] text-ink-muted">
+                  {strength.length === 1
+                    ? "Logged once. A strength chart appears after the next workout with this lift."
+                    : "Log this lift in two workouts to see a strength chart."}
+                </p>
+              )}
 
               {selected.cue && (
                 <p className="rounded-lg border border-white/[0.07] bg-white/[0.025] px-3 py-2 text-[11px] leading-relaxed text-[#a1a19e]">

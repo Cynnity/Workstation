@@ -216,3 +216,39 @@ export const CATEGORY_COLOR_SWATCHES = [
   "#d4735a",
   "#d47c9b",
 ];
+
+export interface MonthTotal {
+  monthKey: MonthKey;
+  total: number;
+  /** Category with the most spending, if there was any */
+  topCategory: string | null;
+}
+
+/** Logged expenses for each of the `count` months up to and including `last`. */
+export function getMonthTotals(
+  state: Pick<BudgetState, "expenses" | "categories">,
+  last: MonthKey,
+  count: number,
+): MonthTotal[] {
+  return Array.from({ length: count }, (_, i) => {
+    const monthKey = shiftMonthKey(last, i - count + 1);
+    const byCategory = new Map<string, number>();
+    let total = 0;
+    for (const e of state.expenses) {
+      if (e.monthKey !== monthKey) continue;
+      total += e.amount;
+      byCategory.set(
+        e.categoryId,
+        (byCategory.get(e.categoryId) ?? 0) + e.amount,
+      );
+    }
+    const top = [...byCategory].sort((a, b) => b[1] - a[1])[0];
+    return {
+      monthKey,
+      total,
+      topCategory: top
+        ? (state.categories.find((c) => c.id === top[0])?.name ?? "Other")
+        : null,
+    };
+  });
+}

@@ -5,6 +5,7 @@ import {
   Braces,
   ChevronLeft,
   ChevronRight,
+  FileUp,
   ReceiptText,
   Trash2,
   X,
@@ -15,17 +16,21 @@ import { formatCurrency, formatMonthLabel } from "@/lib/budget";
 import type {
   BudgetCategory,
   BudgetMonthMetrics,
+  ExpenseEntry,
   MonthKey,
   RecurringBill,
 } from "@/types/budget";
 import { BudgetHero } from "./BudgetHero";
 import { CategoryBudgetsCard } from "./CategoryBudgetsCard";
+import { CsvImportDialog } from "./CsvImportDialog";
 import { QuickExpenseCard } from "./QuickExpenseCard";
 import { RecurringBillsCard } from "./RecurringBillsCard";
+import { SpendingTrendCard } from "./SpendingTrendCard";
 
 interface BudgetViewProps {
   metrics: BudgetMonthMetrics;
   categories: BudgetCategory[];
+  expenses: ExpenseEntry[];
   recurringBills: RecurringBill[];
   selectedMonth: MonthKey;
   currentMonthKey: MonthKey;
@@ -40,6 +45,10 @@ interface BudgetViewProps {
     date: string;
     note?: string;
   }) => void;
+  onImportExpenses: (
+    list: Pick<ExpenseEntry, "amount" | "merchant" | "categoryId" | "date">[],
+  ) => void;
+  onSelectMonth: (month: MonthKey) => void;
   onDeleteExpense: (id: string) => void;
   onUpdateCategoryLimit: (categoryId: string, limit: number) => void;
   onAddCategory: (name: string, limit: number, color: string) => void;
@@ -54,6 +63,7 @@ interface BudgetViewProps {
 export function BudgetView({
   metrics,
   categories,
+  expenses,
   recurringBills,
   selectedMonth,
   currentMonthKey,
@@ -62,6 +72,8 @@ export function BudgetView({
   onGoToCurrentMonth,
   onUpdateIncome,
   onAddExpense,
+  onImportExpenses,
+  onSelectMonth,
   onDeleteExpense,
   onUpdateCategoryLimit,
   onAddCategory,
@@ -73,6 +85,7 @@ export function BudgetView({
   onOpenCurrency,
 }: BudgetViewProps) {
   const [pickedCategoryId, setFilterCategoryId] = useState<string | null>(null);
+  const [importOpen, setImportOpen] = useState(false);
   const confirm = useConfirm();
   // Drops the filter if its category has been deleted
   const filterCat = categories.find((c) => c.id === pickedCategoryId);
@@ -228,15 +241,25 @@ export function BudgetView({
                 )}
               </div>
 
-              {metrics.monthExpenses.length > 0 && (
+              <div className="flex items-center gap-3">
                 <button
                   type="button"
-                  onClick={() => void handleClearMonth()}
-                  className="text-[11px] text-ink-muted transition-colors hover:text-red-300"
+                  onClick={() => setImportOpen(true)}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-white/[0.1] px-2.5 py-1 text-[11px] font-medium text-[#ececea] transition-colors hover:border-white/[0.2] hover:bg-white/[0.05]"
                 >
-                  Clear month
+                  <FileUp className="h-3 w-3" />
+                  Import CSV
                 </button>
-              )}
+                {metrics.monthExpenses.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => void handleClearMonth()}
+                    className="text-[11px] text-ink-muted transition-colors hover:text-red-300"
+                  >
+                    Clear month
+                  </button>
+                )}
+              </div>
             </div>
 
             <div className="mt-3.5 space-y-1.5">
@@ -310,6 +333,14 @@ export function BudgetView({
             onAddExpense={onAddExpense}
           />
 
+          <SpendingTrendCard
+            expenses={expenses}
+            categories={categories}
+            selectedMonth={selectedMonth}
+            currentMonthKey={currentMonthKey}
+            onSelectMonth={onSelectMonth}
+          />
+
           <RecurringBillsCard
             bills={recurringBills}
             categories={categories}
@@ -319,6 +350,14 @@ export function BudgetView({
           />
         </div>
       </div>
+
+      <CsvImportDialog
+        open={importOpen}
+        onOpenChange={setImportOpen}
+        categories={categories}
+        expenses={expenses}
+        onImport={onImportExpenses}
+      />
     </motion.div>
   );
 }

@@ -1,8 +1,11 @@
 import { useCallback, useMemo } from "react";
 import { getTodayDateKey } from "@/config/widgets";
+import { useUndo } from "@/components/ToastProvider";
 import { usePersistedState } from "@/hooks/usePersistedState";
 import { makeId } from "@/lib/id";
 import { plainTextToMarkdown } from "@/lib/plainText";
+import { patchTask, resetChecklist } from "@/lib/recurrence";
+import { removeById } from "@/lib/removeById";
 import { storage } from "@/lib/storage";
 import { getStarterRecords, MODULE_SCHEMAS } from "@/lib/workspaceSeed";
 import type { ModuleCollection, WorkspaceItem } from "@/types/records";
@@ -37,6 +40,8 @@ export function useModuleRecords(onLogActivity?: () => void) {
   const workouts = useCollection("workouts");
   const journal = useCollection("journal");
 
+  const undo = useUndo();
+
   const updatePlanner = planner.update;
   const updateWorkouts = workouts.update;
   const updateJournal = journal.update;
@@ -54,6 +59,15 @@ export function useModuleRecords(onLogActivity?: () => void) {
       update((prev) => ({ ...prev, items: updater(prev.items) }));
     },
     [updatePlanner, updateWorkouts, updateJournal],
+  );
+
+  const byCollection = useMemo<Record<ModuleCollection, WorkspaceItem[]>>(
+    () => ({
+      planner: planner.state.items,
+      workouts: workouts.state.items,
+      journal: journal.state.items,
+    }),
+    [planner.state.items, workouts.state.items, journal.state.items],
   );
 
   const createItem = useCallback(
@@ -89,11 +103,19 @@ export function useModuleRecords(onLogActivity?: () => void) {
       id: string,
       patch: Partial<Omit<WorkspaceItem, "id" | "collection" | "pageId">>,
     ) => {
-      persistCollection(collection, (list) =>
-        list.map((item) =>
-          item.id === id ? { ...item, ...patch, updatedAt: Date.now() } : item,
-        ),
-      );
+      persistCollection(collection, (list) => {
+        const change = patchTask(list, id, patch, getTodayDateKey());
+        const { created, withdrawnId } = change;
+        if (created) {
+          void storage
+            .readMarkdown(id)
+            .then((note) =>
+              storage.writeMarkdown(created.pageId, resetChecklist(note ?? "")),
+            );
+        }
+        if (withdrawnId) void storage.deleteMarkdown(withdrawnId);
+        return change.items;
+      });
     },
     [persistCollection],
   );
@@ -101,30 +123,39 @@ export function useModuleRecords(onLogActivity?: () => void) {
   const cycleStatus = useCallback(
     (collection: ModuleCollection, id: string) => {
       const statuses = MODULE_SCHEMAS[collection].statuses;
-      persistCollection(collection, (list) =>
-        list.map((item) => {
-          if (item.id !== id) return item;
-          const idx = statuses.indexOf(item.status);
-          const nextStatus = statuses[(idx + 1) % statuses.length];
-          return { ...item, status: nextStatus, updatedAt: Date.now() };
-        }),
-      );
+      const item = byCollection[collection].find((i) => i.id === id);
+      if (!item) return;
+      const idx = statuses.indexOf(item.status);
+      updateItem(collection, id, {
+        status: statuses[(idx + 1) % statuses.length],
+      });
       onLogActivity?.();
     },
-    [persistCollection, onLogActivity],
+    [byCollection, updateItem, onLogActivity],
   );
 
   const deleteItem = useCallback(
     (collection: ModuleCollection, id: string) => {
-      persistCollection(collection, (list) =>
-        list.filter((item) => item.id !== id),
-      );
-      // Items always use their own id as the page id
-      storage.deleteMarkdown(id).catch((err) => {
-        console.warn(`[workspace] Failed to delete note ${id}:`, err);
+      persistCollection(collection, (list) => {
+        const { rest, removed, restore } = removeById(list, id);
+        if (removed) {
+          // Items always use their own id as the page id
+          const note = storage.readMarkdown(id);
+          const deleted = note.then(() => storage.deleteMarkdown(id));
+          deleted.catch((err) => {
+            console.warn(`[workspace] Failed to delete note ${id}:`, err);
+          });
+          undo(removed.title, () => {
+            persistCollection(collection, restore);
+            void deleted
+              .catch(() => {})
+              .then(async () => storage.writeMarkdown(id, (await note) ?? ""));
+          });
+        }
+        return rest;
       });
     },
-    [persistCollection],
+    [persistCollection, undo],
   );
 
   const saveNoteContent = useCallback(
@@ -158,15 +189,6 @@ export function useModuleRecords(onLogActivity?: () => void) {
       void storage.writeMarkdown(item.pageId, plainTextToMarkdown(clean));
     },
     [createItem],
-  );
-
-  const byCollection = useMemo<Record<ModuleCollection, WorkspaceItem[]>>(
-    () => ({
-      planner: planner.state.items,
-      workouts: workouts.state.items,
-      journal: journal.state.items,
-    }),
-    [planner.state.items, workouts.state.items, journal.state.items],
   );
 
   return {
