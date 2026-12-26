@@ -10,7 +10,7 @@ A local-first, matte-dark Notion-style personal workstation running from a singl
 - **Frontend:** React 19, TypeScript 6 (`strict`, no `baseUrl`), Vite 8, Tailwind CSS v4 (`@tailwindcss/vite`)
 - **UI & Motion:** `shadcn/ui` (`radix-nova` preset, offline-bundled Geist Variable font), `motion/react`, `lucide-react`
 - **Rich Text & Maps:** TipTap v3 (`StarterKit`, `TaskList`, `TaskItem`, `@tiptap/markdown`), Leaflet with an OpenFreeMap vector layer (MapLibre), falling back to OpenStreetMap image tiles (`.ws-dark-tiles`) without WebGL 2
-- **Storage & PWA:** Dexie.js (`my-workstation-db`), `vite-plugin-pwa` (Workbox SW, `autoUpdate`), dual build modes (`/` vs `/<repository name>/`, `/workstation/` by default)
+- **Storage & PWA:** Dexie.js (`my-workstation-db`), `vite-plugin-pwa` (Workbox SW, `autoUpdate`), dual build modes (`/` vs `/<repository name>/`, `/Workstation/` by default)
 - **Desktop:** Tauri v2 (Rust), `src-tauri/src/lib.rs` with commands to list, read, write and delete workstation files (path-traversal guarded; writes and deletes are refused if the file changed since it was read)
 - **CI/Deploy:** `.github/workflows/deploy-pages.yml` runs the tests, builds `--mode pages` and deploys to GitHub Pages on every push to `main`
 
@@ -22,7 +22,7 @@ npm.cmd run dev          # Vite dev server (http://localhost:1420)
 npx.cmd tsc --noEmit     # Type-check
 npm.cmd test             # Vitest unit tests (Rust tests: cargo test --lib in src-tauri)
 npm.cmd run build        # Standard build for Tauri / root preview
-npm.cmd run build:pages  # GitHub Pages build (/workstation/ base)
+npm.cmd run build:pages  # GitHub Pages build (/Workstation/ base)
 npm.cmd run tauri dev    # Launch Tauri desktop window (ensure port 1420 is free)
 npm.cmd run tauri build  # Build standalone .exe / .msi installer
 ```

@@ -13,7 +13,7 @@ export default defineConfig(({ mode }) => {
     mode === "pages" || process.env.GITHUB_PAGES === "true";
   // GitHub Pages serves a project from a folder named after its repository
   const repository = process.env.GITHUB_REPOSITORY?.split("/")[1];
-  const base = isGitHubPages ? `/${repository ?? "workstation"}/` : "/";
+  const base = isGitHubPages ? `/${repository ?? "Workstation"}/` : "/";
 
   return {
     base,
