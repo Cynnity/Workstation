@@ -53,7 +53,9 @@ it("moves layouts and activity from an older version into synced files", async (
     syncBases: "path",
   });
   const modes = structuredClone(DEFAULT_FOCUS_MODES);
-  modes[0].layout = modes[0].layout.slice(0, 2);
+  modes[0].layout = modes[0].layout.filter((w) =>
+    ["budget-snapshot", "focus-timer"].includes(w.type),
+  );
   await old.table("focusModes").bulkPut(modes);
   await old.table("settings").put({ key: "ui.layoutSeedVersion", value: 5, updatedAt: 1 });
   await old.table("activityLog").put({ date: "2026-12-24", count: 7, updatedAt: 1 });
@@ -65,7 +67,7 @@ it("moves layouts and activity from an older version into synced files", async (
   expect(layouts?.modes.map((m) => m.id)).toEqual(["default", "school", "chill"]);
   // The two that were left, plus the ones new in this version
   expect(layouts?.modes[0].layout.map((w) => w.type)).toEqual([
-    "budget-snapshot", "focus-timer", "habits", "countdowns", "cards",
+    "links", "budget-snapshot", "focus-timer", "habits", "countdowns", "cards",
   ]);
   expect(totalActivity(activity!)).toEqual({ "2026-12-24": 7 });
 });

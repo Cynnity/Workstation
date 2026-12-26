@@ -16,6 +16,11 @@ const sources = {
   trip: { days: [], bookings: [{ id: "b", title: "Hotel Gracery", type: "Hotel", confirmation: "X7Q2", date: "" }] },
   shows: [],
   habits: [],
+  hub: {
+    links: [{ id: "l1", title: "Canvas", url: "https://school.instructure.com/", group: "College" }],
+    classes: [],
+    wishes: [],
+  },
 } as unknown as SearchSources;
 
 it("ranks titles that start with the words, then newest", () => {

@@ -1,0 +1,123 @@
+import { getTodayDateKey } from "@/config/widgets";
+import type { WorkspaceItem } from "@/types/records";
+
+export interface DueItem {
+  id: string;
+  title: string;
+  date: string;
+  time?: string;
+  /** Canvas puts the course in brackets behind the title */
+  course: string;
+  details: string;
+}
+
+const PREFIX = "canvas-";
+export const isFromCanvas = (item: { id: string }) => item.id.startsWith(PREFIX);
+
+const unescape = (text: string) =>
+  text.replace(/\\([nN,;\\])/g, (_, c: string) => (/n/i.test(c) ? "\n" : c));
+
+/** Safe as a file name, and the same for the same event on every device. */
+const idFor = (uid: string) =>
+  `${PREFIX}${uid.replace(/[^a-zA-Z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 80)}`;
+
+function readWhen(name: string, value: string): Pick<DueItem, "date" | "time"> | null {
+  const m = value.match(/^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})?(Z)?)?$/);
+  if (!m) return null;
+  const [, y, mo, d, h, min, , utc] = m;
+  if (!h || /VALUE=DATE(;|$)/i.test(name)) return { date: `${y}-${mo}-${d}` };
+  if (!utc) return { date: `${y}-${mo}-${d}`, time: `${h}:${min}` };
+  const at = new Date(Date.UTC(+y, +mo - 1, +d, +h, +min));
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return {
+    date: getTodayDateKey(at),
+    time: `${pad(at.getHours())}:${pad(at.getMinutes())}`,
+  };
+}
+
+/** Reads the events of a calendar (.ics) file. */
+export function parseCalendar(text: string): DueItem[] {
+  // A line starting with a space continues the one before it
+  const lines = text.replace(/\r\n?/g, "\n").replace(/\n[ \t]/g, "").split("\n");
+  const items = new Map<string, DueItem>();
+  let event: Record<string, { name: string; value: string }> | null = null;
+  let nested = 0;
+  for (const line of lines) {
+    if (line === "BEGIN:VEVENT") {
+      event = {};
+      nested = 0;
+    } else if (line === "END:VEVENT") {
+      const when = event?.DTSTART && readWhen(event.DTSTART.name, event.DTSTART.value);
+      const summary = event?.SUMMARY ? unescape(event.SUMMARY.value).trim() : "";
+      if (event && when && summary) {
+        const course = summary.match(/^(.*\S)\s*\[([^[\]]+)\]$/);
+        const uid = event.UID?.value || `${summary}-${event.DTSTART.value}`;
+        const id = idFor(uid);
+        items.set(id, {
+          id,
+          title: course ? course[1] : summary,
+          course: course ? course[2].trim() : "",
+          details: unescape(event.DESCRIPTION?.value ?? "").replace(/\s+/g, " ").trim(),
+          ...when,
+        });
+      }
+      event = null;
+    } else if (event) {
+      // Reminders inside an event have fields with the same names
+      if (line.startsWith("BEGIN:")) nested++;
+      else if (line.startsWith("END:")) nested--;
+      else if (nested === 0) {
+        const colon = line.search(/:(?=(?:[^"]*"[^"]*")*[^"]*$)/);
+        if (colon > 0) {
+          const name = line.slice(0, colon);
+          event[name.split(";")[0].toUpperCase()] ??= { name, value: line.slice(colon + 1) };
+        }
+      }
+    }
+  }
+  return [...items.values()].sort((a, b) =>
+    `${a.date} ${a.time ?? ""}`.localeCompare(`${b.date} ${b.time ?? ""}`),
+  );
+}
+
+/**
+ * Adds what's still ahead to the tasks and moves the ones whose date changed.
+ * Finished tasks, tags and notes stay as they are.
+ */
+export function mergeDueItems(
+  tasks: WorkspaceItem[],
+  due: DueItem[],
+  today: string,
+  now = Date.now(),
+): { tasks: WorkspaceItem[]; added: number; changed: number } {
+  const incoming = new Map(due.map((d) => [d.id, d]));
+  let changed = 0;
+  const kept = tasks.map((task) => {
+    const item = incoming.get(task.id);
+    if (!item) return task;
+    incoming.delete(task.id);
+    if (task.title === item.title && task.date === item.date && task.time === item.time) {
+      return task;
+    }
+    changed++;
+    return { ...task, title: item.title, date: item.date, time: item.time, updatedAt: now };
+  });
+  const added = [...incoming.values()]
+    .filter((d) => d.date >= today)
+    .map(
+      (d): WorkspaceItem => ({
+        id: d.id,
+        collection: "planner",
+        title: d.title,
+        date: d.date,
+        ...(d.time && { time: d.time }),
+        status: "To Do",
+        tag: "School",
+        metric: d.course,
+        excerpt: d.details.slice(0, 140),
+        pageId: d.id,
+        updatedAt: now,
+      }),
+    );
+  return { tasks: [...added, ...kept], added: added.length, changed };
+}

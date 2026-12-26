@@ -1,6 +1,7 @@
 export type TabId =
   | "homescreen"
   | "today"
+  | "hub"
   | "planner"
   | "budget"
   | "workouts"
@@ -23,6 +24,7 @@ export type WidgetType =
   | "workout-streak"
   | "journal-prompt"
   | "quick-capture"
+  | "links"
   | "habits"
   | "countdowns"
   | "cards"

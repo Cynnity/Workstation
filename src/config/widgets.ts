@@ -114,6 +114,14 @@ export const WIDGET_CATALOG: Record<WidgetType, WidgetDefinition> = {
     defaultSize: "2x1",
     allowedSizes: ["1x1", "2x1"],
   },
+  links: {
+    type: "links",
+    title: "My links",
+    category: "Utility",
+    description: "The sites you open every day, one tap away.",
+    defaultSize: "2x1",
+    allowedSizes: ["1x1", "2x1", "2x2"],
+  },
   habits: {
     type: "habits",
     title: "Habits",

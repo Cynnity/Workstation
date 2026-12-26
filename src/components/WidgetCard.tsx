@@ -15,6 +15,7 @@ import {
   Maximize2,
   Music2,
   Pause,
+  Link2,
   PenLine,
   Play,
   Repeat,
@@ -26,6 +27,8 @@ import {
 } from "lucide-react";
 import { getTodayDateKey, getTodayPrompt, WIDGET_CATALOG } from "@/config/widgets";
 import { AnimeWidget } from "@/components/anime/AnimeWidget";
+import { LinksWidget } from "@/components/hub/LinksWidget";
+import type { HubLink } from "@/types/hub";
 import { AnimatedNumber } from "@/components/AnimatedNumber";
 import { CountdownWidget } from "@/components/countdowns/CountdownWidget";
 import { HabitList } from "@/components/habits/HabitList";
@@ -88,6 +91,8 @@ export interface LiveWidgetContext {
   onOpenCountdowns: () => void;
   cardCollection: CardCollection;
   onOpenCards: () => void;
+  links: HubLink[];
+  onOpenHub: () => void;
   feedErrors: { weather: boolean; anime: boolean };
   onCaptureNote: (text: string) => void;
   onOpenSync: () => void;
@@ -153,6 +158,8 @@ function getWidgetIcon(type: WidgetType) {
       return BookOpen;
     case "quick-capture":
       return PenLine;
+    case "links":
+      return Link2;
     case "habits":
       return Repeat;
     case "countdowns":
@@ -566,6 +573,15 @@ function WidgetPreviewBody({
             </button>
           )}
         </div>
+      );
+
+    case "links":
+      return (
+        <LinksWidget
+          links={live.links}
+          limit={size === "1x1" ? 4 : size === "2x1" ? 10 : 18}
+          onOpen={live.onOpenHub}
+        />
       );
 
     case "countdowns":

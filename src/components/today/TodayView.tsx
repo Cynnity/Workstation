@@ -7,6 +7,7 @@ import {
   Check,
   Dumbbell,
   Flame,
+  GraduationCap,
   Layers,
   MapPin,
   Play,
@@ -19,6 +20,9 @@ import {
 import { Button } from "@/components/ui/button";
 import { AnimatedNumber } from "@/components/AnimatedNumber";
 import { HabitList } from "@/components/habits/HabitList";
+import { ClassRow } from "@/components/hub/ClassRow";
+import { classesOn } from "@/lib/hub";
+import type { HubClass } from "@/types/hub";
 import { CardsSummary } from "@/components/home/CardsSummary";
 import { getTodayDateKey } from "@/config/widgets";
 import type { AnimeShows } from "@/hooks/useAnimeShows";
@@ -61,6 +65,7 @@ interface TodayViewProps {
   onOpenTab: (tab: TabId) => void;
   habits: Habits;
   onEditHabit: (habit: Habit | null) => void;
+  classes: HubClass[];
   cards: CardCollection;
   anime: AnimeShows;
   onOpenAnime: () => void;
@@ -217,12 +222,14 @@ export function TodayView({
   onOpenTab,
   habits,
   onEditHabit,
+  classes,
   cards,
   anime,
   onOpenAnime,
 }: TodayViewProps) {
   const today = useTodayKey();
   const now = useNow(60_000);
+  const classesToday = classesOn(classes, new Date(now).getDay());
   const agenda = getAgenda(tasks, today);
   const open = agenda.today.filter((t) => t.status !== "Done").length;
   const bills = getUpcomingBills(budget.recurringBills, today);
@@ -302,6 +309,19 @@ export function TodayView({
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:items-start">
         <motion.div variants={COLUMN} className="min-w-0 space-y-4 lg:col-span-7">
+          {classesToday.length > 0 && (
+            <Card
+              icon={GraduationCap}
+              title="Classes"
+              action={<LinkButton onClick={() => onOpenTab("hub")}>My Hub</LinkButton>}
+            >
+              <ul className="space-y-1">
+                {classesToday.map((item) => (
+                  <ClassRow key={item.id} item={item} now={now} />
+                ))}
+              </ul>
+            </Card>
+          )}
           <Card
             icon={CalendarCheck}
             title="Tasks"

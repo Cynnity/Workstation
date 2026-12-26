@@ -1,7 +1,10 @@
 import {
   BookOpen,
   CalendarCheck,
+  Gift,
+  GraduationCap,
   Layers,
+  Link2,
   MapPin,
   ReceiptText,
   Repeat,
@@ -21,6 +24,9 @@ const ICONS: Record<FoundKind, typeof Tv> = {
   booking: Ticket,
   show: Tv,
   habit: Repeat,
+  link: Link2,
+  class: GraduationCap,
+  wish: Gift,
 };
 
 /** Already matched by the search itself, so the menu shouldn't filter them. */

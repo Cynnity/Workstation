@@ -2,10 +2,12 @@ import { plain } from "@/lib/cards";
 import type { AnimeShow } from "@/types/anime";
 import type { ExpenseEntry } from "@/types/budget";
 import type { CardItem } from "@/types/cards";
+import type { HubState } from "@/types/hub";
 import type { Habit } from "@/types/life";
 import type { WorkspaceItem } from "@/types/records";
 import type { JapanTripState } from "@/types/trip";
 import { formatCurrency } from "@/lib/budget";
+import { hostOf } from "@/lib/hub";
 import { formatDay } from "@/lib/when";
 
 export type FoundKind =
@@ -16,7 +18,10 @@ export type FoundKind =
   | "stop"
   | "booking"
   | "show"
-  | "habit";
+  | "habit"
+  | "link"
+  | "class"
+  | "wish";
 
 export interface Found {
   kind: FoundKind;
@@ -25,6 +30,8 @@ export interface Found {
   detail: string;
   /** The day it belongs to, if any */
   date?: string;
+  /** Opened straight away instead of a section */
+  url?: string;
 }
 
 export interface SearchSources {
@@ -35,6 +42,7 @@ export interface SearchSources {
   trip: JapanTripState;
   shows: AnimeShow[];
   habits: Habit[];
+  hub: Pick<HubState, "links" | "classes" | "wishes">;
 }
 
 /** Everything in the app whose words match, best and newest first. */
@@ -98,6 +106,18 @@ export function searchAll(query: string, from: SearchSources, limit = 8): Found[
   }
   for (const s of from.shows) {
     consider({ kind: "show", id: s.id, title: s.title, detail: "Anime" });
+  }
+  for (const l of from.hub.links) {
+    consider(
+      { kind: "link", id: l.id, title: l.title, detail: hostOf(l.url), url: l.url },
+      `${l.group} ${hostOf(l.url)}`,
+    );
+  }
+  for (const c of from.hub.classes) {
+    consider({ kind: "class", id: c.id, title: c.name, detail: c.place || "Class" });
+  }
+  for (const w of from.hub.wishes) {
+    consider({ kind: "wish", id: w.id, title: w.title, detail: "Wish list" });
   }
   for (const h of from.habits) {
     consider({ kind: "habit", id: h.id, title: h.name, detail: "Habit" });

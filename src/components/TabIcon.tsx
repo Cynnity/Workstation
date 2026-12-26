@@ -1,6 +1,7 @@
 import {
   BookOpen,
   CalendarDays,
+  Compass,
   Dumbbell,
   GalleryVerticalEnd,
   LayoutGrid,
@@ -14,6 +15,7 @@ import type { TabId } from "../types/workstation";
 const ICONS: Record<TabId, React.ComponentType<LucideProps>> = {
   homescreen: LayoutGrid,
   today: Sun,
+  hub: Compass,
   planner: CalendarDays,
   budget: Wallet,
   workouts: Dumbbell,

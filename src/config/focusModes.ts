@@ -6,8 +6,9 @@ export const DEFAULT_FOCUS_MODES: FocusModeConfig[] = [
     label: "Default",
     description: "Balanced view across all modules and live feeds",
     accent: "#d99b43",
-    visibleTabs: ["homescreen", "today", "planner", "budget", "workouts", "journal", "japan", "cards"],
+    visibleTabs: ["homescreen", "today", "hub", "planner", "budget", "workouts", "journal", "japan", "cards"],
     layout: [
+      { id: "default-links", type: "links", size: "2x1" },
       { id: "def-budget", type: "budget-snapshot", size: "2x1" },
       { id: "def-timer", type: "focus-timer", size: "1x1" },
       { id: "def-weather", type: "weather", size: "1x1" },
@@ -27,8 +28,9 @@ export const DEFAULT_FOCUS_MODES: FocusModeConfig[] = [
     label: "School",
     description: "Distraction-free coursework, timer & quick capture",
     accent: "#5fa8c9",
-    visibleTabs: ["homescreen", "today", "planner", "journal"],
+    visibleTabs: ["homescreen", "today", "hub", "planner", "journal"],
     layout: [
+      { id: "school-links", type: "links", size: "2x1" },
       { id: "sch-planner", type: "planner-queue", size: "2x2" },
       { id: "sch-timer", type: "focus-timer", size: "1x1" },
       { id: "sch-weather", type: "weather", size: "1x1" },
@@ -43,7 +45,7 @@ export const DEFAULT_FOCUS_MODES: FocusModeConfig[] = [
     label: "Chill",
     description: "Off-hours dashboard for anime, music & winding down",
     accent: "#a98fd1",
-    visibleTabs: ["homescreen", "today", "workouts", "journal", "japan", "cards"],
+    visibleTabs: ["homescreen", "today", "hub", "workouts", "journal", "japan", "cards"],
     layout: [
       { id: "chl-anime", type: "anime", size: "2x2" },
       { id: "chl-spotify", type: "spotify", size: "2x1" },

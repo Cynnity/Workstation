@@ -40,6 +40,7 @@ import { useModuleRecords } from "@/hooks/useModuleRecords";
 import { useCountdowns } from "@/hooks/useCountdowns";
 import { useFocusSound } from "@/hooks/useFocusSound";
 import { useHabits } from "@/hooks/useHabits";
+import { useHub } from "@/hooks/useHub";
 import { useMusic } from "@/hooks/useMusic";
 import { useQuickAdd } from "@/hooks/useQuickAdd";
 import { useReminders } from "@/hooks/useReminders";
@@ -77,6 +78,8 @@ const loadJapanTripView = () => import("@/components/trip/JapanTripView");
 const JapanTripView = lazy(() =>
   loadJapanTripView().then((m) => ({ default: m.JapanTripView })),
 );
+const loadHubView = () => import("@/components/hub/HubView");
+const HubView = lazy(() => loadHubView().then((m) => ({ default: m.HubView })));
 const loadCardsView = () => import("@/components/cards/CardsView");
 const CardsView = lazy(() =>
   loadCardsView().then((m) => ({ default: m.CardsView })),
@@ -111,6 +114,7 @@ const ModuleWorkspace = lazy(() =>
 function preloadViews() {
   for (const load of [
     loadTodayView,
+    loadHubView,
     loadModuleWorkspace,
     loadBudgetView,
     loadWorkoutsView,
@@ -197,6 +201,7 @@ function Workstation() {
     void bumpActivity(1, false);
   });
 
+  const hub = useHub();
   const anime = useAnimeShows();
   const [animeOpen, setAnimeOpen] = useState(false);
   const music = useMusic();
@@ -302,6 +307,7 @@ function Workstation() {
     workouts.settled &&
     japanTrip.settled &&
     cardCollection.settled &&
+    hub.settled &&
     anime.settled &&
     music.settled &&
     habits.settled &&
@@ -366,9 +372,16 @@ function Workstation() {
       trip: japanTrip.state,
       shows: anime.shows,
       habits: habits.habits,
+      hub,
     });
-  function openFound({ kind, id, date }: Found) {
+  function openFound({ kind, id, date, url }: Found) {
     switch (kind) {
+      case "link":
+        window.open(url, "_blank", "noopener,noreferrer");
+        return;
+      case "class":
+      case "wish":
+        return handleSelectTab("hub");
       case "task":
         return openItem("planner", id);
       case "journal":
@@ -594,6 +607,8 @@ function Workstation() {
                       onEditHabit: editHabit,
                       countdowns: [...countdowns.items, ...tripCountdown],
                       onOpenCountdowns: () => setCountdownsOpen(true),
+                      links: hub.links,
+                      onOpenHub: () => handleSelectTab("hub"),
                       cardCollection,
                       onOpenCards: () => handleSelectTab("cards"),
                       feedErrors,
@@ -634,6 +649,7 @@ function Workstation() {
                   onOpenTab={handleSelectTab}
                   habits={habits}
                   onEditHabit={editHabit}
+                  classes={hub.classes}
                   cards={cardCollection}
                   anime={anime}
                   onOpenAnime={() => setAnimeOpen(true)}
@@ -672,6 +688,16 @@ function Workstation() {
                 <WorkoutsView key="workouts" tracker={workouts} />
               ) : activeTab === "japan" ? (
                 <JapanTripView key="japan" trip={japanTrip} />
+              ) : activeTab === "hub" ? (
+                <HubView
+                  key="hub"
+                  hub={hub}
+                  tasks={records.byCollection.planner}
+                  goals={budget.state.goals ?? []}
+                  onImportDue={records.importDueItems}
+                  onOpenTask={openTask}
+                  onSaveFor={budget.addGoal}
+                />
               ) : activeTab === "cards" ? (
                 <CardsView key="cards" collection={cardCollection} />
               ) : (

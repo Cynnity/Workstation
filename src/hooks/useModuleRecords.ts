@@ -2,6 +2,7 @@ import { useCallback, useMemo } from "react";
 import { getTodayDateKey } from "@/config/widgets";
 import { useUndo } from "@/components/ToastProvider";
 import { usePersistedState } from "@/hooks/usePersistedState";
+import { mergeDueItems, type DueItem } from "@/lib/canvasImport";
 import { makeId } from "@/lib/id";
 import { plainTextToMarkdown } from "@/lib/plainText";
 import { patchTask, resetChecklist } from "@/lib/recurrence";
@@ -207,7 +208,19 @@ export function useModuleRecords(onLogActivity?: () => void) {
     [planner.state.items],
   );
 
+  /** Adds or updates the assignments of a Canvas calendar file. */
+  const importDueItems = useCallback(
+    (due: DueItem[]) => {
+      const run = (list: WorkspaceItem[]) => mergeDueItems(list, due, getTodayDateKey());
+      const { added, changed } = run(planner.state.items);
+      if (added + changed > 0) persistCollection("planner", (list) => run(list).tasks);
+      return { added, changed };
+    },
+    [planner.state.items, persistCollection],
+  );
+
   return {
+    importDueItems,
     guessTag,
     settled: planner.settled && workouts.settled && journal.settled,
     byCollection,

@@ -52,6 +52,9 @@ npm.cmd run tauri build  # Build standalone .exe / .msi installer
 
    - **Today** (`src/components/today/`, `src/lib/today.ts`): tasks, what's left to spend, suggested workout, trip countdown and the weekly recap.
 
+   - **My Hub** (`src/components/hub/`, `src/lib/hub.ts`, `data/hub.json`): links by section with a search box, class schedule, wish list (can become a savings goal) and a final grade calculator. Link tiles are letters, so no site or icon service is contacted. No passwords are stored here on purpose; Bitwarden is a suggested link.
+   - **Canvas** (`src/lib/canvasImport.ts`): the user picks the `.ics` file of their Canvas calendar feed, because Canvas doesn't let other sites fetch it. Tasks get an id from the event's UID, so importing again updates dates and never duplicates.
+
 2. **Budget (Rocket Money–style)** (`src/components/budget/`, `src/hooks/useBudgetState.ts`, `src/lib/budget.ts`)
    - Persisted to `data/budget.json`.
    - Month switcher, inline-editable Predicted Income, auto-deducted Recurring Bills (shadcn `Switch`), hero **Safe to Spend + Daily Pace**, animated stacked allocation bar, editable Category Budgets with click-to-filter Expenses, inline Quick Expense Log, plus global **`Quick Log Expense ($)`** modal from `⌘K`.
