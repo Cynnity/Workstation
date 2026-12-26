@@ -5,7 +5,8 @@ export type TabId =
   | "budget"
   | "workouts"
   | "journal"
-  | "japan";
+  | "japan"
+  | "cards";
 
 export type BuiltInFocusModeId = "default" | "school" | "chill";
 export type FocusModeId = BuiltInFocusModeId | (string & {});

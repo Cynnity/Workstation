@@ -18,6 +18,7 @@ const ITEMS: { id: TabId; label: string }[] = [
   { id: "japan", label: "Japan" },
   { id: "planner", label: "Plan" },
   { id: "journal", label: "Journal" },
+  { id: "cards", label: "Cards" },
 ];
 
 export function MobileBottomBar({

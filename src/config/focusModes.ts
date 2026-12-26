@@ -6,7 +6,7 @@ export const DEFAULT_FOCUS_MODES: FocusModeConfig[] = [
     label: "Default",
     description: "Balanced view across all modules and live feeds",
     accent: "#d99b43",
-    visibleTabs: ["homescreen", "today", "planner", "budget", "workouts", "journal", "japan"],
+    visibleTabs: ["homescreen", "today", "planner", "budget", "workouts", "journal", "japan", "cards"],
     layout: [
       { id: "def-budget", type: "budget-snapshot", size: "2x1" },
       { id: "def-timer", type: "focus-timer", size: "1x1" },
@@ -39,7 +39,7 @@ export const DEFAULT_FOCUS_MODES: FocusModeConfig[] = [
     label: "Chill",
     description: "Off-hours dashboard for anime, music & winding down",
     accent: "#a98fd1",
-    visibleTabs: ["homescreen", "today", "workouts", "journal", "japan"],
+    visibleTabs: ["homescreen", "today", "workouts", "journal", "japan", "cards"],
     layout: [
       { id: "chl-anime", type: "anime", size: "2x2" },
       { id: "chl-spotify", type: "spotify", size: "2x1" },

@@ -82,7 +82,7 @@ export const PREF_KEYS = {
   layoutVersion: "ui.layoutSeedVersion",
 } as const;
 
-const CURRENT_LAYOUT_SEED_VERSION = 4;
+const CURRENT_LAYOUT_SEED_VERSION = 5;
 
 /** Ensures built-in Focus Modes and initial preference keys exist on first boot. */
 export async function ensureSeedData(): Promise<void> {
@@ -119,9 +119,14 @@ export async function ensureSeedData(): Promise<void> {
         from < 3 &&
         (mode.id === "default" || mode.id === "chill") &&
         !mode.visibleTabs.includes("japan");
-      const nextTabs = shouldShowJapan
-        ? [...mode.visibleTabs, "japan" as const]
-        : mode.visibleTabs;
+      const shouldShowCards =
+        (mode.id === "default" || mode.id === "chill") &&
+        !mode.visibleTabs.includes("cards");
+      const nextTabs = [
+        ...mode.visibleTabs,
+        ...(shouldShowJapan ? ["japan" as const] : []),
+        ...(shouldShowCards ? ["cards" as const] : []),
+      ];
       return {
         ...mode,
         visibleTabs: nextTabs.includes("today")

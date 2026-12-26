@@ -2,6 +2,7 @@ import {
   BookOpen,
   CalendarDays,
   Dumbbell,
+  GalleryVerticalEnd,
   LayoutGrid,
   MapPin,
   Sun,
@@ -18,6 +19,7 @@ const ICONS: Record<TabId, React.ComponentType<LucideProps>> = {
   workouts: Dumbbell,
   journal: BookOpen,
   japan: MapPin,
+  cards: GalleryVerticalEnd,
 };
 
 export function TabIcon({

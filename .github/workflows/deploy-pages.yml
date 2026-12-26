@@ -4,6 +4,9 @@ on:
   push:
     branches: ["main"]
   workflow_dispatch:
+  schedule:
+    # Riftbound prices change once a day, around 20:00 UTC
+    - cron: "40 20 * * *"
 
 permissions:
   contents: read
@@ -24,6 +27,7 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - run: node scripts/riftbound-prices.mjs
       - run: npm test
       - run: npm run build:pages
       - uses: actions/upload-pages-artifact@v3

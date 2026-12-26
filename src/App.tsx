@@ -29,6 +29,7 @@ import {
 } from "@/lib/liveApis";
 import { useBudgetState } from "@/hooks/useBudgetState";
 import { useFocusTimer } from "@/hooks/useFocusTimer";
+import { useCardCollection } from "@/hooks/useCardCollection";
 import { useJapanTrip } from "@/hooks/useJapanTrip";
 import { useModuleRecords } from "@/hooks/useModuleRecords";
 import { useQuickAdd } from "@/hooks/useQuickAdd";
@@ -65,6 +66,10 @@ const loadJapanTripView = () => import("@/components/trip/JapanTripView");
 const JapanTripView = lazy(() =>
   loadJapanTripView().then((m) => ({ default: m.JapanTripView })),
 );
+const loadCardsView = () => import("@/components/cards/CardsView");
+const CardsView = lazy(() =>
+  loadCardsView().then((m) => ({ default: m.CardsView })),
+);
 const loadTodayView = () => import("@/components/today/TodayView");
 const TodayView = lazy(() =>
   loadTodayView().then((m) => ({ default: m.TodayView })),
@@ -82,6 +87,7 @@ function preloadViews() {
     loadBudgetView,
     loadWorkoutsView,
     loadJapanTripView,
+    loadCardsView,
   ]) {
     // Offline and not cached yet: the section reports it when opened
     load().catch(() => {});
@@ -154,6 +160,10 @@ function Workstation() {
     void bumpActivity(1, false);
   });
 
+  const cardCollection = useCardCollection(() => {
+    void bumpActivity(1, false);
+  });
+
   const quickAdd = useQuickAdd(budget, records, japanTrip);
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -218,7 +228,8 @@ function Workstation() {
     budget.settled &&
     records.settled &&
     workouts.settled &&
-    japanTrip.settled;
+    japanTrip.settled &&
+    cardCollection.settled;
   useEffect(() => (dataReady ? startAutoSync() : undefined), [dataReady]);
 
   // On a travel day the app opens on the trip
@@ -524,6 +535,8 @@ function Workstation() {
                 <WorkoutsView key="workouts" tracker={workouts} />
               ) : activeTab === "japan" ? (
                 <JapanTripView key="japan" trip={japanTrip} />
+              ) : activeTab === "cards" ? (
+                <CardsView key="cards" collection={cardCollection} />
               ) : (
                 <ModuleWorkspace
                   key={activeTab}

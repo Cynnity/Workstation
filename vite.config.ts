@@ -62,6 +62,18 @@ export default defineConfig(({ mode }) => {
         workbox: {
           globPatterns: ["**/*.{js,mjs,css,html,svg,png,ico,woff2}"],
           navigateFallback: `${base}index.html`,
+          // Card pictures seen once stay available offline
+          runtimeCaching: [
+            {
+              urlPattern:
+                /^https:\/\/(assets\.tcgdex\.net|cards\.scryfall\.io|tcgplayer-cdn\.tcgplayer\.com)\//,
+              handler: "CacheFirst",
+              options: {
+                cacheName: "card-images",
+                expiration: { maxEntries: 1500, purgeOnQuotaError: true },
+              },
+            },
+          ],
         },
         devOptions: {
           enabled: false,

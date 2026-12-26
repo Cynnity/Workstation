@@ -78,6 +78,10 @@ npm.cmd run tauri build  # Build standalone .exe / .msi installer
    - **Bookings** strip with flights, hotels and confirmation codes (`TripBookings.tsx`), included in the `.ics` export.
    - **Save map offline** (`src/lib/offlineMap.ts`, `mapTiles.ts`): downloads the area around each stop into the Cache API. Keep within the [OpenFreeMap terms](https://openfreemap.org/tos/): started by the user, at most 3,000 tiles and 50 MB, 4 requests at a time. OpenStreetMap's own tiles may not be downloaded in bulk.
    - **Day** view (`TravelDay.tsx`, `src/lib/travel.ts`): next stop, directions, hotel, yen logging and phrases. During the trip (Tokyo dates) the app opens here. **Japanese cards** (`JapaneseCard.tsx`) are large black-on-white text; `nameJa` / `addressJa` on stops and bookings are looked up in OpenStreetMap when the user asks, one per second, and saved for offline use.
+7. **Cards** (`src/components/cards/`, `src/hooks/useCardCollection.ts`, `src/lib/cards.ts`, `src/lib/cardSources.ts`)
+   - Collection, wishlist and one total per day in `data/cards.json` (synced). Prices are in the `cards.prices` setting on each device and never synced; they refresh when older than 12 hours.
+   - Today's total is only recorded after an edit or price refresh made on this device. Recording it in response to synced data would make two devices correct each other forever.
+   - Sources: TCGdex (Pokémon) and Scryfall (Magic) from the browser. Riftbound comes from TCGCSV, which asks apps not to call it from visitors' browsers, so `scripts/riftbound-prices.mjs` builds `public/prices/riftbound.json` (git-ignored) in the Pages workflow, once a day. Run the script once to have Riftbound cards in local development.
    - **Packing** list (`PackingList.tsx`) with a starter list.
    - Dedicated **Trip Budget (`¥` + `$`)** synced with the cached FX rate.
 

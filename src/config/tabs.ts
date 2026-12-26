@@ -8,6 +8,7 @@ export const TAB_ORDER: TabId[] = [
   "workouts",
   "journal",
   "japan",
+  "cards",
 ];
 
 export const TABS: Record<TabId, TabDefinition> = {
@@ -73,5 +74,14 @@ export const TABS: Record<TabId, TabDefinition> = {
     bannerStyle:
       "radial-gradient(ellipse 85% 78% at 18% 18%, rgba(224, 122, 143, 0.34), transparent 62%), radial-gradient(ellipse 72% 85% at 85% 18%, rgba(128, 44, 62, 0.42), transparent 66%), linear-gradient(135deg, #27151a 0%, #1e1417 48%, #161415 78%, #141414 100%)",
     bannerTexture: "lines",
+  },
+  cards: {
+    id: "cards",
+    label: "Cards",
+    subtitle: "Your collection, with daily prices",
+    accent: "#8f9be0",
+    bannerStyle:
+      "radial-gradient(ellipse 85% 78% at 18% 20%, rgba(143, 155, 224, 0.32), transparent 62%), radial-gradient(ellipse 72% 85% at 85% 18%, rgba(56, 60, 122, 0.42), transparent 66%), linear-gradient(135deg, #181a28 0%, #16171f 48%, #141518 78%, #141414 100%)",
+    bannerTexture: "grid",
   },
 };
