@@ -1,0 +1,80 @@
+export type TripCategory =
+  | "Sightseeing"
+  | "Food"
+  | "Transit"
+  | "Hotel"
+  | "Shopping"
+  | "Activity";
+
+export interface TripStop {
+  id: string;
+  /** e.g. "09:30" or "" */
+  time: string;
+  title: string;
+  category: TripCategory;
+  /** Estimated cost in JPY (¥) */
+  costJpy: number;
+  lat: number;
+  lng: number;
+  notes?: string;
+  visited: boolean;
+}
+
+export interface TripDay {
+  id: string;
+  dayNumber: number;
+  /** Optional YYYY-MM-DD */
+  date: string;
+  city: string;
+  color: string;
+  stops: TripStop[];
+}
+
+export interface TripExpense {
+  id: string;
+  date: string;
+  title: string;
+  category: TripCategory;
+  amountJpy: number;
+  dayId?: string;
+  createdAt: number;
+}
+
+export interface JapanTripState {
+  version: 1;
+  tripName: string;
+  /** Total trip budget in USD */
+  totalBudgetUsd: number;
+  /** Yen per 1 USD (synced from currency cache or offline default) */
+  jpyPerUsd: number;
+  days: TripDay[];
+  expenses: TripExpense[];
+  updatedAt: number;
+}
+
+export const TRIP_CATEGORY_COLORS: Record<TripCategory, string> = {
+  Sightseeing: "#e07a8f",
+  Food: "#d99b43",
+  Transit: "#5fa8c9",
+  Hotel: "#a98fd1",
+  Shopping: "#62b587",
+  Activity: "#d4735a",
+};
+
+export const TRIP_DAY_COLORS = [
+  "#e07a8f",
+  "#5fa8c9",
+  "#d99b43",
+  "#62b587",
+  "#a98fd1",
+  "#d4735a",
+];
+
+export const ALL_TRIP_CATEGORIES: TripCategory[] = [
+  "Sightseeing",
+  "Food",
+  "Transit",
+  "Hotel",
+  "Shopping",
+  "Activity",
+];

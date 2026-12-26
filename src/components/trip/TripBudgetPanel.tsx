@@ -1,0 +1,357 @@
+import { useState } from "react";
+import { motion } from "motion/react";
+import { Check, Pencil, Plus, Trash2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { getTodayDateKey } from "@/config/widgets";
+import {
+  ALL_TRIP_CATEGORIES,
+  TRIP_CATEGORY_COLORS,
+  type TripCategory,
+  type TripExpense,
+} from "@/types/trip";
+
+interface TripBudgetPanelProps {
+  totalBudgetUsd: number;
+  jpyPerUsd: number;
+  stats: {
+    plannedJpy: number;
+    plannedUsd: number;
+    spentJpy: number;
+    spentUsd: number;
+    totalBudgetJpy: number;
+    remainingJpy: number;
+    remainingUsd: number;
+    perDaySafeJpy: number;
+    perDaySafeUsd: number;
+    spentRatio: number;
+    plannedRatio: number;
+  };
+  expenses: TripExpense[];
+  onSetBudgetUsd: (usd: number) => void;
+  onAddExpense: (input: {
+    title: string;
+    amountJpy: number;
+    category: TripCategory;
+    date: string;
+  }) => void;
+  onDeleteExpense: (id: string) => void;
+}
+
+export function TripBudgetPanel({
+  totalBudgetUsd,
+  jpyPerUsd,
+  stats,
+  expenses,
+  onSetBudgetUsd,
+  onAddExpense,
+  onDeleteExpense,
+}: TripBudgetPanelProps) {
+  const [editingBudget, setEditingBudget] = useState(false);
+  const [budgetDraft, setBudgetDraft] = useState(String(totalBudgetUsd));
+  const [title, setTitle] = useState("");
+  const [amountJpy, setAmountJpy] = useState("");
+  const [category, setCategory] = useState<TripCategory>("Food");
+  const [date, setDate] = useState(getTodayDateKey());
+
+  function commitBudget() {
+    const parsed = Number.parseFloat(budgetDraft);
+    if (Number.isFinite(parsed) && parsed >= 0) {
+      onSetBudgetUsd(parsed);
+    } else {
+      setBudgetDraft(String(totalBudgetUsd));
+    }
+    setEditingBudget(false);
+  }
+
+  function handleAddExpense(e: React.FormEvent) {
+    e.preventDefault();
+    const yen = Number.parseFloat(amountJpy);
+    if (!Number.isFinite(yen) || yen <= 0) return;
+    onAddExpense({
+      title: title.trim() || `${category} Expense`,
+      amountJpy: yen,
+      category,
+      date,
+    });
+    setTitle("");
+    setAmountJpy("");
+  }
+
+  const isOver = stats.remainingJpy < 0;
+  const spentPct = Math.min(100, Math.round(stats.spentRatio * 100));
+  const plannedPct = Math.min(100 - spentPct, Math.round(stats.plannedRatio * 100));
+
+  return (
+    <div className="space-y-4">
+      {/* Hero Budget Card */}
+      <section
+        className="rounded-2xl border border-white/[0.09] p-5"
+        style={{ backgroundColor: "var(--bg-card)" }}
+      >
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+          <div>
+            <div className="text-[10px] font-medium tracking-wider text-[#a1a19e] uppercase">
+              Remaining Japan Budget (1 USD ≈ ¥{jpyPerUsd.toFixed(1)})
+            </div>
+            <div className="mt-1.5 flex flex-wrap items-baseline gap-3">
+              <span
+                className="font-mono text-3xl font-bold tracking-tight sm:text-4xl"
+                style={{ color: isOver ? "#f08080" : "#ececea" }}
+              >
+                {isOver ? "-" : ""}${Math.abs(Math.round(stats.remainingUsd)).toLocaleString()}
+              </span>
+              <span className="font-mono text-lg text-[#a1a19e]">
+                ¥{Math.abs(stats.remainingJpy).toLocaleString()}
+              </span>
+              <span
+                className="rounded-full px-2.5 py-0.5 font-mono text-[11px] font-medium"
+                style={{
+                  backgroundColor: isOver
+                    ? "rgba(240,128,128,0.14)"
+                    : "var(--ws-accent-soft)",
+                  color: isOver ? "#f08080" : "var(--ws-accent)",
+                }}
+              >
+                ¥{Math.max(0, stats.perDaySafeJpy).toLocaleString()} / day safe
+              </span>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-3 gap-2">
+            <div
+              className="rounded-xl border border-white/[0.08] px-3 py-2"
+              style={{ backgroundColor: "var(--bg-sidebar)" }}
+            >
+              <div className="flex items-center justify-between text-[10px] text-[#6e6e6b] uppercase">
+                <span>Cap</span>
+                {!editingBudget && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setBudgetDraft(String(totalBudgetUsd));
+                      setEditingBudget(true);
+                    }}
+                    aria-label="Edit Japan trip budget"
+                  >
+                    <Pencil className="h-2.5 w-2.5 hover:text-[#ececea]" />
+                  </button>
+                )}
+              </div>
+              {editingBudget ? (
+                <div className="mt-0.5 flex items-center gap-1">
+                  <input
+                    type="number"
+                    autoFocus
+                    min={0}
+                    value={budgetDraft}
+                    onChange={(e) => setBudgetDraft(e.target.value)}
+                    onBlur={commitBudget}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") commitBudget();
+                      if (e.key === "Escape") setEditingBudget(false);
+                    }}
+                    className="w-16 bg-transparent font-mono text-sm font-semibold text-[#ececea] outline-none"
+                  />
+                  <button
+                    type="button"
+                    onMouseDown={(e) => {
+                      e.preventDefault();
+                      commitBudget();
+                    }}
+                    className="text-[var(--ws-accent)]"
+                  >
+                    <Check className="h-3 w-3" />
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setBudgetDraft(String(totalBudgetUsd));
+                    setEditingBudget(true);
+                  }}
+                  className="mt-0.5 font-mono text-sm font-semibold text-[#ececea]"
+                >
+                  ${totalBudgetUsd.toLocaleString()}
+                </button>
+              )}
+            </div>
+
+            <div
+              className="rounded-xl border border-white/[0.08] px-3 py-2"
+              style={{ backgroundColor: "var(--bg-sidebar)" }}
+            >
+              <div className="text-[10px] text-[#6e6e6b] uppercase">Planned</div>
+              <div className="mt-0.5 font-mono text-sm font-semibold text-[#d99b43]">
+                ${Math.round(stats.plannedUsd).toLocaleString()}
+              </div>
+            </div>
+
+            <div
+              className="rounded-xl border border-white/[0.08] px-3 py-2"
+              style={{ backgroundColor: "var(--bg-sidebar)" }}
+            >
+              <div className="text-[10px] text-[#6e6e6b] uppercase">Spent</div>
+              <div className="mt-0.5 font-mono text-sm font-semibold text-[#ececea]">
+                ${Math.round(stats.spentUsd).toLocaleString()}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Stacked bar */}
+        <div className="mt-4 flex h-2.5 w-full overflow-hidden rounded-full bg-white/[0.07]">
+          <motion.div
+            initial={false}
+            animate={{ width: `${spentPct}%` }}
+            className="h-full"
+            style={{ backgroundColor: isOver ? "#f08080" : "var(--ws-accent)" }}
+          />
+          <motion.div
+            initial={false}
+            animate={{ width: `${plannedPct}%` }}
+            className="h-full bg-[#d99b43]/55"
+          />
+        </div>
+        <div className="mt-2 flex flex-wrap gap-4 text-[10px] text-[#6e6e6b]">
+          <span className="inline-flex items-center gap-1.5">
+            <span
+              className="h-2 w-2 rounded-full"
+              style={{ backgroundColor: "var(--ws-accent)" }}
+            />
+            Actual spent ({spentPct}%)
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="h-2 w-2 rounded-full bg-[#d99b43]/55" />
+            Itinerary est. (¥{stats.plannedJpy.toLocaleString()})
+          </span>
+        </div>
+      </section>
+
+      {/* Log Expense + History */}
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+        <form
+          onSubmit={handleAddExpense}
+          className="space-y-2.5 rounded-2xl border border-white/[0.08] p-4 lg:col-span-5"
+          style={{ backgroundColor: "var(--bg-card)" }}
+        >
+          <h3 className="text-[14px] font-semibold text-[#ececea]">
+            Log Japan Expense (¥)
+          </h3>
+          <div className="grid grid-cols-5 gap-2">
+            <div className="relative col-span-2">
+              <span className="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 font-mono text-[12px] text-[#6e6e6b]">
+                ¥
+              </span>
+              <input
+                type="number"
+                inputMode="numeric"
+                required
+                min={1}
+                value={amountJpy}
+                onChange={(e) => setAmountJpy(e.target.value)}
+                placeholder="1500"
+                className="w-full rounded-lg border border-white/[0.09] bg-[#141414] py-2 pr-2 pl-6 font-mono text-[13px] text-[#ececea] outline-none"
+              />
+            </div>
+            <input
+              type="text"
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              placeholder="Ichiran, Suica, 7-Eleven…"
+              className="col-span-3 rounded-lg border border-white/[0.09] bg-[#141414] px-2.5 py-2 text-[12px] text-[#ececea] placeholder:text-[#6e6e6b] outline-none"
+            />
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            <select
+              value={category}
+              onChange={(e) => setCategory(e.target.value as TripCategory)}
+              className="rounded-lg border border-white/[0.09] bg-[#141414] px-2.5 py-2 text-[12px] text-[#ececea]"
+            >
+              {ALL_TRIP_CATEGORIES.map((c) => (
+                <option key={c} value={c}>
+                  {c}
+                </option>
+              ))}
+            </select>
+            <input
+              type="date"
+              value={date}
+              onChange={(e) => setDate(e.target.value)}
+              className="rounded-lg border border-white/[0.09] bg-[#141414] px-2 py-2 font-mono text-[12px] text-[#ececea]"
+            />
+          </div>
+          <Button
+            type="submit"
+            className="w-full gap-1.5 border-transparent text-[#141414]"
+            style={{ backgroundColor: "var(--ws-accent)" }}
+          >
+            <Plus className="h-4 w-4" />
+            Add Expense
+            {Number.parseFloat(amountJpy) > 0
+              ? ` (~$${Math.round(Number.parseFloat(amountJpy) / jpyPerUsd)})`
+              : ""}
+          </Button>
+        </form>
+
+        <section
+          className="rounded-2xl border border-white/[0.08] p-4 lg:col-span-7"
+          style={{ backgroundColor: "var(--bg-card)" }}
+        >
+          <h3 className="mb-3 text-[14px] font-semibold text-[#ececea]">
+            Trip Expenses ({expenses.length})
+          </h3>
+          {expenses.length === 0 ? (
+            <p className="py-8 text-center text-[12px] text-[#6e6e6b]">
+              No expenses logged yet.
+            </p>
+          ) : (
+            <div className="space-y-1.5">
+              {expenses.map((exp) => (
+                <div
+                  key={exp.id}
+                  className="group flex items-center justify-between gap-3 rounded-xl border border-white/[0.06] bg-white/[0.02] px-3 py-2.5"
+                >
+                  <div className="flex min-w-0 items-center gap-2.5">
+                    <span
+                      className="h-2.5 w-2.5 shrink-0 rounded-full"
+                      style={{
+                        backgroundColor: TRIP_CATEGORY_COLORS[exp.category],
+                      }}
+                    />
+                    <div className="min-w-0">
+                      <div className="truncate text-[13px] font-medium text-[#ececea]">
+                        {exp.title}
+                      </div>
+                      <div className="text-[10px] text-[#6e6e6b]">
+                        {exp.category} · {exp.date}
+                      </div>
+                    </div>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-2.5">
+                    <div className="text-right font-mono">
+                      <div className="text-[12px] font-semibold text-[#ececea]">
+                        ¥{exp.amountJpy.toLocaleString()}
+                      </div>
+                      <div className="text-[10px] text-[#6e6e6b]">
+                        ${(exp.amountJpy / jpyPerUsd).toFixed(2)}
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => onDeleteExpense(exp.id)}
+                      aria-label={`Delete ${exp.title}`}
+                      className="rounded p-1 text-[#6e6e6b] opacity-0 transition-opacity group-hover:opacity-100 hover:bg-red-500/15 hover:text-red-300"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+      </div>
+    </div>
+  );
+}

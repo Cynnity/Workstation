@@ -1,0 +1,205 @@
+import type {
+  BudgetMonthMetrics,
+  BudgetState,
+  CategoryBreakdown,
+  MonthKey,
+} from "@/types/budget";
+
+export function toMonthKey(date = new Date()): MonthKey {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, "0");
+  return `${y}-${m}` as MonthKey;
+}
+
+export function shiftMonthKey(monthKey: MonthKey, delta: number): MonthKey {
+  const [y, m] = monthKey.split("-").map(Number);
+  const d = new Date(y, m - 1 + delta, 1);
+  return toMonthKey(d);
+}
+
+export function formatMonthLabel(monthKey: MonthKey): string {
+  const [y, m] = monthKey.split("-").map(Number);
+  return new Date(y, m - 1, 1).toLocaleDateString(undefined, {
+    month: "long",
+    year: "numeric",
+  });
+}
+
+export function formatCurrency(amount: number, showCents = false): string {
+  const abs = Math.abs(amount);
+  const formatted = new Intl.NumberFormat(undefined, {
+    style: "currency",
+    currency: "USD",
+    minimumFractionDigits: showCents ? 2 : 0,
+    maximumFractionDigits: showCents ? 2 : 0,
+  }).format(abs);
+  return amount < 0 ? `-${formatted}` : formatted;
+}
+
+export function formatDueDay(day: number): string {
+  const j = day % 10;
+  const k = day % 100;
+  let suffix = "th";
+  if (j === 1 && k !== 11) suffix = "st";
+  else if (j === 2 && k !== 12) suffix = "nd";
+  else if (j === 3 && k !== 13) suffix = "rd";
+  return `${day}${suffix}`;
+}
+
+export function getDaysInMonth(monthKey: MonthKey): number {
+  const [y, m] = monthKey.split("-").map(Number);
+  return new Date(y, m, 0).getDate();
+}
+
+export function getMonthMetrics(
+  state: BudgetState,
+  monthKey: MonthKey,
+  now = new Date(),
+): BudgetMonthMetrics {
+  const predictedIncome =
+    state.monthlyIncomeByMonth[monthKey] ?? state.defaultIncome;
+
+  const activeBillsTotal = state.recurringBills
+    .filter((b) => b.active)
+    .reduce((sum, b) => sum + b.amount, 0);
+
+  const inactiveBillsTotal = state.recurringBills
+    .filter((b) => !b.active)
+    .reduce((sum, b) => sum + b.amount, 0);
+
+  const monthExpenses = state.expenses
+    .filter((e) => e.monthKey === monthKey)
+    .sort((a, b) => (a.date === b.date ? b.createdAt - a.createdAt : b.date.localeCompare(a.date)));
+
+  const monthExpensesTotal = monthExpenses.reduce((sum, e) => sum + e.amount, 0);
+  const safeToSpend = predictedIncome - activeBillsTotal - monthExpensesTotal;
+
+  const daysInMonth = getDaysInMonth(monthKey);
+  const currentMonthKey = toMonthKey(now);
+  let daysRemaining: number;
+  if (monthKey > currentMonthKey) {
+    daysRemaining = daysInMonth;
+  } else if (monthKey < currentMonthKey) {
+    daysRemaining = 0;
+  } else {
+    daysRemaining = Math.max(1, daysInMonth - now.getDate() + 1);
+  }
+
+  const dailyPace = daysRemaining > 0 ? safeToSpend / daysRemaining : safeToSpend;
+  const denom = Math.max(predictedIncome, 1);
+  const billsRatio = Math.min(1, Math.max(0, activeBillsTotal / denom));
+  const expensesRatio = Math.min(1 - billsRatio, Math.max(0, monthExpensesTotal / denom));
+  const safeRatio = Math.max(0, 1 - billsRatio - expensesRatio);
+
+  const categoryBreakdowns: CategoryBreakdown[] = state.categories.map(
+    (category) => {
+      const spent = monthExpenses
+        .filter((e) => e.categoryId === category.id)
+        .reduce((sum, e) => sum + e.amount, 0);
+      const remaining = category.limit - spent;
+      const ratio = category.limit > 0 ? spent / category.limit : spent > 0 ? 1 : 0;
+      return {
+        category,
+        spent,
+        limit: category.limit,
+        remaining,
+        ratio,
+        overBudget: spent > category.limit,
+      };
+    },
+  );
+
+  return {
+    monthKey,
+    predictedIncome,
+    activeBillsTotal,
+    inactiveBillsTotal,
+    monthExpensesTotal,
+    safeToSpend,
+    daysInMonth,
+    daysRemaining,
+    dailyPace,
+    billsRatio,
+    expensesRatio,
+    safeRatio,
+    categoryBreakdowns,
+    monthExpenses,
+  };
+}
+
+export function createStarterBudgetState(now = new Date()): BudgetState {
+  const monthKey = toMonthKey(now);
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, "0");
+  const day = (d: number) => `${y}-${m}-${String(Math.min(d, now.getDate())).padStart(2, "0")}`;
+
+  return {
+    version: 1,
+    defaultIncome: 3800,
+    monthlyIncomeByMonth: {
+      [monthKey]: 3800,
+    },
+    categories: [
+      { id: "groceries", name: "Groceries", limit: 420, color: "#62b587" },
+      { id: "dining", name: "Dining & Coffee", limit: 260, color: "#d99b43" },
+      { id: "transport", name: "Transport", limit: 180, color: "#5fa8c9" },
+      { id: "shopping", name: "Shopping", limit: 240, color: "#a98fd1" },
+      { id: "fun", name: "Fun & Media", limit: 150, color: "#d4735a" },
+    ],
+    recurringBills: [
+      { id: "bill-rent", name: "Rent", amount: 1150, dueDay: 1, categoryId: "transport", active: true },
+      { id: "bill-utilities", name: "Internet & Electric", amount: 135, dueDay: 8, categoryId: "transport", active: true },
+      { id: "bill-phone", name: "Mobile Plan", amount: 45, dueDay: 12, categoryId: "transport", active: true },
+      { id: "bill-gym", name: "Gym Membership", amount: 40, dueDay: 15, categoryId: "fun", active: true },
+      { id: "bill-spotify", name: "Spotify Duo", amount: 17, dueDay: 20, categoryId: "fun", active: true },
+    ],
+    expenses: [
+      {
+        id: "exp-1",
+        monthKey,
+        amount: 68.4,
+        merchant: "Trader Joe's",
+        categoryId: "groceries",
+        date: day(Math.max(1, now.getDate() - 1)),
+        createdAt: now.getTime() - 86_400_000,
+      },
+      {
+        id: "exp-2",
+        monthKey,
+        amount: 14.5,
+        merchant: "Blue Bottle Coffee",
+        categoryId: "dining",
+        date: day(now.getDate()),
+        createdAt: now.getTime() - 3_600_000 * 4,
+      },
+      {
+        id: "exp-3",
+        monthKey,
+        amount: 42.0,
+        merchant: "Metro Pass Reload",
+        categoryId: "transport",
+        date: day(Math.max(1, now.getDate() - 3)),
+        createdAt: now.getTime() - 86_400_000 * 3,
+      },
+      {
+        id: "exp-4",
+        monthKey,
+        amount: 54.99,
+        merchant: "Desk Mat",
+        categoryId: "shopping",
+        date: day(Math.max(1, now.getDate() - 2)),
+        createdAt: now.getTime() - 86_400_000 * 2,
+      },
+    ],
+    updatedAt: now.getTime(),
+  };
+}
+
+export const CATEGORY_COLOR_SWATCHES = [
+  "#62b587",
+  "#d99b43",
+  "#5fa8c9",
+  "#a98fd1",
+  "#d4735a",
+  "#d47c9b",
+];

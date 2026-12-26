@@ -1,0 +1,88 @@
+import { defineConfig } from "vite";
+import react from "@vitejs/plugin-react";
+import tailwindcss from "@tailwindcss/vite";
+import { VitePWA } from "vite-plugin-pwa";
+import { fileURLToPath, URL } from "node:url";
+// @ts-expect-error type error without @types/node package
+import process from "node:process";
+
+const host = process.env.TAURI_DEV_HOST;
+// https://vite.dev/config/
+export default defineConfig(({ mode }) => {
+  const isGitHubPages =
+    mode === "pages" || process.env.GITHUB_PAGES === "true";
+  const base = isGitHubPages ? "/my-workstation/" : "/";
+
+  return {
+    base,
+    resolve: {
+      alias: {
+        "@": fileURLToPath(new URL("./src", import.meta.url)),
+      },
+    },
+    plugins: [
+      react(),
+      tailwindcss(),
+      VitePWA({
+        registerType: "autoUpdate",
+        injectRegister: "auto",
+        includeAssets: ["favicon.svg", "apple-touch-icon.png"],
+        manifest: {
+          name: "Workstation",
+          short_name: "Workstation",
+          description:
+            "Local-first, matte-dark personal workstation for desktop (Tauri) and iPhone/iPad (PWA).",
+          theme_color: "#141414",
+          background_color: "#141414",
+          display: "standalone",
+          orientation: "any",
+          scope: base,
+          start_url: base,
+          icons: [
+            {
+              src: "pwa-192x192.png",
+              sizes: "192x192",
+              type: "image/png",
+            },
+            {
+              src: "pwa-512x512.png",
+              sizes: "512x512",
+              type: "image/png",
+            },
+            {
+              src: "pwa-512x512.png",
+              sizes: "512x512",
+              type: "image/png",
+              purpose: "any maskable",
+            },
+          ],
+        },
+        workbox: {
+          globPatterns: ["**/*.{js,css,html,svg,png,ico,woff2}"],
+          navigateFallback: `${base}index.html`,
+        },
+        devOptions: {
+          enabled: false,
+        },
+      }),
+    ],
+
+    // Vite options tailored for Tauri development
+    clearScreen: false,
+    server: {
+      port: 1420,
+      strictPort: true,
+      host: host || false,
+      hmr: host
+        ? {
+            protocol: "ws",
+            host,
+            port: 1421,
+          }
+        : undefined,
+      watch: {
+        ignored: ["**/src-tauri/**"],
+      },
+    },
+  };
+});

@@ -1,0 +1,517 @@
+import {
+  TRIP_DAY_COLORS,
+  type JapanTripState,
+  type TripCategory,
+  type TripDay,
+  type TripStop,
+} from "@/types/trip";
+
+function makeId(prefix: string): string {
+  return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+}
+
+/** Built-in coordinates for common Japan cities & landmarks (fallback when a .txt lacks lat/lng) */
+const JAPAN_PLACES: [string, number, number][] = [
+  ["narita", 35.772, 140.3929],
+  ["haneda", 35.5494, 139.7798],
+  ["senso-ji", 35.7148, 139.7967],
+  ["sensoji", 35.7148, 139.7967],
+  ["asakusa", 35.7119, 139.7983],
+  ["skytree", 35.7101, 139.8107],
+  ["akihabara", 35.6984, 139.7731],
+  ["ueno", 35.7141, 139.7741],
+  ["tsukiji", 35.6655, 139.7707],
+  ["ginza", 35.6717, 139.765],
+  ["tokyo station", 35.6812, 139.7671],
+  ["imperial palace", 35.6852, 139.7528],
+  ["tokyo tower", 35.6586, 139.7454],
+  ["teamlab borderless", 35.6606, 139.7405],
+  ["teamlab planets", 35.6491, 139.7898],
+  ["teamlab", 35.6491, 139.7898],
+  ["shibuya crossing", 35.6595, 139.7005],
+  ["shibuya sky", 35.6585, 139.7023],
+  ["shibuya", 35.6595, 139.7005],
+  ["meiji", 35.6764, 139.6993],
+  ["harajuku", 35.6702, 139.7027],
+  ["takeshita", 35.6716, 139.7031],
+  ["omotesando", 35.6652, 139.7123],
+  ["shinjuku gyoen", 35.6852, 139.71],
+  ["omoide yokocho", 35.6929, 139.6996],
+  ["golden gai", 35.6939, 139.7048],
+  ["shinjuku", 35.6896, 139.7006],
+  ["nakano", 35.7082, 139.6657],
+  ["roppongi", 35.6627, 139.731],
+  ["odaiba", 35.6267, 139.7768],
+  ["fushimi inari", 34.9671, 135.7727],
+  ["kiyomizu", 34.9949, 135.785],
+  ["gion", 35.0037, 135.7756],
+  ["nishiki", 35.005, 135.7649],
+  ["arashiyama", 35.0094, 135.6668],
+  ["bamboo", 35.017, 135.6713],
+  ["kinkaku", 35.0394, 135.7292],
+  ["kyoto station", 34.9858, 135.7588],
+  ["pontocho", 35.0061, 135.7709],
+  ["kyoto", 35.0116, 135.7681],
+  ["dotonbori", 34.6687, 135.5013],
+  ["kuromon", 34.6652, 135.5063],
+  ["shinsaibashi", 34.6751, 135.5014],
+  ["osaka castle", 34.6873, 135.5262],
+  ["universal", 34.6654, 135.4323],
+  ["shinsekai", 34.6525, 135.5063],
+  ["umeda", 34.7025, 135.4959],
+  ["namba", 34.6659, 135.5011],
+  ["osaka", 34.6937, 135.5023],
+  ["nara", 34.6851, 135.8048],
+  ["hakone", 35.2324, 139.1069],
+  ["kawaguchiko", 35.498, 138.7689],
+  ["fuji", 35.3606, 138.7274],
+  ["hiroshima", 34.3853, 132.4553],
+  ["miyajima", 34.296, 132.3199],
+  ["kanazawa", 36.5613, 136.6562],
+  ["tokyo", 35.6762, 139.6503],
+];
+
+export function guessCoords(
+  text: string,
+  fallbackCity = "Tokyo",
+): [number, number] {
+  const lower = text.toLowerCase();
+  for (const [key, lat, lng] of JAPAN_PLACES) {
+    if (lower.includes(key)) {
+      return [lat, lng];
+    }
+  }
+  const cityLower = fallbackCity.toLowerCase();
+  for (const [key, lat, lng] of JAPAN_PLACES) {
+    if (cityLower.includes(key)) {
+      // Tiny deterministic jitter so stacked stops in same city don't sit on one exact pixel
+      const hash = Array.from(lower).reduce((acc, c) => acc + c.charCodeAt(0), 0);
+      return [
+        lat + ((hash % 15) - 7) * 0.0022,
+        lng + (((hash >> 2) % 15) - 7) * 0.0026,
+      ];
+    }
+  }
+  return [35.6762, 139.6503];
+}
+
+function normalizeCategory(raw: string, title: string): TripCategory {
+  const s = `${raw} ${title}`.toLowerCase();
+  if (/(food|ramen|sushi|eat|lunch|dinner|breakfast|cafe|coffee|matcha|izakaya|market|restaurant|konbini|yakiniku|tempura)/.test(s))
+    return "Food";
+  if (/(hotel|check.?in|ryokan|stay|hostel|airbnb)/.test(s)) return "Hotel";
+  if (/(train|shinkansen|flight|airport|narita|haneda|bus|subway|metro|jr|transit|ferry|nex|express)/.test(s))
+    return "Transit";
+  if (/(shop|mall|don quijote|uniqlo|akihabara|souvenir|vintage|store|harajuku|takeshita)/.test(s))
+    return "Shopping";
+  if (/(teamlab|universal|disney|onsen|karaoke|museum|zoo|aquarium|tour|sky|workshop|bar|golden gai)/.test(s))
+    return "Activity";
+  return "Sightseeing";
+}
+
+function parseCostJpy(raw: string): number {
+  const yenMatch = raw.match(/[¥￥]\s*([\d,]+)/);
+  if (yenMatch) return Number.parseInt(yenMatch[1].replace(/,/g, ""), 10) || 0;
+  const numOnly = raw.replace(/[,¥￥\s]/g, "");
+  if (/^\d+$/.test(numOnly)) return Number.parseInt(numOnly, 10) || 0;
+  return 0;
+}
+
+function parseLatLng(raw: string): [number, number] | null {
+  const match = raw.match(/(-?\d{2}\.\d+)\s*,\s*(-?\d{2,3}\.\d+)/);
+  if (!match) return null;
+  const lat = Number.parseFloat(match[1]);
+  const lng = Number.parseFloat(match[2]);
+  if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
+  return [lat, lng];
+}
+
+/**
+ * Exact copy-paste prompt for Gemini so it outputs a 100% structured .txt file
+ * ready to import straight into Workstation's Japan Trip module.
+ */
+export const GEMINI_PROMPT_TEMPLATE = `Create my Japan trip itinerary and output it as plain text ONLY in this exact format so I can import it into my travel app (do not add markdown code fences or extra chatter):
+
+TRIP: Japan Trip
+BUDGET_USD: 3500
+
+DAY 1 | 2027-04-10 | Tokyo (Asakusa & Akihabara)
+09:00 | Senso-ji Temple | Sightseeing | 0 | 35.7148,139.7967 | Go early for photos and Nakamise street snacks
+12:00 | Ramen Lunch in Asakusa | Food | 1600 | 35.7119,139.7983 | Cash-friendly ticket machine spot
+14:30 | Akihabara Electric Town | Shopping | 5000 | 35.6984,139.7731 | Arcades, retro games, tech shops
+19:00 | Check-in Hotel Shinjuku | Hotel | 0 | 35.6896,139.7006 | Drop bags and grab dinner nearby
+
+Rules:
+- Each DAY line: DAY <number> | <YYYY-MM-DD> | <City / Area>
+- Each stop line: <HH:MM> | <Title> | <Category> | <Cost in JPY integer> | <lat,lng> | <Short note>
+- Allowed categories: Sightseeing, Food, Transit, Hotel, Shopping, Activity
+- Use accurate real-world GPS coordinates (lat,lng) for every stop in Japan.
+
+Here are my trip dates, cities, and things I want to do:
+[PASTE YOUR DATES, INTERESTS, AND MUST-SEE SPOTS HERE]`;
+
+export interface ParsedTripResult {
+  tripName?: string;
+  budgetUsd?: number;
+  days: TripDay[];
+  totalStops: number;
+}
+
+/**
+ * Smart parser for both Gemini pipe-delimited .txt itineraries and relaxed
+ * bulleted text itineraries.
+ */
+export function parseTripTxt(rawText: string): ParsedTripResult {
+  const lines = rawText
+    .replace(/\r\n/g, "\n")
+    .split("\n")
+    .map((l) => l.trim())
+    .filter((l) => l.length > 0 && !l.startsWith("```") && !l.startsWith("#"));
+
+  let tripName: string | undefined;
+  let budgetUsd: number | undefined;
+  const days: TripDay[] = [];
+  let currentDay: TripDay | null = null;
+
+  function ensureDay(dayNum?: number, date = "", city = "Tokyo"): TripDay {
+    const n = dayNum ?? days.length + 1;
+    const day: TripDay = {
+      id: makeId("day"),
+      dayNumber: n,
+      date,
+      city: city.trim() || "Tokyo",
+      color: TRIP_DAY_COLORS[(n - 1) % TRIP_DAY_COLORS.length],
+      stops: [],
+    };
+    days.push(day);
+    currentDay = day;
+    return day;
+  }
+
+  for (const line of lines) {
+    // Optional metadata
+    const nameMatch = line.match(/^TRIP\s*:\s*(.+)$/i);
+    if (nameMatch) {
+      tripName = nameMatch[1].trim();
+      continue;
+    }
+    const budgetMatch = line.match(/^BUDGET(?:_USD)?\s*:\s*\$?\s*([\d,.]+)/i);
+    if (budgetMatch) {
+      const parsed = Number.parseFloat(budgetMatch[1].replace(/,/g, ""));
+      if (Number.isFinite(parsed) && parsed > 0) budgetUsd = parsed;
+      continue;
+    }
+
+    // Ignore rules/template noise
+    if (/^rules\s*:|^-\s*(each|allowed|use accurate)/i.test(line)) continue;
+
+    // Structured DAY line: DAY 1 | 2027-04-10 | Tokyo
+    // Or natural Day line: Day 1: Tokyo / **Day 2 - Kyoto (April 11)**
+    const cleanLine = line.replace(/^\*+|\*+$/g, "").trim();
+    const dayPipe = cleanLine.match(/^DAY\s*(\d+)\s*\|\s*([^|]*)\|\s*(.+)$/i);
+    if (dayPipe) {
+      ensureDay(Number.parseInt(dayPipe[1], 10), dayPipe[2].trim(), dayPipe[3].trim());
+      continue;
+    }
+    const dayNatural = cleanLine.match(
+      /^DAY\s*(\d+)\s*[:\-–—]?\s*(\d{4}-\d{2}-\d{2})?\s*[:\-–—]?\s*(.*)$/i,
+    );
+    if (dayNatural) {
+      ensureDay(
+        Number.parseInt(dayNatural[1], 10),
+        dayNatural[2] ?? "",
+        dayNatural[3] || "Japan",
+      );
+      continue;
+    }
+
+    if (!currentDay) {
+      ensureDay(1, "", "Tokyo");
+    }
+    const targetDay = currentDay!;
+
+    // Pipe-delimited stop line:
+    // 09:00 | Senso-ji Temple | Sightseeing | 0 | 35.7148,139.7967 | Notes
+    if (line.includes("|")) {
+      const parts = line.split("|").map((p) => p.trim());
+      const [rawTime = "", rawTitle = "", rawCat = "", rawCost = "", rawCoords = "", rawNotes = ""] = parts;
+      const title = rawTitle || parts[0];
+      if (!title) continue;
+      const coords = parseLatLng(rawCoords) ?? guessCoords(`${title} ${rawNotes}`, targetDay.city);
+      const stop: TripStop = {
+        id: makeId("stop"),
+        time: rawTime.match(/\d{1,2}:\d{2}/)?.[0] ?? "",
+        title,
+        category: normalizeCategory(rawCat, title),
+        costJpy: parseCostJpy(rawCost),
+        lat: coords[0],
+        lng: coords[1],
+        notes: rawNotes || undefined,
+        visited: false,
+      };
+      targetDay.stops.push(stop);
+      continue;
+    }
+
+    // Relaxed natural bullet line: "- 10:00 AM Ramen at Ichiran (¥1,500) - Shibuya"
+    const stripped = line.replace(/^[-*•]\s*/, "").replace(/^\d+\.\s*/, "");
+    if (stripped.length < 3) continue;
+
+    const timeMatch = stripped.match(/^(\d{1,2}:\d{2}\s*(?:AM|PM)?)\s*[:\-–—]?\s*/i);
+    const time = timeMatch ? timeMatch[1].trim() : "";
+    let body = timeMatch ? stripped.slice(timeMatch[0].length) : stripped;
+
+    const costJpy = parseCostJpy(body);
+    const coords = parseLatLng(body);
+    body = body.replace(/\(?[¥￥]\s*[\d,]+\)?/g, "").replace(/\(?\-?\d{2}\.\d+\s*,\s*-?\d{2,3}\.\d+\)?/g, "").trim();
+
+    const [titlePart, ...noteParts] = body.split(/\s+[-–—]\s+/);
+    const title = titlePart.trim() || "Stop";
+    const notes = noteParts.join(" - ").trim() || undefined;
+    const finalCoords = coords ?? guessCoords(`${title} ${notes ?? ""}`, targetDay.city);
+
+    targetDay.stops.push({
+      id: makeId("stop"),
+      time,
+      title,
+      category: normalizeCategory("", `${title} ${notes ?? ""}`),
+      costJpy,
+      lat: finalCoords[0],
+      lng: finalCoords[1],
+      notes,
+      visited: false,
+    });
+  }
+
+  const nonEmptyDays = days.filter((d) => d.stops.length > 0);
+  const totalStops = nonEmptyDays.reduce((sum, d) => sum + d.stops.length, 0);
+
+  return {
+    tripName,
+    budgetUsd,
+    days: nonEmptyDays,
+    totalStops,
+  };
+}
+
+export function createStarterJapanTrip(): JapanTripState {
+  return {
+    version: 1,
+    tripName: "Japan 2027 · Tokyo → Kyoto → Osaka",
+    totalBudgetUsd: 3200,
+    jpyPerUsd: 151.5,
+    days: [
+      {
+        id: "day-tokyo-1",
+        dayNumber: 1,
+        date: "2027-04-10",
+        city: "Tokyo · Asakusa & Akihabara",
+        color: "#e07a8f",
+        stops: [
+          {
+            id: "jp-1",
+            time: "09:00",
+            title: "Senso-ji Temple",
+            category: "Sightseeing",
+            costJpy: 0,
+            lat: 35.7148,
+            lng: 139.7967,
+            notes: "Walk Nakamise-dori early before crowds peak.",
+            visited: false,
+          },
+          {
+            id: "jp-2",
+            time: "12:00",
+            title: "Tsukiji Outer Market Lunch",
+            category: "Food",
+            costJpy: 3200,
+            lat: 35.6655,
+            lng: 139.7707,
+            notes: "Fresh sushi, tamagoyaki, and matcha ice cream.",
+            visited: false,
+          },
+          {
+            id: "jp-3",
+            time: "15:00",
+            title: "Akihabara Electric Town",
+            category: "Shopping",
+            costJpy: 6000,
+            lat: 35.6984,
+            lng: 139.7731,
+            notes: "Arcades, figures, and retro game shops.",
+            visited: false,
+          },
+          {
+            id: "jp-4",
+            time: "19:30",
+            title: "Omoide Yokocho Izakaya",
+            category: "Food",
+            costJpy: 3800,
+            lat: 35.6929,
+            lng: 139.6996,
+            notes: "Yakitori alleyway dinner in Shinjuku.",
+            visited: false,
+          },
+        ],
+      },
+      {
+        id: "day-tokyo-2",
+        dayNumber: 2,
+        date: "2027-04-11",
+        city: "Tokyo · Shibuya & Harajuku",
+        color: "#5fa8c9",
+        stops: [
+          {
+            id: "jp-5",
+            time: "09:30",
+            title: "Meiji Jingu Shrine",
+            category: "Sightseeing",
+            costJpy: 0,
+            lat: 35.6764,
+            lng: 139.6993,
+            notes: "Peaceful forested shrine walk.",
+            visited: false,
+          },
+          {
+            id: "jp-6",
+            time: "11:30",
+            title: "Harajuku & Omotesando",
+            category: "Shopping",
+            costJpy: 7500,
+            lat: 35.6702,
+            lng: 139.7027,
+            notes: "Streetwear, vintage stores, and coffee stop.",
+            visited: false,
+          },
+          {
+            id: "jp-7",
+            time: "17:00",
+            title: "Shibuya Sky Sunset",
+            category: "Activity",
+            costJpy: 2500,
+            lat: 35.6585,
+            lng: 139.7023,
+            notes: "Book sunset slot 4 weeks in advance!",
+            visited: false,
+          },
+          {
+            id: "jp-8",
+            time: "19:30",
+            title: "Shibuya Crossing & Ramen",
+            category: "Food",
+            costJpy: 1800,
+            lat: 35.6595,
+            lng: 139.7005,
+            notes: "Late-night ramen after crossing photos.",
+            visited: false,
+          },
+        ],
+      },
+      {
+        id: "day-kyoto-3",
+        dayNumber: 3,
+        date: "2027-04-12",
+        city: "Kyoto",
+        color: "#d99b43",
+        stops: [
+          {
+            id: "jp-9",
+            time: "08:00",
+            title: "Shinkansen Tokyo → Kyoto",
+            category: "Transit",
+            costJpy: 14170,
+            lat: 35.6812,
+            lng: 139.7671,
+            notes: "Sit on right side (seat E) for Mt. Fuji view.",
+            visited: false,
+          },
+          {
+            id: "jp-10",
+            time: "12:00",
+            title: "Nishiki Market",
+            category: "Food",
+            costJpy: 2800,
+            lat: 35.005,
+            lng: 135.7649,
+            notes: "Street skewers, sweets, and tea.",
+            visited: false,
+          },
+          {
+            id: "jp-11",
+            time: "15:00",
+            title: "Kiyomizu-dera & Gion",
+            category: "Sightseeing",
+            costJpy: 500,
+            lat: 34.9949,
+            lng: 135.785,
+            notes: "Walk down Ninenzaka into Gion at dusk.",
+            visited: false,
+          },
+        ],
+      },
+      {
+        id: "day-osaka-4",
+        dayNumber: 4,
+        date: "2027-04-13",
+        city: "Osaka",
+        color: "#62b587",
+        stops: [
+          {
+            id: "jp-12",
+            time: "10:00",
+            title: "Osaka Castle Park",
+            category: "Sightseeing",
+            costJpy: 600,
+            lat: 34.6873,
+            lng: 135.5262,
+            notes: "Great morning stroll around the moat.",
+            visited: false,
+          },
+          {
+            id: "jp-13",
+            time: "13:30",
+            title: "Kuromon Market",
+            category: "Food",
+            costJpy: 3500,
+            lat: 34.6652,
+            lng: 135.5063,
+            notes: "Wagyu skewers, scallops, and takoyaki.",
+            visited: false,
+          },
+          {
+            id: "jp-14",
+            time: "18:30",
+            title: "Dotonbori Neon Walk",
+            category: "Activity",
+            costJpy: 4000,
+            lat: 34.6687,
+            lng: 135.5013,
+            notes: "Glico sign, canal lights, okonomiyaki dinner.",
+            visited: false,
+          },
+        ],
+      },
+    ],
+    expenses: [
+      {
+        id: "jpx-1",
+        date: "2027-04-10",
+        title: "Suica Transit Card Load",
+        category: "Transit",
+        amountJpy: 5000,
+        dayId: "day-tokyo-1",
+        createdAt: Date.now() - 86_400_000,
+      },
+      {
+        id: "jpx-2",
+        date: "2027-04-10",
+        title: "Shibuya Sky Advance Ticket",
+        category: "Activity",
+        amountJpy: 2500,
+        dayId: "day-tokyo-2",
+        createdAt: Date.now() - 3_600_000,
+      },
+    ],
+    updatedAt: Date.now(),
+  };
+}
