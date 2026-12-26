@@ -71,8 +71,9 @@ interface TokenResponse {
   account_id?: string;
 }
 
+/** Dropbox only accepts the registered address, whatever page is open. */
 export function getRedirectUri(): string {
-  return `${window.location.origin}${window.location.pathname}`;
+  return `${window.location.origin}${import.meta.env.BASE_URL}`;
 }
 
 async function requestToken(
@@ -120,7 +121,7 @@ export async function completeDropboxPkceIfPresent(): Promise<boolean> {
   if (!state || (!code && !params.has("error"))) return false;
 
   // Codes are single-use, so clear the URL before anything can fail or re-run
-  window.history.replaceState({}, document.title, window.location.pathname);
+  window.history.replaceState({}, document.title, import.meta.env.BASE_URL);
 
   const cfg = await getDropboxConfig();
   const pending = await getSetting<PendingAuth | null>(
