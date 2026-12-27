@@ -20,6 +20,8 @@ export interface WorkspaceItem {
   pageId: string;
   /** Local "HH:MM" */
   time?: string;
+  /** The exact moment it's due, for deadlines set in another time zone. Date and time follow from it. */
+  dueAt?: number;
   /** Minutes before `time` to remind; no reminder when missing */
   remindBefore?: number;
   repeat?: RepeatRule;

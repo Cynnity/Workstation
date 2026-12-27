@@ -1,4 +1,5 @@
 import { getTodayDateKey } from "@/config/widgets";
+import { schoolClock } from "@/lib/dueTime";
 import { formatClock, shiftDateKey } from "@/lib/when";
 import type { ExpenseEntry, RecurringBill } from "@/types/budget";
 import type { WorkspaceItem } from "@/types/records";
@@ -199,5 +200,7 @@ export function greeting(hour: number): string {
 }
 
 export function taskWhen(item: WorkspaceItem): string {
-  return item.time ? formatClock(item.time) : "";
+  if (!item.time) return "";
+  const there = schoolClock(item);
+  return formatClock(item.time) + (there ? ` (${there})` : "");
 }

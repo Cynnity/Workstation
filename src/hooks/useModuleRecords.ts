@@ -3,6 +3,7 @@ import { getTodayDateKey } from "@/config/widgets";
 import { useUndo } from "@/components/ToastProvider";
 import { usePersistedState } from "@/hooks/usePersistedState";
 import { mergeDueItems, type DueItem } from "@/lib/canvasImport";
+import { useTimeZone, withLocalWhen } from "@/lib/dueTime";
 import { makeId } from "@/lib/id";
 import { plainTextToMarkdown } from "@/lib/plainText";
 import { patchTask, resetChecklist } from "@/lib/recurrence";
@@ -62,13 +63,16 @@ export function useModuleRecords(onLogActivity?: () => void) {
     [updatePlanner, updateWorkouts, updateJournal],
   );
 
+  const zone = useTimeZone();
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- the zone changes what "local" means
+  const plannerItems = useMemo(() => planner.state.items.map(withLocalWhen), [planner.state.items, zone]);
   const byCollection = useMemo<Record<ModuleCollection, WorkspaceItem[]>>(
     () => ({
-      planner: planner.state.items,
+      planner: plannerItems,
       workouts: workouts.state.items,
       journal: journal.state.items,
     }),
-    [planner.state.items, workouts.state.items, journal.state.items],
+    [plannerItems, workouts.state.items, journal.state.items],
   );
 
   const createItem = useCallback(

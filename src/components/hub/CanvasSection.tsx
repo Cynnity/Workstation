@@ -1,9 +1,12 @@
-import { useRef } from "react";
-import { CalendarClock, FileUp } from "lucide-react";
+import { useRef, useState } from "react";
+import { CalendarClock, CalendarPlus, FileUp } from "lucide-react";
 import { useToast } from "@/components/ToastProvider";
 import { Button } from "@/components/ui/button";
+import { CalendarAlerts } from "@/components/workspace/CalendarAlerts";
 import { useTodayKey } from "@/hooks/useNow";
 import { isFromCanvas, parseCalendar, type DueItem } from "@/lib/canvasImport";
+import { isSchoolwork, upcomingSchoolwork } from "@/lib/taskIcs";
+import { schoolClock } from "@/lib/dueTime";
 import { formatClock, formatDay } from "@/lib/when";
 import type { WorkspaceItem } from "@/types/records";
 import { Panel, QUIET_BUTTON } from "./parts";
@@ -22,9 +25,11 @@ export function CanvasSection({
   const today = useTodayKey();
   const { show } = useToast();
   const fileRef = useRef<HTMLInputElement>(null);
+  const [alertsOpen, setAlertsOpen] = useState(false);
+  const upcoming = upcomingSchoolwork(tasks, today);
   const imported = tasks.some(isFromCanvas);
   const due = tasks
-    .filter((t) => t.status !== "Done" && (t.tag === "School" || isFromCanvas(t)))
+    .filter((t) => t.status !== "Done" && isSchoolwork(t))
     .sort((a, b) => `${a.date} ${a.time ?? "99"}`.localeCompare(`${b.date} ${b.time ?? "99"}`));
 
   async function read(file: File) {
@@ -82,6 +87,7 @@ export function CanvasSection({
                 <span className={`shrink-0 text-right text-[12px] ${task.date < today ? "text-danger" : "text-ink-soft"}`}>
                   {formatDay(task.date, today)}
                   {task.time && <span className="block text-ink-muted">{formatClock(task.time)}</span>}
+                  {schoolClock(task) && <span className="block text-[11.5px] text-ink-muted">{schoolClock(task)}</span>}
                 </span>
               </button>
             </li>
@@ -91,6 +97,19 @@ export function CanvasSection({
           )}
         </ul>
       )}
+      {upcoming.length > 0 && (
+        <Button variant="outline" onClick={() => setAlertsOpen(true)} className="mb-2 h-10 w-full gap-1.5">
+          <CalendarPlus className="h-4 w-4" />
+          Get alerts on your phone
+        </Button>
+      )}
+      <CalendarAlerts
+        open={alertsOpen}
+        onOpenChange={setAlertsOpen}
+        tasks={upcoming}
+        description="You get an alert the day before and another closer to the deadline."
+        fileName="school-deadlines.ics"
+      />
       <details className="text-[12.5px] text-ink-soft">
         <summary className="cursor-pointer py-1 font-medium hover:text-ink">How to get your Canvas file</summary>
         <ol className="mt-1 list-decimal space-y-1 pl-5 leading-relaxed">

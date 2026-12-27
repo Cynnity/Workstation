@@ -1,3 +1,4 @@
+import { withLocalWhen, withMovedDue } from "@/lib/dueTime";
 import type { RepeatRule, WorkspaceItem } from "@/types/records";
 
 export const REPEAT_LABELS: Record<RepeatRule, string> = {
@@ -75,9 +76,10 @@ export function patchTask(
   today: string,
   now = Date.now(),
 ): RepeatChange {
-  const before = items.find((item) => item.id === id);
-  if (!before) return { items };
-  const after = { ...before, ...patch, updatedAt: now };
+  const stored = items.find((item) => item.id === id);
+  if (!stored) return { items };
+  const before = withLocalWhen(stored);
+  const after = withMovedDue({ ...before, ...patch, updatedAt: now }, before);
   const replace = (next: WorkspaceItem) =>
     items.map((item) => (item.id === id ? next : item));
 
@@ -90,7 +92,7 @@ export function patchTask(
     const list = replace({ ...after, nextId });
     if (items.some((item) => item.id === nextId)) return { items: list };
 
-    const created: WorkspaceItem = {
+    const next: WorkspaceItem = {
       ...after,
       id: nextId,
       pageId: nextId,
@@ -99,6 +101,7 @@ export function patchTask(
       repeatDay: after.repeat === "monthly" ? monthDay : undefined,
       status: TO_DO,
     };
+    const created = withMovedDue(next, after);
     delete created.nextId;
     return { items: [created, ...list], created };
   }

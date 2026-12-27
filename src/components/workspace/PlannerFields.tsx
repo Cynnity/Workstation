@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { schoolClock } from "@/lib/dueTime";
 import { requestNotifications } from "@/lib/notify";
 import { REPEAT_LABELS } from "@/lib/recurrence";
 import { REMINDER_OPTIONS } from "@/lib/reminders";
@@ -19,6 +20,7 @@ interface PlannerFieldsProps {
 /** Time, reminder and repeat rule of a planner task. */
 export function PlannerFields({ item, onChange }: PlannerFieldsProps) {
   const [blocked, setBlocked] = useState(false);
+  const there = schoolClock(item);
   const hasReminder = item.time && item.remindBefore !== undefined;
 
   return (
@@ -72,6 +74,7 @@ export function PlannerFields({ item, onChange }: PlannerFieldsProps) {
           ))}
         </select>
       </label>
+      {there && <p className="col-span-2 text-[12px] text-ink-soft">Due {there}, shown in your local time.</p>}
       {(hasReminder || item.repeat) && (
         <p className="col-span-2 text-[11px] leading-relaxed text-ink-muted">
           {hasReminder &&

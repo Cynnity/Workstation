@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { parseCalendar } from "./canvasImport";
-import { buildTasksIcs, japanDates, upcomingTripTasks } from "./taskIcs";
+import { buildTasksIcs, japanDates, upcomingSchoolwork, upcomingTripTasks } from "./taskIcs";
 import type { WorkspaceItem } from "@/types/records";
 import type { TripDay } from "@/types/trip";
 
@@ -55,5 +55,33 @@ describe("trip to-dos in the calendar", () => {
     const [item] = parseCalendar(buildTasksIcs([task("x", { title: "Pack, then go" })], { x: note }, null));
     expect(item).toMatchObject({ title: "Pack, then go", date: "2027-04-10" });
     expect(item.details).toBe(note.replace("\n", " "));
+  });
+});
+
+describe("school alerts", () => {
+  const alarms = (extra: Partial<WorkspaceItem>) =>
+    buildTasksIcs([task("s", { tag: "School", ...extra })], {}, null).match(/TRIGGER:.*/g)?.map((t) => t.trim().slice(8));
+
+  it("come early enough to still do the work", () => {
+    expect(alarms({ time: "23:59" })).toEqual(["-PT30H", "-PT5H"]);
+    expect(alarms({ time: "13:59" })).toEqual(["-PT24H", "-PT3H"]);
+    expect(alarms({ time: "08:00" })).toEqual(["-PT24H", "-PT12H"]);
+    expect(alarms({})).toEqual(["-PT15H", "PT9H"]);
+    expect(alarms({ time: "23:59", remindBefore: 60 })).toEqual(["-PT60M"]);
+  });
+
+  it("use the exact moment and leave out what's done or past", () => {
+    const dueAt = Date.UTC(2027, 3, 11, 3, 59);
+    const list = [
+      task("canvas-1", { dueAt, time: "23:59", metric: "BIO 1" }),
+      task("typed", { tag: "School", date: "2027-04-11" }),
+      task("done", { tag: "School", status: "Done" }),
+      task("old", { tag: "School", date: "2027-04-01" }),
+      task("trip"),
+    ];
+    const open = upcomingSchoolwork(list, "2027-04-10");
+    expect(open.map((t) => t.id)).toEqual(["canvas-1", "typed"]);
+    expect(buildTasksIcs(open, {}, null)).toContain("SUMMARY:canvas-1 (BIO 1)");
+    expect(buildTasksIcs(open, {}, null)).toContain("DTSTART:20270411T035900Z\r\nDTEND:20270411T035900Z");
   });
 });

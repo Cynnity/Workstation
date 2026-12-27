@@ -9,6 +9,7 @@ import {
   sortWishes,
 } from "./hub";
 import { mergeDueItems, parseCalendar } from "./canvasImport";
+import { localWhen } from "./dueTime";
 import { cloneFocusModes } from "../config/focusModes";
 import { LAYOUT_SEED_VERSION, upgradeModes } from "./workspaceFiles";
 import type { HubClass } from "../types/hub";
@@ -79,10 +80,11 @@ describe("Canvas calendar", () => {
     const items = parseCalendar(file);
     expect(items.map((i) => i.title)).toEqual(["Old one", "Essay 1, draft and a very long title", "Quiz"]);
     expect(items[0].time).toBe("12:00");
-    expect(items[1]).toMatchObject({ id: "canvas-event-assignment-42", course: "ENG 101", date: "2027-01-15", details: "Two pages MLA" });
-    expect(items[1].time).toBeUndefined();
-    const local = new Date(Date.UTC(2027, 0, 16, 4, 59));
-    expect(items[2].time).toBe(`${String(local.getHours()).padStart(2, "0")}:${String(local.getMinutes()).padStart(2, "0")}`);
+    expect(items[1]).toMatchObject({ id: "canvas-event-assignment-42", course: "ENG 101", details: "Two pages MLA" });
+    // Canvas gives only the date of work due at 11:59 PM
+    const due = Date.UTC(2027, 0, 16, 4, 59);
+    expect(items[1]).toMatchObject({ dueAt: due, ...localWhen(due) });
+    expect(items[2]).toMatchObject({ dueAt: due, ...localWhen(due) });
     expect(parseCalendar("<html>nope</html>")).toEqual([]);
   });
 
@@ -91,7 +93,7 @@ describe("Canvas calendar", () => {
     const first = mergeDueItems([], due, "2026-12-26", 1);
     expect([first.added, first.changed]).toEqual([2, 0]);
     const done = first.tasks.map((t) => ({ ...t, status: "Done", tag: "Work" }));
-    const moved = due.map((d) => (d.title === "Quiz" ? { ...d, date: "2027-02-01" } : d));
+    const moved = due.map((d) => (d.title === "Quiz" ? { ...d, dueAt: d.dueAt! + 86_400_000 } : d));
     const second = mergeDueItems(done, moved, "2026-12-26", 2);
     expect([second.added, second.changed]).toEqual([0, 1]);
     expect(second.tasks.every((t) => t.status === "Done" && t.tag === "Work")).toBe(true);

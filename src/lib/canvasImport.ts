@@ -1,4 +1,4 @@
-import { getTodayDateKey } from "@/config/widgets";
+import { localWhen, momentIn, SCHOOL_ZONE } from "@/lib/dueTime";
 import type { WorkspaceItem } from "@/types/records";
 
 export interface DueItem {
@@ -6,6 +6,8 @@ export interface DueItem {
   title: string;
   date: string;
   time?: string;
+  /** The exact moment, when the file gives one */
+  dueAt?: number;
   /** Canvas puts the course in brackets behind the title */
   course?: string;
   details: string;
@@ -21,18 +23,22 @@ const unescape = (text: string) =>
 export const idFor = (uid: string, prefix = PREFIX) =>
   `${prefix}${uid.replace(/[^a-zA-Z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 80)}`;
 
-function readWhen(name: string, value: string): Pick<DueItem, "date" | "time"> | null {
+/** Canvas leaves out the time of work due at 11:59 PM, and gives only the date. */
+const isAssignment = (uid: string) => /^event-(sub-)?assignment-/.test(uid);
+
+function readWhen(name: string, value: string, uid: string): Pick<DueItem, "date" | "time" | "dueAt"> | null {
   const m = value.match(/^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})?(Z)?)?$/);
   if (!m) return null;
   const [, y, mo, d, h, min, , utc] = m;
-  if (!h || /VALUE=DATE(;|$)/i.test(name)) return { date: `${y}-${mo}-${d}` };
+  if (!h || /VALUE=DATE(;|$)/i.test(name)) {
+    const date = `${y}-${mo}-${d}`;
+    if (!isAssignment(uid)) return { date };
+    const dueAt = momentIn(SCHOOL_ZONE, date, "23:59");
+    return { ...localWhen(dueAt), dueAt };
+  }
   if (!utc) return { date: `${y}-${mo}-${d}`, time: `${h}:${min}` };
-  const at = new Date(Date.UTC(+y, +mo - 1, +d, +h, +min));
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return {
-    date: getTodayDateKey(at),
-    time: `${pad(at.getHours())}:${pad(at.getMinutes())}`,
-  };
+  const dueAt = Date.UTC(+y, +mo - 1, +d, +h, +min);
+  return { ...localWhen(dueAt), dueAt };
 }
 
 /** Reads the events of a calendar (.ics) file. */
@@ -47,7 +53,7 @@ export function parseCalendar(text: string): DueItem[] {
       event = {};
       nested = 0;
     } else if (line === "END:VEVENT") {
-      const when = event?.DTSTART && readWhen(event.DTSTART.name, event.DTSTART.value);
+      const when = event?.DTSTART && readWhen(event.DTSTART.name, event.DTSTART.value, event.UID?.value ?? "");
       const summary = event?.SUMMARY ? unescape(event.SUMMARY.value).trim() : "";
       if (event && when && summary) {
         const course = summary.match(/^(.*\S)\s*\[([^[\]]+)\]$/);
@@ -97,11 +103,15 @@ export function mergeDueItems(
     const item = incoming.get(task.id);
     if (!item) return task;
     incoming.delete(task.id);
-    if (task.title === item.title && task.date === item.date && task.time === item.time) {
+    const sameTime =
+      item.dueAt !== undefined || task.dueAt !== undefined
+        ? task.dueAt === item.dueAt
+        : task.date === item.date && task.time === item.time;
+    if (task.title === item.title && sameTime) {
       return task;
     }
     changed++;
-    return { ...task, title: item.title, date: item.date, time: item.time, updatedAt: now };
+    return { ...task, title: item.title, date: item.date, time: item.time, dueAt: item.dueAt, updatedAt: now };
   });
   const added = [...incoming.values()]
     .filter((d) => past || d.date >= today)
@@ -112,6 +122,7 @@ export function mergeDueItems(
         title: d.title,
         date: d.date,
         ...(d.time && { time: d.time }),
+        ...(d.dueAt !== undefined && { dueAt: d.dueAt }),
         status: "To Do",
         tag,
         metric: d.course ?? "",
