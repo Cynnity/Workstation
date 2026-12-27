@@ -3,7 +3,7 @@ import { usePersistedState } from "@/hooks/usePersistedState";
 import { useToast } from "@/components/ToastProvider";
 import { makeId } from "@/lib/id";
 import { removeById } from "@/lib/removeById";
-import { sortBookings, updateTripStop, type StopPatch } from "@/lib/tripEdits";
+import { mergeBookings, mergeNotes, sortBookings, updateTripStop, type StopPatch } from "@/lib/tripEdits";
 import { createStarterJapanTrip, guessCoords } from "@/lib/tripParser";
 import {
   TRIP_DAY_COLORS,
@@ -356,27 +356,18 @@ export function useJapanTrip(onActivity?: () => void) {
     ) => {
       persist((prev) => {
         // Importing twice shouldn't list the same flight or socks twice
-        const newBookings = (meta?.bookings ?? []).filter(
-          (b) =>
-            !prev.bookings?.some(
-              (x) => x.type === b.type && x.title === b.title && x.date === b.date,
-            ),
-        );
         const newPacking = (meta?.packing ?? []).filter(
           (p) =>
             !prev.packing?.some((x) => x.text.toLowerCase() === p.text.toLowerCase()),
         );
         const extras = {
-          ...(newBookings.length > 0 && {
-            bookings: sortBookings([...(prev.bookings ?? []), ...newBookings]),
+          ...(meta?.bookings?.length && {
+            bookings: mergeBookings(prev.bookings ?? [], meta.bookings),
           }),
           ...(newPacking.length > 0 && {
             packing: [...(prev.packing ?? []), ...newPacking],
           }),
-          ...(meta?.notes &&
-            !prev.notes?.includes(meta.notes) && {
-              notes: [prev.notes, meta.notes].filter(Boolean).join("\n\n"),
-            }),
+          ...(meta?.notes && { notes: mergeNotes(prev.notes ?? "", meta.notes) }),
         };
         show({
           key: "undo",

@@ -290,6 +290,9 @@ export function TravelDay({ trip }: TravelDayProps) {
                   Tonight’s hotel
                   {hotel.confirmation && ` · ${hotel.confirmation}`}
                 </p>
+                {hotel.notes && (
+                  <p className="mt-0.5 text-[12px] text-ink-soft select-text">{hotel.notes}</p>
+                )}
               </div>
               <Button
                 variant="outline"

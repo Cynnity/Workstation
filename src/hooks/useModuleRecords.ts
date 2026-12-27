@@ -230,7 +230,22 @@ export function useModuleRecords(onLogActivity?: () => void) {
       );
       const added = tasks.filter((t) => !known.has(t.id));
       for (const t of added) void storage.writeMarkdown(t.id, t.details);
+      // To-dos that were there already get the new details below their own notes.
+      const before = new Map<string, string>();
+      const refreshed = Promise.all(
+        tasks
+          .filter((t) => known.has(t.id) && t.details)
+          .map(async (t) => {
+            const note = (await storage.readMarkdown(t.id)) ?? "";
+            if (note.includes(t.details)) return;
+            before.set(t.id, note);
+            await storage.writeMarkdown(t.id, [note.trim(), t.details].filter(Boolean).join("\n\n"));
+          }),
+      ).catch((error) => console.error("Couldn't update the to-do details", error));
       return () => {
+        void refreshed.then(() => {
+          for (const [id, note] of before) void storage.writeMarkdown(id, note);
+        });
         const ids = new Set(added.map((t) => t.id));
         persistCollection("planner", (list) => list.filter((i) => !ids.has(i.id)));
         for (const id of ids) void storage.deleteMarkdown(id);

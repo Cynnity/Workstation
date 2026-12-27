@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { MAX_OFFLINE_TILES, offlineTiles, tileAt } from "./mapTiles";
 import { mapCacheKey, offlineAreaKey } from "./offlineMap";
 import { removeById } from "./removeById";
-import { sortBookings, updateTripStop } from "./tripEdits";
+import { mergeBookings, mergeNotes, sortBookings, updateTripStop } from "./tripEdits";
 import { buildTripIcs, canExportTripIcs } from "./tripIcs";
 import type { JapanTripState, TripBooking, TripDay } from "@/types/trip";
 
@@ -73,6 +73,29 @@ describe("bookings", () => {
     expect(sortBookings([home, over]).map((b) => b.id)).toEqual(["1", "2"]);
     const late = flight("3", "AB3 Denver DEN to Miami MIA", "20:00");
     expect(sortBookings([late, home]).map((b) => b.id)).toEqual(["2", "3"]);
+  });
+
+  it("update when imported again, without losing what was typed in", () => {
+    const now = [
+      booking({ id: "a", type: "Flight", title: "AB1 Denver (DEN) to Tokyo (NRT)", date: "2028-05-02", time: "09:00", confirmation: "ABC" }),
+      booking({ id: "b", title: "Inn", date: "2028-05-03", confirmation: "typed", notes: "old" }),
+    ];
+    const next = mergeBookings(now, [
+      booking({ id: "x", type: "Flight", title: "AB7 Denver (DEN) to Tokyo (NRT)", date: "2028-05-02", time: "08:30", confirmation: "" }),
+      booking({ id: "y", title: "inn", date: "2028-05-03", confirmation: "", notes: "By 6 PM" }),
+      booking({ id: "z", title: "Other", date: "2028-05-04" }),
+    ]);
+    expect(next.map((b) => [b.id, b.time, b.confirmation, b.notes])).toEqual([
+      ["a", "08:30", "ABC", undefined],
+      ["b", "", "typed", "By 6 PM"],
+      ["z", "", "", undefined],
+    ]);
+  });
+
+  it("merge notes under their heading", () => {
+    const merged = mergeNotes("Rules\n- One\n\nMine", "Rules\n- One\n- Two\n\nIdeas\n- Three");
+    expect(merged).toBe("Rules\n- One\n- Two\n\nMine\n\nIdeas\n- Three");
+    expect(mergeNotes(merged, "Rules\n- Two")).toBe(merged);
   });
 
   it("export as all-day events with an exclusive end date", () => {

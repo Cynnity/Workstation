@@ -121,11 +121,10 @@ export function TripBookings({ bookings, onSave, onDelete }: TripBookingsProps) 
                   <div className="truncate text-[13px] font-medium text-ink">
                     {booking.title}
                   </div>
-                  <div className="truncate text-[11px] text-ink-muted">
-                    {[when || "No date yet", booking.notes]
-                      .filter(Boolean)
-                      .join(" · ")}
-                  </div>
+                  <div className="text-[11px] text-ink-muted">{when || "No date yet"}</div>
+                  {booking.notes && (
+                    <p className="mt-0.5 text-[11px] text-ink-soft select-text">{booking.notes}</p>
+                  )}
                 </div>
                 {booking.confirmation && (
                   <button
