@@ -10,6 +10,7 @@ export const TAB_ORDER: TabId[] = [
   "journal",
   "japan",
   "cards",
+  "games",
 ];
 
 export const TABS: Record<TabId, TabDefinition> = {
@@ -93,5 +94,14 @@ export const TABS: Record<TabId, TabDefinition> = {
     bannerStyle:
       "radial-gradient(ellipse 85% 78% at 18% 20%, rgba(143, 155, 224, 0.32), transparent 62%), radial-gradient(ellipse 72% 85% at 85% 18%, rgba(56, 60, 122, 0.42), transparent 66%), linear-gradient(135deg, #181a28 0%, #16171f 48%, #141518 78%, #141414 100%)",
     bannerTexture: "grid",
+  },
+  games: {
+    id: "games",
+    label: "Games",
+    subtitle: "Your rank, matches and game library",
+    accent: "#c98bd6",
+    bannerStyle:
+      "radial-gradient(ellipse 86% 78% at 18% 20%, rgba(201, 139, 214, 0.32), transparent 62%), radial-gradient(ellipse 72% 86% at 84% 16%, rgba(92, 48, 112, 0.42), transparent 65%), linear-gradient(135deg, #241827 0%, #1c161e 46%, #161417 76%, #141414 100%)",
+    bannerTexture: "lines",
   },
 };

@@ -6,7 +6,7 @@ export const DEFAULT_FOCUS_MODES: FocusModeConfig[] = [
     label: "Default",
     description: "Balanced view across all modules and live feeds",
     accent: "#d99b43",
-    visibleTabs: ["homescreen", "today", "hub", "planner", "budget", "workouts", "journal", "japan", "cards"],
+    visibleTabs: ["homescreen", "today", "hub", "planner", "budget", "workouts", "journal", "japan", "cards", "games"],
     layout: [
       { id: "default-links", type: "links", size: "2x1" },
       { id: "def-budget", type: "budget-snapshot", size: "2x1" },
@@ -21,6 +21,7 @@ export const DEFAULT_FOCUS_MODES: FocusModeConfig[] = [
       { id: "default-habits", type: "habits", size: "2x1" },
       { id: "default-countdowns", type: "countdowns", size: "1x1" },
       { id: "default-cards", type: "cards", size: "1x1" },
+      { id: "default-games", type: "games", size: "2x1" },
     ],
   },
   {
@@ -45,7 +46,7 @@ export const DEFAULT_FOCUS_MODES: FocusModeConfig[] = [
     label: "Chill",
     description: "Off-hours dashboard for anime, music & winding down",
     accent: "#a98fd1",
-    visibleTabs: ["homescreen", "today", "hub", "workouts", "journal", "japan", "cards"],
+    visibleTabs: ["homescreen", "today", "hub", "workouts", "journal", "japan", "cards", "games"],
     layout: [
       { id: "chl-anime", type: "anime", size: "2x2" },
       { id: "chl-spotify", type: "spotify", size: "2x1" },
@@ -55,6 +56,7 @@ export const DEFAULT_FOCUS_MODES: FocusModeConfig[] = [
       { id: "chl-streak", type: "streak-heatmap", size: "2x1" },
       { id: "chill-countdowns", type: "countdowns", size: "1x1" },
       { id: "chill-cards", type: "cards", size: "1x1" },
+      { id: "chill-games", type: "games", size: "2x1" },
     ],
   },
 ];

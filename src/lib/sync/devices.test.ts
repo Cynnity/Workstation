@@ -67,7 +67,7 @@ it("moves layouts and activity from an older version into synced files", async (
   expect(layouts?.modes.map((m) => m.id)).toEqual(["default", "school", "chill"]);
   // The two that were left, plus the ones new in this version
   expect(layouts?.modes[0].layout.map((w) => w.type)).toEqual([
-    "links", "budget-snapshot", "focus-timer", "habits", "countdowns", "cards",
+    "links", "budget-snapshot", "focus-timer", "habits", "countdowns", "cards", "games",
   ]);
   expect(totalActivity(activity!)).toEqual({ "2026-12-24": 7 });
 });

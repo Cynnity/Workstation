@@ -43,6 +43,14 @@ export interface MeProfile {
   podium: string[];
   /** Links from the Hub that are shown too */
   linkIds: string[];
+  /** A short line such as what they're up to */
+  now?: string;
+  /** Positions in `SHAPES` and `BACKDROPS` */
+  shape?: number;
+  backdrop?: number;
+  /** Picture and stats of the player connected under Games */
+  showPicture?: boolean;
+  showDeadlock?: boolean;
 }
 
 export interface WifiNetwork {

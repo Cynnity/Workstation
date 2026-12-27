@@ -7,7 +7,8 @@ export type TabId =
   | "workouts"
   | "journal"
   | "japan"
-  | "cards";
+  | "cards"
+  | "games";
 
 export type BuiltInFocusModeId = "default" | "school" | "chill";
 export type FocusModeId = BuiltInFocusModeId | (string & {});
@@ -28,6 +29,7 @@ export type WidgetType =
   | "habits"
   | "countdowns"
   | "cards"
+  | "games"
   | "streak-heatmap";
 
 export type GridDensity = "cozy" | "compact";

@@ -54,6 +54,8 @@ npm.cmd run tauri build  # Build standalone .exe / .msi installer
 
    - **My Hub** (`src/components/hub/`, `src/lib/hub.ts`, `data/hub.json`): links by section with a search box, class schedule, wish list (can become a savings goal) and a final grade calculator. Link tiles are letters, so no site or icon service is contacted. No passwords are stored here on purpose; Bitwarden is a suggested link.
    - **My page** (`me/index.html`, `src/me/`, `src/lib/me.ts`): the public page people get. It has no React and no access to the workspace; its content travels in the link after `#`, so nothing is uploaded and the site can't see it. `toPage` is the only thing that decides what gets out. The order in `encodePage`, the keys of `SOCIALS` and the order of `LOOKS` are a format: old links must keep working. Optionally `public/me/me.json` with `{ "page": "<text after #>" }` gives the bare `/me/` address a page.
+   - The order of `SHAPES` and `BACKDROPS` and the picture codes made by `artCode` belong to the same format. `MePreview.tsx` shows the real page in a frame while editing.
+   - A crash in one section is caught by `SectionBoundary.tsx`; the rest of the app keeps working.
    - **Guest Wi-Fi**: stored in `data/hub.json` and shown as a QR code only inside the app. Never add it to `toPage`.
    - **Updates** (`src/lib/appUpdate.ts`): the service worker takes over by itself, then a toast offers Reload. The version shown under Sync is the date of the last commit, so the daily price build isn't announced as a new version.
    - **Canvas** (`src/lib/canvasImport.ts`): the user picks the `.ics` file of their Canvas calendar feed, because Canvas doesn't let other sites fetch it. Tasks get an id from the event's UID, so importing again updates dates and never duplicates.
@@ -97,7 +99,15 @@ npm.cmd run tauri build  # Build standalone .exe / .msi installer
    - **Packing** list (`PackingList.tsx`) with a starter list.
    - Dedicated **Trip Budget (`¥` + `$`)** synced with the cached FX rate.
 
-7. **Sync, APIs & Data Hub** (`src/components/SyncSettingsDialog.tsx`, `src/lib/dropbox.ts`, `src/lib/storage.ts`, `src/lib/liveApis.ts`)
+8. **Games** (`src/components/games/`, `src/hooks/useGames.ts`, `src/lib/deadlock.ts`, `src/lib/games.ts`)
+   - Library and the connected Deadlock account in `data/games.json` (synced). Matches, hero names and prices are cached per device in settings and never synced.
+   - Match data: `api.deadlock-api.com` (open, no key, some matches missing). Statlocker's own API needs a private key, which a public web app can't hold, so it is only linked to. Riot games need a key and a server, so they are added by name.
+   - Search and prices: CheapShark. Covers: Steam's CDN; only those are cached for offline use, other shops don't allow it.
+   - The rank shows on the public page only when `showDeadlock` is ticked. That page then asks the API itself, so visitors see current numbers.
+
+9. **Your year** (`src/lib/yearRecap.ts`, `src/components/today/YearRecap.tsx`): opened from the weekly review on Today; pages without data are left out. In January it shows the year before.
+
+10. **Sync, APIs & Data Hub** (`src/components/SyncSettingsDialog.tsx`, `src/lib/dropbox.ts`, `src/lib/storage.ts`, `src/lib/liveApis.ts`)
    - Clickable bottom-left sidebar badge showing the sync state, or `⌘K`.
    - **Two-way sync** (`src/lib/sync/`): IndexedDB is always the working copy. `engine.ts` compares each file with the last version both sides agreed on (`syncBases` table) and `merge.ts` merges JSON by record id. If a note was changed in the same place on both sides, both versions are kept. Runs shortly after a save, on focus, when back online and every 2 minutes.
    - The Dropbox app needs the scopes `files.metadata.read`, `files.content.read` and `files.content.write`. Everything under `data/` and `pages/` is synced, including layouts and the activity log (counts per device, added together). Theme, active Focus Mode, weather city, card prices and sign-ins stay on each device.

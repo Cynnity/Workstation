@@ -88,11 +88,11 @@ export default defineConfig(({ mode }) => {
             },
             {
               urlPattern:
-                /^https:\/\/(s4\.anilist\.co|i\.scdn\.co|mosaic\.scdn\.co|[a-z0-9-]+\.spotifycdn\.com)\//,
+                /^https:\/\/(s4\.anilist\.co|i\.scdn\.co|mosaic\.scdn\.co|[a-z0-9-]+\.spotifycdn\.com|shared\.fastly\.steamstatic\.com|assets-bucket\.deadlock-api\.com|api\.deadlock-api\.com\/v1\/assets\/ranks\/\d)\//,
               handler: "CacheFirst",
               options: {
                 cacheName: "covers",
-                expiration: { maxEntries: 300, purgeOnQuotaError: true },
+                expiration: { maxEntries: 600, purgeOnQuotaError: true },
                 cacheableResponse: { statuses: [0, 200] },
               },
             },

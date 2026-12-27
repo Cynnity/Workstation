@@ -114,6 +114,14 @@ export const WIDGET_CATALOG: Record<WidgetType, WidgetDefinition> = {
     defaultSize: "2x1",
     allowedSizes: ["1x1", "2x1"],
   },
+  games: {
+    type: "games",
+    title: "Games",
+    category: "Live Feed",
+    description: "Your Deadlock rank and last matches, or what you’re playing.",
+    defaultSize: "2x1",
+    allowedSizes: ["1x1", "2x1"],
+  },
   links: {
     type: "links",
     title: "My links",

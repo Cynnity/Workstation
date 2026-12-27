@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cleanHandle, decodePage, emptyProfile, encodePage, socialUrl, toPage, wifiCode } from "./me";
+import { artCode, artUrl, cleanHandle, decodePage, emptyProfile, encodePage, socialUrl, toPage, wifiCode } from "./me";
 
 const links = [
   { id: "a", title: "Portfolio", url: "https://me.example.com/", group: "Me" },
@@ -26,7 +26,37 @@ describe("public page", () => {
     expect(page.podium).toEqual(["One Piece", "フリーレン"]);
     const code = await encodePage(page);
     expect(code).toMatch(/^[\w-]+$/);
-    expect(await decodePage(code)).toEqual(page);
+    expect(await decodePage(code)).toEqual({ ...page, art: [] });
+  });
+
+  it("carries covers, picture and stats only when asked to", async () => {
+    const cover = "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/367520/library_600x900.jpg";
+    const hash = "0123456789abcdef0123456789abcdef01234567";
+    const extras = {
+      ideas: [{ title: "Hollow Knight", image: cover }],
+      player: { id: 42, name: "me", avatar: `https://avatars.steamstatic.com/${hash}_full.jpg` },
+    };
+    const me = { ...emptyProfile(), name: "Cyn", now: "In class", podium: ["Other", "hollow knight", ""] };
+    const quiet = toPage(me, [], extras);
+    expect([quiet.picture, quiet.deadlock]).toEqual(["", 0]);
+    const page = toPage({ ...me, shape: 2, backdrop: 3, showPicture: true, showDeadlock: true }, [], extras);
+    expect(page).toMatchObject({ picture: hash, deadlock: 42, art: ["", "s367520"], now: "In class" });
+    expect(await decodePage(await encodePage(page))).toEqual(page);
+    expect(artUrl("s367520")).toBe(cover);
+  });
+
+  it("only loads covers from the two known places", () => {
+    const anime = "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx21-YCDoj1EkAxFn.jpg";
+    expect(artUrl(artCode(anime))).toBe(anime);
+    expect(artCode("https://evil.example/a.jpg")).toBe("");
+    for (const bad of ["s1/../../x", "amedium/../../x.jpg", "https://evil.example/a.jpg", "a//evil.jpg"]) {
+      expect(artUrl(bad)).toBe("");
+    }
+  });
+
+  it("still opens links made by the first version", async () => {
+    const old = `1${btoa(JSON.stringify(["Cyn", "Hi", "", 1, "me", [["gh", "me"]], "Top", ["A"], []])).replace(/=/g, "")}`;
+    expect(await decodePage(old)).toMatchObject({ name: "Cyn", look: 1, podium: ["A"], shape: 0, backdrop: 0, picture: "", deadlock: 0 });
   });
 
   it("drops anything unsafe or broken", async () => {

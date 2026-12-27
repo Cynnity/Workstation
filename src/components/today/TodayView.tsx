@@ -21,6 +21,7 @@ import { Button } from "@/components/ui/button";
 import { AnimatedNumber } from "@/components/AnimatedNumber";
 import { HabitList } from "@/components/habits/HabitList";
 import { ClassRow } from "@/components/hub/ClassRow";
+import { recapYear } from "@/lib/yearRecap";
 import { classesOn } from "@/lib/hub";
 import type { HubClass } from "@/types/hub";
 import { CardsSummary } from "@/components/home/CardsSummary";
@@ -66,6 +67,7 @@ interface TodayViewProps {
   habits: Habits;
   onEditHabit: (habit: Habit | null) => void;
   classes: HubClass[];
+  onOpenRecap: () => void;
   cards: CardCollection;
   anime: AnimeShows;
   onOpenAnime: () => void;
@@ -223,6 +225,7 @@ export function TodayView({
   habits,
   onEditHabit,
   classes,
+  onOpenRecap,
   cards,
   anime,
   onOpenAnime,
@@ -392,6 +395,7 @@ export function TodayView({
           <Card
             icon={Flame}
             title={week.complete ? "Your week in review" : "This week so far"}
+            action={<LinkButton onClick={onOpenRecap}>Your {recapYear(today)}</LinkButton>}
           >
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
               <Stat

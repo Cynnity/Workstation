@@ -16,6 +16,7 @@ const sources = {
   trip: { days: [], bookings: [{ id: "b", title: "Hotel Gracery", type: "Hotel", confirmation: "X7Q2", date: "" }] },
   shows: [],
   habits: [],
+  games: [{ id: "g1", title: "Hollow Knight", status: "want", addedAt: 0 }],
   hub: {
     links: [{ id: "l1", title: "Canvas", url: "https://school.instructure.com/", group: "College" }],
     classes: [],

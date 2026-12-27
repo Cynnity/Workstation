@@ -4,6 +4,7 @@ import {
   Compass,
   Dumbbell,
   GalleryVerticalEnd,
+  Gamepad2,
   LayoutGrid,
   MapPin,
   Sun,
@@ -22,6 +23,7 @@ const ICONS: Record<TabId, React.ComponentType<LucideProps>> = {
   journal: BookOpen,
   japan: MapPin,
   cards: GalleryVerticalEnd,
+  games: Gamepad2,
 };
 
 export function TabIcon({

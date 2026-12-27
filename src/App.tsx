@@ -17,6 +17,7 @@ import { completeDropboxPkceIfPresent } from "@/lib/dropbox";
 import { COMMAND_KEY_LABEL } from "@/lib/platform";
 import { getCurrentTripStatus } from "@/lib/today";
 import { watchForUpdates } from "@/lib/appUpdate";
+import { coverUrl } from "@/lib/games";
 import { useTheme } from "@/hooks/useTheme";
 import { searchAll, type Found } from "@/lib/searchAll";
 import type { Habit } from "@/types/life";
@@ -41,6 +42,8 @@ import { useModuleRecords } from "@/hooks/useModuleRecords";
 import { useCountdowns } from "@/hooks/useCountdowns";
 import { useFocusSound } from "@/hooks/useFocusSound";
 import { useHabits } from "@/hooks/useHabits";
+import { SectionBoundary } from "@/components/SectionBoundary";
+import { useGames } from "@/hooks/useGames";
 import { useHub } from "@/hooks/useHub";
 import { useMusic } from "@/hooks/useMusic";
 import { useQuickAdd } from "@/hooks/useQuickAdd";
@@ -79,6 +82,10 @@ const loadJapanTripView = () => import("@/components/trip/JapanTripView");
 const JapanTripView = lazy(() =>
   loadJapanTripView().then((m) => ({ default: m.JapanTripView })),
 );
+const loadGamesView = () => import("@/components/games/GamesView");
+const GamesView = lazy(() => loadGamesView().then((m) => ({ default: m.GamesView })));
+const loadYearRecap = () => import("@/components/today/YearRecap");
+const YearRecap = lazy(() => loadYearRecap().then((m) => ({ default: m.YearRecap })));
 const loadHubView = () => import("@/components/hub/HubView");
 const HubView = lazy(() => loadHubView().then((m) => ({ default: m.HubView })));
 const loadCardsView = () => import("@/components/cards/CardsView");
@@ -116,6 +123,8 @@ function preloadViews() {
   for (const load of [
     loadTodayView,
     loadHubView,
+    loadGamesView,
+    loadYearRecap,
     loadModuleWorkspace,
     loadBudgetView,
     loadWorkoutsView,
@@ -203,6 +212,10 @@ function Workstation() {
   });
 
   const hub = useHub();
+  const games = useGames(() => {
+    void bumpActivity(1, false);
+  });
+  const [recapOpen, setRecapOpen] = useState(false);
   const anime = useAnimeShows();
   const [animeOpen, setAnimeOpen] = useState(false);
   const music = useMusic();
@@ -309,6 +322,7 @@ function Workstation() {
     japanTrip.settled &&
     cardCollection.settled &&
     hub.settled &&
+    games.settled &&
     anime.settled &&
     music.settled &&
     habits.settled &&
@@ -386,6 +400,7 @@ function Workstation() {
       shows: anime.shows,
       habits: habits.habits,
       hub,
+      games: games.games,
     });
   function openFound({ kind, id, date, url }: Found) {
     switch (kind) {
@@ -395,6 +410,8 @@ function Workstation() {
       case "class":
       case "wish":
         return handleSelectTab("hub");
+      case "game":
+        return handleSelectTab("games");
       case "task":
         return openItem("planner", id);
       case "journal":
@@ -563,6 +580,7 @@ function Workstation() {
               : "pb-[calc(8.5rem+env(safe-area-inset-bottom))] md:pb-20"
           }`}
         >
+          <SectionBoundary section={activeTab}>
           <Suspense fallback={<TabFallback />}>
             <AnimatePresence mode="wait">
               {!hydrated ? (
@@ -620,6 +638,8 @@ function Workstation() {
                       onEditHabit: editHabit,
                       countdowns: [...countdowns.items, ...tripCountdown],
                       onOpenCountdowns: () => setCountdownsOpen(true),
+                      games,
+                      onOpenGames: () => handleSelectTab("games"),
                       links: hub.links,
                       onOpenHub: () => handleSelectTab("hub"),
                       cardCollection,
@@ -663,6 +683,7 @@ function Workstation() {
                   habits={habits}
                   onEditHabit={editHabit}
                   classes={hub.classes}
+                  onOpenRecap={() => setRecapOpen(true)}
                   cards={cardCollection}
                   anime={anime}
                   onOpenAnime={() => setAnimeOpen(true)}
@@ -707,11 +728,14 @@ function Workstation() {
                   hub={hub}
                   tasks={records.byCollection.planner}
                   goals={budget.state.goals ?? []}
-                  ideas={anime.shows.map((s) => s.title)}
+                  ideas={[...anime.shows, ...games.games.map((g) => ({ title: g.title, image: g.steamId ? coverUrl(g.steamId) : g.image }))]}
+                  player={games.player}
                   onImportDue={records.importDueItems}
                   onOpenTask={openTask}
                   onSaveFor={budget.addGoal}
                 />
+              ) : activeTab === "games" ? (
+                <GamesView key="games" games={games} />
               ) : activeTab === "cards" ? (
                 <CardsView key="cards" collection={cardCollection} />
               ) : (
@@ -741,6 +765,7 @@ function Workstation() {
               )}
             </AnimatePresence>
           </Suspense>
+          </SectionBoundary>
         </div>
       </main>
 
@@ -824,6 +849,24 @@ function Workstation() {
       />
 
       <Suspense fallback={null}>
+        {recapOpen && (
+          <YearRecap
+            data={{
+              tasks: records.byCollection.planner,
+              journal: records.byCollection.journal,
+              expenses: budget.state.expenses,
+              categories: budget.state.categories,
+              history: workouts.state.history,
+              habits: habits.habits,
+              activity: activityMap,
+              games: games.games,
+              matches: games.deadlock.data?.matches ?? [],
+              heroes: games.deadlock.assets?.heroes ?? {},
+              cards: cardCollection.cards,
+            }}
+            onClose={() => setRecapOpen(false)}
+          />
+        )}
         {animeOpen && (
           <AnimeDialog anime={anime} onClose={() => setAnimeOpen(false)} />
         )}

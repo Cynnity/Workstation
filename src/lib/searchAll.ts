@@ -3,10 +3,12 @@ import type { AnimeShow } from "@/types/anime";
 import type { ExpenseEntry } from "@/types/budget";
 import type { CardItem } from "@/types/cards";
 import type { HubState } from "@/types/hub";
+import type { Game } from "@/types/games";
 import type { Habit } from "@/types/life";
 import type { WorkspaceItem } from "@/types/records";
 import type { JapanTripState } from "@/types/trip";
 import { formatCurrency } from "@/lib/budget";
+import { STATUS_LABEL } from "@/lib/games";
 import { hostOf } from "@/lib/hub";
 import { formatDay } from "@/lib/when";
 
@@ -21,7 +23,8 @@ export type FoundKind =
   | "habit"
   | "link"
   | "class"
-  | "wish";
+  | "wish"
+  | "game";
 
 export interface Found {
   kind: FoundKind;
@@ -43,6 +46,7 @@ export interface SearchSources {
   shows: AnimeShow[];
   habits: Habit[];
   hub: Pick<HubState, "links" | "classes" | "wishes">;
+  games: Game[];
 }
 
 /** Everything in the app whose words match, best and newest first. */
@@ -118,6 +122,9 @@ export function searchAll(query: string, from: SearchSources, limit = 8): Found[
   }
   for (const w of from.hub.wishes) {
     consider({ kind: "wish", id: w.id, title: w.title, detail: "Wish list" });
+  }
+  for (const g of from.games) {
+    consider({ kind: "game", id: g.id, title: g.title, detail: STATUS_LABEL[g.status] }, g.notes);
   }
   for (const h of from.habits) {
     consider({ kind: "habit", id: h.id, title: h.name, detail: "Habit" });

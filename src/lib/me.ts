@@ -1,4 +1,5 @@
 import { normalizeUrl } from "@/lib/hub";
+import type { DeadlockPlayer } from "@/types/games";
 import type { HubLink, MeProfile } from "@/types/hub";
 
 /** Where a username leads. The keys are part of shared links: never reuse one. */
@@ -27,6 +28,38 @@ export const LOOKS = [
   { name: "Mono", accent: "#e6e6e6", from: "#303030", to: "#111111" },
 ] as const;
 
+/** Like `LOOKS`, these are stored by position. */
+export const SHAPES = ["Round", "Pill", "Square"] as const;
+export const BACKDROPS = ["Glow", "Aurora", "Stars", "Grid"] as const;
+
+/** Something with a cover that can stand on the podium. */
+export interface Idea {
+  title: string;
+  image?: string;
+}
+
+const ANILIST = "https://s4.anilist.co/file/anilistcdn/media/anime/cover/";
+const STEAM = "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/";
+const COVER = "/library_600x900.jpg";
+
+/** Covers travel as short codes, which also limits them to two known sites. */
+export function artCode(image = ""): string {
+  if (image.startsWith(ANILIST)) return `a${image.slice(ANILIST.length)}`;
+  if (image.startsWith(STEAM) && image.endsWith(COVER)) {
+    return `s${image.slice(STEAM.length, -COVER.length)}`;
+  }
+  return "";
+}
+
+export function artUrl(code: string): string {
+  if (/^s\d{1,10}$/.test(code)) return `${STEAM}${code.slice(1)}${COVER}`;
+  if (/^a(small|medium|large)\/[\w-]{1,60}\.(jpg|png|webp)$/.test(code)) return ANILIST + code.slice(1);
+  return "";
+}
+
+const PICTURE = /^[0-9a-f]{40}$/;
+export const pictureUrl = (code: string) => `https://avatars.steamstatic.com/${code}_full.jpg`;
+
 /** Everything a visitor gets to see. */
 export interface MePage {
   name: string;
@@ -38,6 +71,15 @@ export interface MePage {
   podiumTitle: string;
   podium: string[];
   links: { title: string; url: string }[];
+  now: string;
+  shape: number;
+  backdrop: number;
+  /** Steam's code for their picture */
+  picture: string;
+  /** Deadlock account whose stats are shown, 0 for none */
+  deadlock: number;
+  /** Cover codes in podium order */
+  art: string[];
 }
 
 export const emptyProfile = (): MeProfile => ({
@@ -50,6 +92,8 @@ export const emptyProfile = (): MeProfile => ({
   podiumTitle: "",
   podium: ["", "", ""],
   linkIds: [],
+  shape: 0,
+  backdrop: 1,
 });
 
 /** The username in "@me", "me" or a pasted profile address. */
@@ -69,7 +113,13 @@ export const socialUrl = (key: SocialKey, handle: string) =>
   SOCIALS[key].base + encodeURIComponent(handle);
 
 /** Only what was picked for the public page leaves the profile. */
-export function toPage(profile: MeProfile, links: HubLink[]): MePage {
+export function toPage(
+  profile: MeProfile,
+  links: HubLink[],
+  { ideas = [], player = null }: { ideas?: Idea[]; player?: DeadlockPlayer | null } = {},
+): MePage {
+  const podium = profile.podium.map((p) => p.trim()).filter(Boolean);
+  const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
   return {
     name: profile.name.trim(),
     bio: profile.bio.trim(),
@@ -81,7 +131,13 @@ export function toPage(profile: MeProfile, links: HubLink[]): MePage {
       return handle ? [{ key, handle }] : [];
     }),
     podiumTitle: profile.podiumTitle.trim(),
-    podium: profile.podium.map((p) => p.trim()).filter(Boolean),
+    podium,
+    art: podium.map((title) => artCode(ideas.find((i) => same(i.title, title))?.image)),
+    now: profile.now?.trim() ?? "",
+    shape: profile.shape ?? 0,
+    backdrop: profile.backdrop ?? 0,
+    picture: (profile.showPicture && /([0-9a-f]{40})/.exec(player?.avatar ?? "")?.[1]) || "",
+    deadlock: (profile.showDeadlock && player?.id) || 0,
     links: links
       .filter((l) => profile.linkIds.includes(l.id))
       .map(({ title, url }) => ({ title, url })),
@@ -126,7 +182,7 @@ const MAX_JSON = 60_000;
 
 /** "1" is plain text, "2" is compressed so the QR code stays easy to scan. */
 export async function encodePage(page: MePage): Promise<string> {
-  const json = JSON.stringify([
+  const parts: unknown[] = [
     page.name,
     page.bio,
     page.emoji,
@@ -136,7 +192,16 @@ export async function encodePage(page: MePage): Promise<string> {
     page.podiumTitle,
     page.podium,
     page.links.map((l) => [l.title, l.url]),
-  ]);
+    page.now,
+    page.shape,
+    page.backdrop,
+    page.picture,
+    page.deadlock,
+    page.art.some(Boolean) ? page.art : 0,
+  ];
+  // Unused fields at the end only make the QR code denser
+  while (!parts[parts.length - 1]) parts.pop();
+  const json = JSON.stringify(parts);
   const bytes = new TextEncoder().encode(json);
   if (typeof CompressionStream === "undefined") return `1${toBase64Url(bytes)}`;
   const small = await pump(bytes, new CompressionStream("deflate-raw"));
@@ -159,13 +224,15 @@ export async function decodePage(text: string): Promise<MePage | null> {
     if (!Array.isArray(data)) return null;
     const str = (v: unknown, max: number) => (typeof v === "string" ? v.slice(0, max) : "");
     const list = (v: unknown, max: number): unknown[] => (Array.isArray(v) ? v.slice(0, max) : []);
+    const oneOf = (v: unknown, all: readonly unknown[]) =>
+      Number.isInteger(v) && all[v as number] ? (v as number) : 0;
     const name = str(data[0], 60);
     if (!name) return null;
     return {
       name,
       bio: str(data[1], 300),
       emoji: str(data[2], 16),
-      look: LOOKS[data[3] as number] ? (data[3] as number) : 0,
+      look: oneOf(data[3], LOOKS),
       discord: str(data[4], 60),
       socials: list(data[5], 20).flatMap((s) => {
         const [key, handle] = list(s, 2);
@@ -175,6 +242,15 @@ export async function decodePage(text: string): Promise<MePage | null> {
       }),
       podiumTitle: str(data[6], 40),
       podium: list(data[7], 3).map((p) => str(p, 60)).filter(Boolean),
+      now: str(data[9], 80),
+      shape: oneOf(data[10], SHAPES),
+      backdrop: oneOf(data[11], BACKDROPS),
+      picture: PICTURE.test(str(data[12], 40)) ? str(data[12], 40) : "",
+      deadlock:
+        Number.isInteger(data[13]) && (data[13] as number) > 0 && (data[13] as number) < 2 ** 32
+          ? (data[13] as number)
+          : 0,
+      art: list(data[14], 3).map((a) => (artUrl(str(a, 80)) ? str(a, 80) : "")),
       links: list(data[8], 40).flatMap((l) => {
         const [title, url] = list(l, 2);
         const address = normalizeUrl(str(url, 2_000));

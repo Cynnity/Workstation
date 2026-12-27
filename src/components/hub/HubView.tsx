@@ -1,6 +1,8 @@
 import { motion } from "motion/react";
 import type { Hub } from "@/hooks/useHub";
 import type { DueItem } from "@/lib/canvasImport";
+import type { Idea } from "@/lib/me";
+import type { DeadlockPlayer } from "@/types/games";
 import type { SavingsGoal } from "@/types/budget";
 import type { WorkspaceItem } from "@/types/records";
 import { CanvasSection } from "./CanvasSection";
@@ -21,6 +23,7 @@ export function HubView({
   tasks,
   goals,
   ideas,
+  player,
   onImportDue,
   onOpenTask,
   onSaveFor,
@@ -29,7 +32,8 @@ export function HubView({
   tasks: WorkspaceItem[];
   goals: SavingsGoal[];
   /** Titles to suggest for the podium */
-  ideas: string[];
+  ideas: Idea[];
+  player: DeadlockPlayer | null;
   onImportDue: (due: DueItem[]) => { added: number; changed: number };
   onOpenTask: (id: string) => void;
   onSaveFor: (goal: Omit<SavingsGoal, "id" | "saved">) => void;
@@ -50,7 +54,7 @@ export function HubView({
         <ClassesSection hub={hub} />
         <CanvasSection tasks={tasks} onImport={onImportDue} onOpenTask={onOpenTask} />
         <FinalGrade />
-        <MeSection hub={hub} ideas={ideas} />
+        <MeSection hub={hub} ideas={ideas} player={player} />
         <WifiSection hub={hub} />
       </motion.div>
     </motion.div>

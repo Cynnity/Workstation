@@ -21,6 +21,7 @@ const ITEMS: { id: TabId; label: string }[] = [
   { id: "planner", label: "Plan" },
   { id: "journal", label: "Journal" },
   { id: "cards", label: "Cards" },
+  { id: "games", label: "Games" },
 ];
 
 export function MobileBottomBar({

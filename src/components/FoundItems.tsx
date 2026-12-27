@@ -1,6 +1,7 @@
 import {
   BookOpen,
   CalendarCheck,
+  Gamepad2,
   Gift,
   GraduationCap,
   Layers,
@@ -27,6 +28,7 @@ const ICONS: Record<FoundKind, typeof Tv> = {
   link: Link2,
   class: GraduationCap,
   wish: Gift,
+  game: Gamepad2,
 };
 
 /** Already matched by the search itself, so the menu shouldn't filter them. */

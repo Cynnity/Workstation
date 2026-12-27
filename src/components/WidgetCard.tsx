@@ -10,6 +10,7 @@ import {
   CloudSun,
   Dumbbell,
   Flame,
+  Gamepad2,
   Hourglass,
   Layers,
   Maximize2,
@@ -28,6 +29,8 @@ import {
 import { getTodayDateKey, getTodayPrompt, WIDGET_CATALOG } from "@/config/widgets";
 import { AnimeWidget } from "@/components/anime/AnimeWidget";
 import { LinksWidget } from "@/components/hub/LinksWidget";
+import { GamesWidget } from "@/components/games/GamesWidget";
+import type { Games } from "@/hooks/useGames";
 import type { HubLink } from "@/types/hub";
 import { AnimatedNumber } from "@/components/AnimatedNumber";
 import { CountdownWidget } from "@/components/countdowns/CountdownWidget";
@@ -91,6 +94,8 @@ export interface LiveWidgetContext {
   onOpenCountdowns: () => void;
   cardCollection: CardCollection;
   onOpenCards: () => void;
+  games: Games;
+  onOpenGames: () => void;
   links: HubLink[];
   onOpenHub: () => void;
   feedErrors: { weather: boolean; anime: boolean };
@@ -160,6 +165,8 @@ function getWidgetIcon(type: WidgetType) {
       return PenLine;
     case "links":
       return Link2;
+    case "games":
+      return Gamepad2;
     case "habits":
       return Repeat;
     case "countdowns":
@@ -574,6 +581,9 @@ function WidgetPreviewBody({
           )}
         </div>
       );
+
+    case "games":
+      return <GamesWidget games={live.games} wide={size !== "1x1"} onOpen={live.onOpenGames} />;
 
     case "links":
       return (

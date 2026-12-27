@@ -3,27 +3,30 @@ import { ExternalLink, IdCard, QrCode, Share2 } from "lucide-react";
 import { useToast } from "@/components/ToastProvider";
 import { Button } from "@/components/ui/button";
 import type { Hub } from "@/hooks/useHub";
-import { encodePage, LOOKS, pageUrl, toPage } from "@/lib/me";
+import { encodePage, LOOKS, pageUrl, pictureUrl, toPage, type Idea, type MePage } from "@/lib/me";
+import type { DeadlockPlayer } from "@/types/games";
 import { MeDialog } from "./MeDialog";
 import { Panel, QUIET_BUTTON } from "./parts";
 import { QrDialog } from "./QrDialog";
 
-export function MeSection({ hub, ideas }: { hub: Hub; ideas: string[] }) {
+export function MeSection({ hub, ideas, player }: { hub: Hub; ideas: Idea[]; player: DeadlockPlayer | null }) {
   const { show } = useToast();
   const { me, links } = hub;
   const [open, setOpen] = useState<"edit" | "qr" | null>(null);
   const [url, setUrl] = useState("");
 
+  const page = me ? toPage(me, links, { ideas, player }) : null;
+  const json = page && JSON.stringify(page);
   useEffect(() => {
-    if (!me) return;
+    if (!json) return;
     let stale = false;
-    void encodePage(toPage(me, links)).then((code) => {
+    void encodePage(JSON.parse(json) as MePage).then((code) => {
       if (!stale) setUrl(pageUrl(code));
     });
     return () => {
       stale = true;
     };
-  }, [me, links]);
+  }, [json]);
 
   async function share() {
     // Phones have a share menu; elsewhere the link is copied
@@ -65,7 +68,11 @@ export function MeSection({ hub, ideas }: { hub: Hub; ideas: string[] }) {
               className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-[22px] font-semibold"
               style={{ backgroundColor: look.accent, color: look.to }}
             >
-              {me.emoji || [...me.name][0]?.toUpperCase()}
+              {page?.picture ? (
+                <img src={pictureUrl(page.picture)} alt="" className="h-full w-full rounded-full" />
+              ) : (
+                me.emoji || [...me.name][0]?.toUpperCase()
+              )}
             </span>
             <span className="min-w-0">
               <span className="block truncate text-[15px] font-semibold">{me.name}</span>
@@ -94,7 +101,7 @@ export function MeSection({ hub, ideas }: { hub: Hub; ideas: string[] }) {
           One link with your Discord, socials and favorites to send to people.
         </p>
       )}
-      {open === "edit" && <MeDialog hub={hub} ideas={ideas} onClose={() => setOpen(null)} />}
+      {open === "edit" && <MeDialog hub={hub} ideas={ideas} player={player} onClose={() => setOpen(null)} />}
       {open === "qr" && me && (
         <QrDialog title={me.name} hint="Scan it with a phone camera to open your page." text={url} onClose={() => setOpen(null)} />
       )}
