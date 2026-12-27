@@ -206,7 +206,8 @@ DAY 1 | 2027-04-10 | Tokyo (Asakusa & Akihabara)
 Rules:
 - Each DAY line: DAY <number> | <YYYY-MM-DD> | <City / Area>
 - Each stop line: <HH:MM> | <Title> | <Category> | <Cost in JPY integer> | <lat,lng> | <Short note> | <Name in Japanese> | <Address in Japanese>
-- After the days, list any flights, hotels and trains: BOOKING | <Flight, Hotel, Train or Other> | <Title> | <Confirmation code> | <YYYY-MM-DD> | <HH:MM> | <End date> | <Note>
+- After the days, list any flights, hotels, trains, buses and event tickets: BOOKING | <Flight, Hotel, Train, Bus, Event or Other> | <Title> | <Confirmation code> | <YYYY-MM-DD> | <HH:MM> | <End date> | <Note> | <Name in Japanese> | <Address in Japanese> | <Car and seat> | <"not booked" if it still has to be bought>
+- Below a day's stops, if you know it for sure, the last train back to the hotel: LAST_TRAIN | <HH:MM> | <Station it leaves from>
 - Then things to pack: PACK | <Group> | <Item>
 - Then things to do before and during the trip: TASK | <YYYY-MM-DD> | <HH:MM> | <Title> | <Details>
 - Then rules and ideas: NOTE | <Group> | <Text>
@@ -237,7 +238,7 @@ const names = (titles: string[]) =>
   (titles.length > 3 ? ` and ${titles.length - 3} more` : "");
 
 function parseBooking(line: string): TripBooking | null {
-  const [, type = "", title = "", confirmation = "", date = "", time = "", endDate = "", notes = "", nameJa = "", addressJa = ""] =
+  const [, type = "", title = "", confirmation = "", date = "", time = "", endDate = "", notes = "", nameJa = "", addressJa = "", seat = "", status = ""] =
     line.split("|").map((p) => p.trim());
   if (!title) return null;
   return {
@@ -248,6 +249,8 @@ function parseBooking(line: string): TripBooking | null {
     date: parseTripDate(date),
     time: parseTime24h(time),
     ...(parseTripDate(endDate) && { endDate: parseTripDate(endDate) }),
+    ...(seat && { seat }),
+    ...(/^not booked/i.test(status) && { pending: true }),
     ...(notes && { notes }),
     ...(nameJa && { nameJa }),
     ...(addressJa && { addressJa }),
@@ -307,6 +310,15 @@ export function parseTripTxt(rawText: string): ParsedTripResult {
     if (/^BOOKING\s*\|/i.test(line)) {
       const booking = parseBooking(line);
       if (booking) bookings.push(booking);
+      continue;
+    }
+    const last = line.match(/^LAST[ _]TRAIN\s*\|(.*)$/i);
+    if (last) {
+      const [time = "", from = "", notes = ""] = last[1].split("|").map((p) => p.trim());
+      const day: TripDay | undefined = days[days.length - 1];
+      if (day && from && parseTime24h(time)) {
+        day.lastTrain = { time: parseTime24h(time), from, ...(notes && { notes }) };
+      }
       continue;
     }
     const pack = line.match(/^PACK\s*\|\s*([^|]*)\|\s*(.+)$/i);

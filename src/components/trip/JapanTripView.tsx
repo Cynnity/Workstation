@@ -14,6 +14,7 @@ import {
   FileUp,
   Luggage,
   Map as MapIcon,
+  Moon,
   Navigation,
   Pencil,
   Plus,
@@ -27,12 +28,14 @@ import type { DueItem } from "@/lib/canvasImport";
 import { geocodeJapanPlace } from "@/lib/liveApis";
 import { getCurrentTripStatus } from "@/lib/today";
 import { formatClock } from "@/lib/when";
+import { directionsUrl } from "@/lib/travel";
 import { canExportTripIcs, downloadTripIcs } from "@/lib/tripIcs";
 import type { useJapanTrip } from "@/hooks/useJapanTrip";
 import {
   ALL_TRIP_CATEGORIES,
   TRIP_CATEGORY_COLORS,
   googleMapsUrl,
+  mapQuery,
   type TripCategory,
   type TripDay,
   type TripStop,
@@ -608,14 +611,14 @@ export function JapanTripView({ trip, onImportTasks }: JapanTripViewProps) {
                             return (
                               <div
                                 key={stop.id}
-                                onClick={() => setPickedStopId(stop.id)}
-                                className={`group flex cursor-pointer items-start justify-between gap-2.5 rounded-xl border px-3 py-2.5 transition-colors ${
+                                onClick={() => setPickedStopId(isFocused ? null : stop.id)}
+                                className={`group flex cursor-pointer flex-wrap items-start justify-between gap-x-2.5 rounded-xl border px-3 py-2.5 transition-colors ${
                                   isFocused
                                     ? "border-line/[0.24] bg-line/[0.06]"
                                     : "border-line/[0.06] bg-line/[0.02] hover:border-line/[0.14]"
                                 } ${stop.visited ? "opacity-60" : ""}`}
                               >
-                                <div className="flex min-w-0 items-start gap-2.5">
+                                <div className="flex min-w-0 flex-1 items-start gap-2.5">
                                   <button
                                     type="button"
                                     onClick={(e) => {
@@ -651,8 +654,9 @@ export function JapanTripView({ trip, onImportTasks }: JapanTripViewProps) {
                                       {/* Click bubbles to the row; the button makes it keyboard-reachable */}
                                       <button
                                         type="button"
-                                        title="Show on map"
-                                        className={`max-w-full truncate rounded text-left text-[13px] font-medium text-ink ${
+                                        title={isFocused ? "Close" : "Show details and map"}
+                                        aria-expanded={isFocused}
+                                        className={`max-w-full rounded ${isFocused ? "" : "truncate"} text-left text-[13px] font-medium text-ink ${
                                           stop.visited ? "line-through" : ""
                                         }`}
                                       >
@@ -678,7 +682,7 @@ export function JapanTripView({ trip, onImportTasks }: JapanTripViewProps) {
                                         </span>
                                       )}
                                     </div>
-                                    {stop.notes && (
+                                    {stop.notes && !isFocused && (
                                       <p className="mt-1 line-clamp-2 text-[11px] text-ink-soft">
                                         {stop.notes}
                                       </p>
@@ -746,9 +750,44 @@ export function JapanTripView({ trip, onImportTasks }: JapanTripViewProps) {
                                     <Trash2 className="h-3 w-3" />
                                   </button>
                                 </div>
+
+                                {isFocused && (
+                                  // Selecting text in here shouldn't close the stop
+                                  <div
+                                    onClick={(e) => e.stopPropagation()}
+                                    className="mt-2 w-full cursor-auto space-y-2 pl-7.5 text-[13px] leading-relaxed text-ink-soft select-text"
+                                  >
+                                    {stop.notes && <p>{stop.notes}</p>}
+                                    {stop.nameJa && (
+                                      <p lang="ja">
+                                        {stop.nameJa}
+                                        {stop.addressJa && (
+                                          <span className="block text-[12px]">{stop.addressJa}</span>
+                                        )}
+                                      </p>
+                                    )}
+                                    <a
+                                      href={directionsUrl(mapQuery(stop, day.city))}
+                                      target="_blank"
+                                      rel="noreferrer"
+                                      className="inline-flex h-10 items-center gap-2 rounded-lg border border-line/[0.12] bg-line/[0.04] px-3 font-medium text-ink select-none hover:bg-line/[0.08]"
+                                    >
+                                      <Navigation className="h-3.5 w-3.5" />
+                                      Directions
+                                    </a>
+                                  </div>
+                                )}
                               </div>
                             );
                           })
+                        )}
+                        {day.lastTrain && (
+                          <p className="flex items-center gap-2 px-3 pt-1 text-[12px] text-ink-soft">
+                            <Moon className="h-3.5 w-3.5 shrink-0" />
+                            <span>
+                              Last train home {formatClock(day.lastTrain.time)} from {day.lastTrain.from}
+                            </span>
+                          </p>
                         )}
                       </div>
                     )}

@@ -40,6 +40,9 @@ const airports = (b: TripBooking) =>
 const bookingKey = (b: TripBooking) =>
   [b.type, b.date, airports(b).join() || b.title.trim().toLowerCase()].join("|");
 
+const filledIn = (b: TripBooking): Partial<TripBooking> =>
+  Object.fromEntries(Object.entries(b).filter(([, value]) => value));
+
 /** Importing again updates bookings, and never empties what was filled in by hand. */
 export function mergeBookings(current: TripBooking[], incoming: TripBooking[]): TripBooking[] {
   const updates = new Map(incoming.map((b) => [bookingKey(b), b]));
@@ -47,10 +50,25 @@ export function mergeBookings(current: TripBooking[], incoming: TripBooking[]): 
     const update = updates.get(bookingKey(b));
     if (!update) return b;
     updates.delete(bookingKey(b));
-    const filled = Object.entries(update).filter(([, value]) => value);
-    return { ...b, ...Object.fromEntries(filled), id: b.id };
+    // Once it's booked, a plan from before that only fills in the blanks
+    if (update.pending && !b.pending) return { ...update, ...filledIn(b), pending: undefined, id: b.id };
+    return { ...b, ...filledIn(update), pending: update.pending, id: b.id };
   });
   return sortBookings([...kept, ...updates.values()]);
+}
+
+/** Importing again keeps what was ticked off, and last trains added by hand. */
+export function keepProgress(current: TripDay[], incoming: TripDay[]): TripDay[] {
+  return incoming.map((day) => {
+    const before = current.filter((d) => d.date && d.date === day.date);
+    const visited = before.flatMap((d) => d.stops.filter((s) => s.visited).map((s) => s.title));
+    const lastTrain = day.lastTrain ?? before[0]?.lastTrain;
+    return {
+      ...day,
+      stops: day.stops.map((s) => (visited.includes(s.title) ? { ...s, visited: true } : s)),
+      ...(lastTrain && { lastTrain }),
+    };
+  });
 }
 
 /** Adds the lines that aren't there yet, under their heading. */

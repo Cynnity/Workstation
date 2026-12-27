@@ -117,3 +117,21 @@ NOTE | Rules | One plan a day`);
     expect(days.map((d) => d.stops.length)).toEqual([1, 1, 1]);
   });
 });
+
+describe("last trains and tickets", () => {
+  it("reads them from the file", () => {
+    const { days, bookings, totalStops } = parseTripTxt(`DAY 1 | 2027-04-10 | Tokyo
+09:00 | Senso-ji | Sightseeing | 0 | 35.7148,139.7967 | Early
+LAST_TRAIN | 00:05 | Ueno | Platform 1
+DAY 2 | 2027-04-11 | Tokyo
+LAST_TRAIN | soon | Ueno
+BOOKING | Bus | Nagoya to Takayama | | 2027-04-12 | 08:40 | | Back row | | | Seat 4A | not booked
+BOOKING | Event | Concert | AB1 | 2027-04-13 | 17:00 | | | | | | booked`);
+    expect(totalStops).toBe(1);
+    expect(days[0].lastTrain).toEqual({ time: "00:05", from: "Ueno", notes: "Platform 1" });
+    expect(days[1].lastTrain).toBeUndefined();
+    expect(bookings[0]).toMatchObject({ type: "Bus", seat: "Seat 4A", pending: true, notes: "Back row" });
+    expect(bookings[1].type).toBe("Event");
+    expect(bookings[1].pending).toBeUndefined();
+  });
+});

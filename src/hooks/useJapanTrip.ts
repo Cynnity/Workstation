@@ -3,11 +3,12 @@ import { usePersistedState } from "@/hooks/usePersistedState";
 import { useToast } from "@/components/ToastProvider";
 import { makeId } from "@/lib/id";
 import { removeById } from "@/lib/removeById";
-import { mergeBookings, mergeNotes, sortBookings, updateTripStop, type StopPatch } from "@/lib/tripEdits";
+import { keepProgress, mergeBookings, mergeNotes, sortBookings, updateTripStop, type StopPatch } from "@/lib/tripEdits";
 import { createStarterJapanTrip, guessCoords } from "@/lib/tripParser";
 import {
   TRIP_DAY_COLORS,
   type JapanTripState,
+  type LastTrain,
   type TripBooking,
   type TripCategory,
   type TripDay,
@@ -286,6 +287,16 @@ export function useJapanTrip(onActivity?: () => void) {
     [persist],
   );
 
+  const setLastTrain = useCallback(
+    (dayId: string, lastTrain: LastTrain | undefined) => {
+      persist((prev) => ({
+        ...prev,
+        days: prev.days.map((d) => (d.id === dayId ? { ...d, lastTrain } : d)),
+      }));
+    },
+    [persist],
+  );
+
   const deleteDay = useCallback(
     (dayId: string) => {
       persist((prev) => ({
@@ -398,7 +409,7 @@ export function useJapanTrip(onActivity?: () => void) {
             expenses: prev.expenses.filter((e) => !SAMPLE_EXPENSES.includes(e.id)),
             tripName: meta?.tripName ?? prev.tripName,
             totalBudgetUsd: meta?.budgetUsd ?? prev.totalBudgetUsd,
-            days: importedDays.map((d, i) => ({
+            days: keepProgress(prev.days, importedDays).map((d, i) => ({
               ...d,
               dayNumber: i + 1,
               color: TRIP_DAY_COLORS[i % TRIP_DAY_COLORS.length],
@@ -441,6 +452,7 @@ export function useJapanTrip(onActivity?: () => void) {
     deletePacking,
     moveStop,
     addDay,
+    setLastTrain,
     deleteDay,
     addExpense,
     deleteExpense,

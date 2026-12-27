@@ -21,10 +21,12 @@ import {
   hotelFor,
   nextStop,
   TAXI_PHRASE,
+  tonightsLastTrain,
 } from "@/lib/travel";
 import { formatClock, formatDay } from "@/lib/when";
 import { ALL_TRIP_CATEGORIES, mapQuery, type TripCategory } from "@/types/trip";
 import { FIELD } from "./formStyles";
+import { LastTrainBanner, LastTrainRow } from "./LastTrain";
 import { TripNotes } from "./TripNotes";
 import {
   JapaneseCard,
@@ -50,6 +52,7 @@ export function TravelDay({ trip }: TravelDayProps) {
   const travelling = status?.phase === "during";
 
   const [pickedId, setPickedId] = useState<string | null>(null);
+  const [openStopId, setOpenStopId] = useState<string | null>(null);
   const [card, setCard] = useState<JapaneseCardContent | null>(null);
   const [preparing, setPreparing] = useState<string | null>(null);
   const [yen, setYen] = useState("");
@@ -71,6 +74,7 @@ export function TravelDay({ trip }: TravelDayProps) {
 
   const index = state.days.indexOf(day);
   const next = nextStop(day);
+  const tonight = tonightsLastTrain(state.days, now);
   const visited = day.stops.filter((s) => s.visited).length;
   const bookings = state.bookings ?? [];
   const hotel = hotelFor(bookings, day.date);
@@ -144,6 +148,14 @@ export function TravelDay({ trip }: TravelDayProps) {
 
   return (
     <div className="mx-auto max-w-2xl space-y-4">
+      {tonight?.day.lastTrain && (
+        <LastTrainBanner
+          dayId={tonight.day.id}
+          lastTrain={tonight.day.lastTrain}
+          minutes={tonight.minutes}
+        />
+      )}
+
       <div className="flex items-center gap-2">
         <button
           type="button"
@@ -241,17 +253,24 @@ export function TravelDay({ trip }: TravelDayProps) {
             {day.stops
               .filter((stop) => stop !== next)
               .map((stop) => (
-                <li key={stop.id} className="flex min-h-11 items-center gap-3">
-                  <span className="w-16 shrink-0 text-[12px] text-ink-muted tabular-nums">
-                    {stop.time && formatClock(stop.time)}
-                  </span>
-                  <span
-                    className={`min-w-0 flex-1 truncate text-[14px] ${
-                      stop.visited ? "text-ink-muted line-through" : "text-ink"
-                    }`}
+                <li key={stop.id} className="flex min-h-11 flex-wrap items-center gap-x-3">
+                  <button
+                    type="button"
+                    aria-expanded={openStopId === stop.id}
+                    onClick={() => setOpenStopId(openStopId === stop.id ? null : stop.id)}
+                    className="flex min-h-11 min-w-0 flex-1 items-center gap-3 rounded-lg text-left"
                   >
-                    {stop.title}
-                  </span>
+                    <span className="w-16 shrink-0 text-[12px] text-ink-muted tabular-nums">
+                      {stop.time && formatClock(stop.time)}
+                    </span>
+                    <span
+                      className={`min-w-0 flex-1 text-[14px] ${openStopId === stop.id ? "" : "truncate"} ${
+                        stop.visited ? "text-ink-muted line-through" : "text-ink"
+                      }`}
+                    >
+                      {stop.title}
+                    </span>
+                  </button>
                   {stop.visited ? (
                     <button
                       type="button"
@@ -271,10 +290,30 @@ export function TravelDay({ trip }: TravelDayProps) {
                       <Languages className="h-4 w-4" />
                     </button>
                   )}
+                  {openStopId === stop.id && (
+                    <div className="w-full pb-3 pl-19 text-[13px] leading-relaxed text-ink-soft">
+                      {stop.notes && <p className="select-text">{stop.notes}</p>}
+                      {stop.costJpy > 0 && <p>About ¥{stop.costJpy.toLocaleString()}</p>}
+                      <a
+                        href={directionsUrl(mapQuery(stop, day.city))}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="mt-2 inline-flex h-10 items-center gap-2 rounded-lg border border-line/[0.12] bg-line/[0.04] px-3 font-medium text-ink hover:bg-line/[0.08]"
+                      >
+                        <Navigation className="h-3.5 w-3.5" />
+                        Directions
+                      </a>
+                    </div>
+                  )}
                 </li>
               ))}
           </ol>
         )}
+        <LastTrainRow
+          key={day.id}
+          day={day}
+          onSave={(lastTrain) => trip.setLastTrain(day.id, lastTrain)}
+        />
       </section>
 
       {(hotel || others.length > 0) && (
@@ -308,9 +347,14 @@ export function TravelDay({ trip }: TravelDayProps) {
               key={b.id}
               className="mt-3 flex items-center justify-between gap-3 text-[13px] first:mt-0"
             >
-              <span className="min-w-0 truncate text-ink">
+              <span className="min-w-0 text-ink">
                 {b.time && `${formatClock(b.time)} · `}
                 {b.title}
+                {(b.seat || b.pending) && (
+                  <span className={`block text-[12px] ${b.pending ? "text-warn" : "text-ink-soft"}`}>
+                    {b.pending ? "Not booked yet" : b.seat}
+                  </span>
+                )}
               </span>
               <span className="shrink-0 font-mono text-ink-soft select-text">
                 {b.confirmation}

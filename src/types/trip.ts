@@ -23,6 +23,14 @@ export interface TripStop {
   addressJa?: string;
 }
 
+/** The last way back to the hotel, checked for that date */
+export interface LastTrain {
+  /** Japan time. Before 05:00 means after midnight, still the same night out. */
+  time: string;
+  from: string;
+  notes?: string;
+}
+
 export interface TripDay {
   id: string;
   dayNumber: number;
@@ -31,6 +39,7 @@ export interface TripDay {
   city: string;
   color: string;
   stops: TripStop[];
+  lastTrain?: LastTrain;
 }
 
 export interface TripExpense {
@@ -43,12 +52,14 @@ export interface TripExpense {
   createdAt: number;
 }
 
-export type TripBookingType = "Flight" | "Hotel" | "Train" | "Other";
+export type TripBookingType = "Flight" | "Hotel" | "Train" | "Bus" | "Event" | "Other";
 
 export const TRIP_BOOKING_TYPES: TripBookingType[] = [
   "Flight",
   "Hotel",
   "Train",
+  "Bus",
+  "Event",
   "Other",
 ];
 
@@ -64,6 +75,10 @@ export interface TripBooking {
   time: string;
   /** Check-out or arrival date */
   endDate?: string;
+  /** As printed, e.g. "Car 5, seat 12E" */
+  seat?: string;
+  /** Planned, but not bought yet */
+  pending?: boolean;
   notes?: string;
   nameJa?: string;
   addressJa?: string;

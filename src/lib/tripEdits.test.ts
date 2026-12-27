@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { MAX_OFFLINE_TILES, offlineTiles, tileAt } from "./mapTiles";
 import { mapCacheKey, offlineAreaKey } from "./offlineMap";
 import { removeById } from "./removeById";
-import { mergeBookings, mergeNotes, sortBookings, updateTripStop } from "./tripEdits";
+import { keepProgress, mergeBookings, mergeNotes, sortBookings, updateTripStop } from "./tripEdits";
 import { buildTripIcs, canExportTripIcs } from "./tripIcs";
 import type { JapanTripState, TripBooking, TripDay } from "@/types/trip";
 
@@ -173,5 +173,37 @@ describe("offline map", () => {
     expect(offlineAreaKey([{ lat: 35.6811, lng: 139.7671 }])).toBe(
       offlineAreaKey([{ lat: 35.6812, lng: 139.7672 }]),
     );
+  });
+});
+
+describe("importing again during the trip", () => {
+  const train = (patch: Partial<TripBooking>): TripBooking => ({
+    id: "mine", type: "Train", title: "Tokyo to Kyoto", confirmation: "", date: "2027-04-12", time: "09:00", ...patch,
+  });
+
+  it("keeps a booked train when the file still has the plan", () => {
+    const [merged] = mergeBookings(
+      [train({ time: "10:12", seat: "Car 5, seat 1E" })],
+      [train({ id: "new", pending: true, notes: "Window side" })],
+    );
+    expect(merged).toMatchObject({ id: "mine", time: "10:12", seat: "Car 5, seat 1E", notes: "Window side" });
+    expect(merged.pending).toBeFalsy();
+  });
+
+  it("marks a plan as booked when the file says so", () => {
+    const [merged] = mergeBookings([train({ pending: true })], [train({ id: "new", time: "10:12", confirmation: "AB1" })]);
+    expect(merged).toMatchObject({ id: "mine", time: "10:12", confirmation: "AB1" });
+    expect(merged.pending).toBeFalsy();
+  });
+
+  it("keeps ticked-off stops and last trains by date", () => {
+    const lastTrain = { time: "00:10", from: "Ueno" };
+    const day = (patch: Partial<TripDay>): TripDay => ({ ...days[0], date: "2027-04-12", ...patch });
+    const fresh = [{ ...stop("a"), id: "n1", visited: false }, { ...stop("z"), id: "n2", visited: false }];
+    const [kept] = keepProgress([day({ lastTrain })], [day({ id: "new", stops: fresh })]);
+    expect(kept.stops.map((s) => s.visited)).toEqual([true, false]);
+    expect(kept).toMatchObject({ id: "new", lastTrain });
+    // Without a date there's no telling whether it is the same day
+    expect(keepProgress(days, [{ ...days[0], stops: fresh }])[0].stops[0].visited).toBe(false);
   });
 });

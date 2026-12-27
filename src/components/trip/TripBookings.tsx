@@ -1,11 +1,13 @@
 import { useState } from "react";
 import {
   BedDouble,
+  Bus,
   Check,
   Copy,
   Pencil,
   Plane,
   Plus,
+  PartyPopper,
   Ticket,
   TrainFront,
   Trash2,
@@ -23,6 +25,7 @@ import {
   type TripBooking,
   type TripBookingType,
 } from "@/types/trip";
+import { getTodayDateKey } from "@/config/widgets";
 import { formatClock } from "@/lib/when";
 import { FIELD, LABEL } from "./formStyles";
 import { JapaneseFields } from "./JapaneseFields";
@@ -34,8 +37,13 @@ const ICONS: Record<
   Flight: Plane,
   Hotel: BedDouble,
   Train: TrainFront,
+  Bus,
+  Event: PartyPopper,
   Other: Ticket,
 };
+
+/** A long list would push the days far down the page on a phone */
+const SHORT_LIST = 5;
 
 const EMPTY: Omit<TripBooking, "id"> = {
   type: "Flight",
@@ -60,10 +68,23 @@ interface TripBookingsProps {
   onDelete: (id: string) => void;
 }
 
-/** Flights, hotels and passes, with codes ready to show at the desk. */
+/** Flights, hotels, trains and tickets, with codes ready to show at the desk. */
 export function TripBookings({ bookings, onSave, onDelete }: TripBookingsProps) {
   const [draft, setDraft] = useState<Draft | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [showAll, setShowAll] = useState(false);
+
+  const today = getTodayDateKey();
+  const upcoming = bookings.filter((b) => !b.date || (b.endDate || b.date) >= today);
+  const unbooked = bookings.filter((b) => b.pending).length;
+  // What still has to be bought is never hidden
+  const nextUp = (upcoming.length > 0 ? upcoming : bookings)
+    .filter((b) => !b.pending)
+    .slice(0, Math.max(2, SHORT_LIST - unbooked));
+  const short = bookings.filter((b) => b.pending || nextUp.includes(b));
+  // One hidden row isn't worth a button
+  const canShorten = bookings.length > short.length + 1;
+  const shown = canShorten && !showAll ? short : bookings;
 
   async function handleCopy(booking: TripBooking) {
     try {
@@ -93,17 +114,22 @@ export function TripBookings({ bookings, onSave, onDelete }: TripBookingsProps) 
       style={{ backgroundColor: "var(--bg-card)" }}
     >
       <div className="flex items-center justify-between gap-2 pl-1">
-        <h2 className="text-[13px] font-semibold text-ink">Bookings</h2>
+        <h2 className="text-[13px] font-semibold text-ink">
+          Bookings
+          {unbooked > 0 && (
+            <span className="ml-2 text-[11px] font-normal text-warn">{unbooked} still to book</span>
+          )}
+        </h2>
         {addButton}
       </div>
 
       {bookings.length === 0 ? (
         <p className="px-1 pb-1.5 text-[11px] text-ink-muted">
-          Keep flights, hotels and confirmation codes here.
+          Keep flights, hotels, trains and tickets here.
         </p>
       ) : (
         <ul className="divide-y divide-line/[0.06]">
-          {bookings.map((booking) => {
+          {shown.map((booking) => {
             const Icon = ICONS[booking.type] ?? Ticket;
             const when = [
               booking.date && formatDay(booking.date),
@@ -121,7 +147,13 @@ export function TripBookings({ bookings, onSave, onDelete }: TripBookingsProps) 
                   <div className="truncate text-[13px] font-medium text-ink">
                     {booking.title}
                   </div>
-                  <div className="text-[11px] text-ink-muted">{when || "No date yet"}</div>
+                  <div className="text-[11px] text-ink-muted">
+                    {when || "No date yet"}
+                    {booking.pending && <span className="text-warn"> · Not booked yet</span>}
+                  </div>
+                  {booking.seat && (
+                    <div className="text-[12px] font-medium text-ink select-text">{booking.seat}</div>
+                  )}
                   {booking.notes && (
                     <p className="mt-0.5 text-[11px] text-ink-soft select-text">{booking.notes}</p>
                   )}
@@ -165,6 +197,16 @@ export function TripBookings({ bookings, onSave, onDelete }: TripBookingsProps) 
           })}
         </ul>
       )}
+      {canShorten && (
+        <button
+          type="button"
+          aria-expanded={showAll}
+          onClick={() => setShowAll(!showAll)}
+          className="h-9 w-full rounded-lg text-[12px] font-medium text-ink-soft hover:bg-line/[0.05] hover:text-ink"
+        >
+          {showAll ? "Show fewer" : `Show all ${bookings.length} bookings`}
+        </button>
+      )}
 
       <Dialog open={draft !== null} onOpenChange={(o) => !o && setDraft(null)}>
         <DialogContent className="max-h-[90dvh] overflow-y-auto border-line/[0.1] bg-sidebar text-ink sm:max-w-md">
@@ -186,6 +228,8 @@ export function TripBookings({ bookings, onSave, onDelete }: TripBookingsProps) 
                   confirmation: draft.confirmation.trim(),
                   notes: draft.notes?.trim() || undefined,
                   endDate: draft.endDate || undefined,
+                  seat: draft.seat?.trim() || undefined,
+                  pending: draft.pending || undefined,
                   nameJa: draft.nameJa?.trim() || undefined,
                   addressJa: draft.addressJa?.trim() || undefined,
                 });
@@ -288,7 +332,29 @@ function BookingForm({
             className={FIELD}
           />
         </label>
+        {!isHotel && (
+          <label className="block min-w-0">
+            <span className={LABEL}>Seat</span>
+            <input
+              type="text"
+              autoComplete="off"
+              value={draft.seat ?? ""}
+              onChange={(e) => set({ seat: e.target.value })}
+              placeholder="e.g. Car 5, seat 12E"
+              className={FIELD}
+            />
+          </label>
+        )}
       </div>
+      <label className="flex min-h-10 items-center gap-2.5 text-[13px] text-ink">
+        <input
+          type="checkbox"
+          checked={!draft.pending}
+          onChange={(e) => set({ pending: !e.target.checked })}
+          className="h-4 w-4 accent-[var(--ws-accent)]"
+        />
+        Booked
+      </label>
       <label className="block">
         <span className={LABEL}>Notes</span>
         <textarea

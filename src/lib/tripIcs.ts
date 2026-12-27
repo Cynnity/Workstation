@@ -134,7 +134,9 @@ export function buildTripIcs(trip: JapanTripState): string {
     if (start === null) continue;
     const end = Math.max(start, parseDate(booking.endDate ?? "") ?? start);
     const description = [
+      booking.pending && "Not booked yet",
       booking.confirmation && `Confirmation: ${booking.confirmation}`,
+      booking.seat && `Seat: ${booking.seat}`,
       booking.notes,
     ]
       .filter(Boolean)

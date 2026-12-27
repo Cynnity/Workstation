@@ -35,6 +35,27 @@ export function hotelFor(
     .reduce<TripBooking | null>((best, b) => (best && best.date > b.date ? best : b), null);
 }
 
+const MINUTE = 60_000;
+
+/** When it leaves, as a timestamp. Trip days are Japan dates, wherever the phone thinks it is. */
+export function lastTrainAt(day: TripDay): number | null {
+  if (!day.lastTrain) return null;
+  const at = Date.parse(`${day.date}T${day.lastTrain.time}:00+09:00`);
+  if (!Number.isFinite(at)) return null;
+  return day.lastTrain.time < "05:00" ? at + 24 * 60 * MINUTE : at;
+}
+
+/** Tonight's, from six hours before it leaves. It can still belong to yesterday's date. */
+export function tonightsLastTrain(days: TripDay[], now: number): { day: TripDay; minutes: number } | null {
+  for (const day of days) {
+    const at = lastTrainAt(day);
+    if (at !== null && at - now <= 360 * MINUTE && now - at < 30 * MINUTE) {
+      return { day, minutes: Math.floor((at - now) / MINUTE) };
+    }
+  }
+  return null;
+}
+
 export function directionsUrl(place: string): string {
   return `https://www.google.com/maps/dir/?api=1&travelmode=transit&destination=${encodeURIComponent(place)}`;
 }

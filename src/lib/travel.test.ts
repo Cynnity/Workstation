@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bookingsOn, dailyYen, hotelFor, nextStop, placeName, toJapanesePlace } from "./travel";
+import { bookingsOn, dailyYen, hotelFor, lastTrainAt, nextStop, placeName, toJapanesePlace, tonightsLastTrain } from "./travel";
 import type { TripBooking, TripDay } from "@/types/trip";
 
 const booking = (id: string, extra: Partial<TripBooking>) =>
@@ -84,5 +84,29 @@ describe("toJapanesePlace", () => {
 
   it("rejects places without a Japanese name", () => {
     expect(toJapanesePlace({ name: "Bar Goto", display_name: "Bar Goto, 東京" })).toBeNull();
+  });
+});
+
+describe("last train", () => {
+  const day = (date: string, time?: string): TripDay => ({
+    id: date, dayNumber: 1, date, city: "", color: "", stops: [],
+    ...(time && { lastTrain: { time, from: "Ueno" } }),
+  });
+  const japan = (local: string) => Date.parse(`${local}:00+09:00`);
+
+  it("after midnight belongs to the night before", () => {
+    expect(lastTrainAt(day("2027-04-10", "00:05"))).toBe(japan("2027-04-11T00:05"));
+    expect(lastTrainAt(day("2027-04-10", "23:41"))).toBe(japan("2027-04-10T23:41"));
+    expect(lastTrainAt(day("", "23:41"))).toBeNull();
+    expect(lastTrainAt(day("2027-04-10"))).toBeNull();
+  });
+
+  it("counts down in the evening and over midnight", () => {
+    const list = [day("2027-04-10", "00:05"), day("2027-04-11", "23:41")];
+    expect(tonightsLastTrain(list, japan("2027-04-10T17:00"))).toBeNull();
+    expect(tonightsLastTrain(list, japan("2027-04-10T23:05"))?.minutes).toBe(60);
+    expect(tonightsLastTrain(list, japan("2027-04-11T00:01"))).toMatchObject({ day: list[0], minutes: 4 });
+    expect(tonightsLastTrain(list, japan("2027-04-11T00:10"))?.minutes).toBeLessThan(0);
+    expect(tonightsLastTrain(list, japan("2027-04-11T00:40"))).toBeNull();
   });
 });
