@@ -23,8 +23,10 @@ import {
 import { useConfirm } from "@/components/ConfirmDialog";
 import { Button } from "@/components/ui/button";
 import { useNow } from "@/hooks/useNow";
+import type { DueItem } from "@/lib/canvasImport";
 import { geocodeJapanPlace } from "@/lib/liveApis";
 import { getCurrentTripStatus } from "@/lib/today";
+import { formatClock } from "@/lib/when";
 import { canExportTripIcs, downloadTripIcs } from "@/lib/tripIcs";
 import type { useJapanTrip } from "@/hooks/useJapanTrip";
 import {
@@ -43,12 +45,15 @@ import { TravelDay } from "./TravelDay";
 import { TripBookings } from "./TripBookings";
 import { TripBudgetPanel } from "./TripBudgetPanel";
 import { TripImportDialog } from "./TripImportDialog";
+import { TripNotes } from "./TripNotes";
 
 interface JapanTripViewProps {
   trip: ReturnType<typeof useJapanTrip>;
+  /** Puts to-dos in the planner and returns how to undo that */
+  onImportTasks: (tasks: DueItem[]) => () => void;
 }
 
-export function JapanTripView({ trip }: JapanTripViewProps) {
+export function JapanTripView({ trip, onImportTasks }: JapanTripViewProps) {
   const { state, stats } = trip;
   const [subTab, setSubTab] = useState<
     "travel" | "itinerary" | "packing" | "budget"
@@ -461,9 +466,19 @@ export function JapanTripView({ trip }: JapanTripViewProps) {
                             Day {day.dayNumber} · {day.city}
                           </div>
                           <div className="font-mono text-[10px] text-ink-muted">
-                            {day.date || "Unscheduled"} · {day.stops.length}{" "}
-                            stops · ¥{dayCost.toLocaleString()} (~$
-                            {Math.round(dayCost / (state.jpyPerUsd || 151.5))})
+                            {day.date
+                              ? new Date(`${day.date}T12:00:00`).toLocaleDateString(undefined, {
+                                  weekday: "short",
+                                  month: "short",
+                                  day: "numeric",
+                                })
+                              : "Unscheduled"}{" "}
+                            ·{" "}
+                            {day.stops.length === 0
+                              ? "open"
+                              : `${day.stops.length} ${day.stops.length === 1 ? "stop" : "stops"}`}
+                            {dayCost > 0 &&
+                              ` · ¥${dayCost.toLocaleString()} (~$${Math.round(dayCost / (state.jpyPerUsd || 151.5))})`}
                           </div>
                         </div>
                       </button>
@@ -656,7 +671,7 @@ export function JapanTripView({ trip }: JapanTripViewProps) {
                                       </span>
                                     </div>
                                     <div className="mt-0.5 flex flex-wrap items-center gap-2 font-mono text-[10px] text-ink-muted">
-                                      {stop.time && <span>{stop.time}</span>}
+                                      {stop.time && <span>{formatClock(stop.time)}</span>}
                                       {stop.costJpy > 0 && (
                                         <span>
                                           ¥{stop.costJpy.toLocaleString()}
@@ -741,6 +756,8 @@ export function JapanTripView({ trip }: JapanTripViewProps) {
                 );
               })}
             </div>
+
+            {selectedDayId === null && <TripNotes notes={state.notes ?? ""} onSave={trip.setNotes} />}
           </div>
 
           {/* Map: pinned above the list on phones, beside it on desktop */}
@@ -770,7 +787,12 @@ export function JapanTripView({ trip }: JapanTripViewProps) {
         open={importOpen}
         onOpenChange={setImportOpen}
         currentStopCount={stats.totalStops}
-        onImport={trip.importDays}
+        onImport={(days, mode, meta) =>
+          trip.importDays(days, mode, {
+            ...meta,
+            onUndo: meta?.tasks?.length ? onImportTasks(meta.tasks) : undefined,
+          })
+        }
       />
     </motion.div>
   );

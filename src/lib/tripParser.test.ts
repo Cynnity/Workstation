@@ -82,6 +82,25 @@ PACK | Documents | Passport`);
     ]);
   });
 
+  it("keeps free days and reads to-dos and notes", () => {
+    const trip = parseTripTxt(`DAY 1 | 2028-05-04 | Tokyo
+DAY 2 | 2028-05-05 | Tokyo
+10:30 | Museum | Activity | 0 | 35.65,139.79 |
+ | To Kyoto | Transit | 0 | 34.98,135.75 | Seat E
+TASK | 2028-04-20 | | Call the airline | Ask about seats
+TASK | 2028-05-01 | 6:40 AM | Check in
+NOTE | Rules | No taxis
+NOTE | Ideas | Haircut
+NOTE | Rules | One plan a day`);
+    expect(trip.days.map((d) => [d.date, d.stops.length])).toEqual([["2028-05-04", 0], ["2028-05-05", 2]]);
+    expect(trip.days[1].stops[1]).toMatchObject({ time: "", title: "To Kyoto", category: "Transit", lat: 34.98, notes: "Seat E" });
+    expect(trip.tasks).toEqual([
+      { id: "trip-Call-the-airline", title: "Call the airline", date: "2028-04-20", details: "Ask about seats" },
+      { id: "trip-Check-in", title: "Check in", date: "2028-05-01", time: "06:40", details: "" },
+    ]);
+    expect(trip.notes).toBe("Rules\n- No taxis\n- One plan a day\n\nIdeas\n- Haircut");
+  });
+
   it("understands headings the way Gemini writes them", () => {
     const { days } = parseTripTxt(`Here is your trip!
 ### **Day 1: Friday, April 9, 2027 - Arrival in Tokyo**

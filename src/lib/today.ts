@@ -84,7 +84,7 @@ export type TripStatus =
   | { phase: "gap"; day: TripDay }
   | { phase: "after" };
 
-/** `today` should be the date in Japan. Null when no day has a date yet. */
+/** Null when no day has a date yet. */
 export function getTripStatus(
   days: TripDay[],
   today: string,
@@ -108,23 +108,15 @@ export function getTripStatus(
   return { phase: "gap", day: next };
 }
 
-export function dateInTokyo(now = Date.now()): string {
-  // The Swedish format is YYYY-MM-DD
-  return new Date(now).toLocaleDateString("sv-SE", { timeZone: "Asia/Tokyo" });
-}
-
 /**
- * Follows Japan's date once the trip starts. Until then you're still at home, so
- * the countdown uses your own date, like every other countdown.
+ * Goes by the device's own date. Phones switch to Japan time on landing, and the
+ * days spent getting there and back are on the date at home.
  */
 export function getCurrentTripStatus(
   days: TripDay[],
   now = Date.now(),
 ): TripStatus | null {
-  const status = getTripStatus(days, dateInTokyo(now));
-  return status?.phase === "before"
-    ? getTripStatus(days, getTodayDateKey(new Date(now)))
-    : status;
+  return getTripStatus(days, getTodayDateKey(new Date(now)));
 }
 
 export interface WeekRange {

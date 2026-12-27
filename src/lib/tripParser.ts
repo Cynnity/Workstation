@@ -1,9 +1,11 @@
 import { getTodayDateKey } from "@/config/widgets";
+import { idFor, type DueItem } from "@/lib/canvasImport";
 import { makeId } from "@/lib/id";
 import {
   ALL_TRIP_CATEGORIES,
   TRIP_BOOKING_TYPES,
   TRIP_DAY_COLORS,
+  isInJapan,
   type JapanTripState,
   type TripBooking,
   type TripCategory,
@@ -186,9 +188,6 @@ function parseLatLng(raw: string): [number, number] | null {
   return [lat, lng];
 }
 
-const isInJapan = ([lat, lng]: [number, number]) =>
-  lat > 20 && lat < 46 && lng > 122 && lng < 154;
-
 /**
  * Exact copy-paste prompt for Gemini so it outputs a 100% structured .txt file
  * ready to import straight into Workstation's Japan Trip module.
@@ -209,6 +208,9 @@ Rules:
 - Each stop line: <HH:MM> | <Title> | <Category> | <Cost in JPY integer> | <lat,lng> | <Short note> | <Name in Japanese> | <Address in Japanese>
 - After the days, list any flights, hotels and trains: BOOKING | <Flight, Hotel, Train or Other> | <Title> | <Confirmation code> | <YYYY-MM-DD> | <HH:MM> | <End date> | <Note>
 - Then things to pack: PACK | <Group> | <Item>
+- Then things to do before and during the trip: TASK | <YYYY-MM-DD> | <HH:MM> | <Title> | <Details>
+- Then rules and ideas: NOTE | <Group> | <Text>
+- Keep days without plans as a DAY line with no stops.
 - Leave a field empty when you don't know it. Never make up a confirmation code.
 - Allowed categories: Sightseeing, Food, Transit, Hotel, Shopping, Activity
 - Use accurate real-world GPS coordinates (lat,lng) for every stop in Japan.
@@ -223,6 +225,9 @@ export interface ParsedTripResult {
   totalStops: number;
   bookings: TripBooking[];
   packing: TripPackingItem[];
+  tasks: DueItem[];
+  /** Same format as `JapanTripState.notes` */
+  notes: string;
   /** Things worth a look before importing */
   warnings: string[];
 }
@@ -274,6 +279,8 @@ export function parseTripTxt(rawText: string): ParsedTripResult {
   const days: TripDay[] = [];
   const bookings: TripBooking[] = [];
   const packing: TripPackingItem[] = [];
+  const tasks: DueItem[] = [];
+  const noteGroups = new Map<string, string[]>();
   const guessed: string[] = [];
   const outside: string[] = [];
   let currentDay: TripDay | null = null;
@@ -310,6 +317,27 @@ export function parseTripTxt(rawText: string): ParsedTripResult {
         text: pack[2].trim(),
         packed: false,
       });
+      continue;
+    }
+    const task = line.match(/^TASK\s*\|(.*)$/i);
+    if (task) {
+      const [date = "", time = "", title = "", details = ""] = task[1].split("|").map((p) => p.trim());
+      if (title) {
+        tasks.push({
+          id: idFor(title, "trip-"),
+          title,
+          // The planner has no place for a task without a date
+          date: parseTripDate(date) || getTodayDateKey(),
+          ...(parseTime24h(time) && { time: parseTime24h(time) }),
+          details,
+        });
+      }
+      continue;
+    }
+    const note = line.match(/^NOTE\s*\|\s*([^|]*)\|\s*(.+)$/i);
+    if (note) {
+      const group = note[1].trim() || "Notes";
+      noteGroups.set(group, [...(noteGroups.get(group) ?? []), `- ${note[2].trim()}`]);
       continue;
     }
     // Optional metadata
@@ -363,13 +391,16 @@ export function parseTripTxt(rawText: string): ParsedTripResult {
         .split("|")
         .map((p) => p.trim());
       if (/^time$/i.test(parts[0])) continue; // table header row
+      // "| To Kyoto | Transit" is a stop without a time, not a table row
+      const isCategory = (text = "") => ALL_TRIP_CATEGORIES.some((c) => c.toLowerCase() === text.toLowerCase());
+      if (line.startsWith("|") && isCategory(parts[1]) && !parseTime24h(parts[0])) parts.unshift("");
       const [rawTime = "", rawTitle = "", rawCat = "", rawCost = "", rawCoords = "", rawNotes = "", nameJa = "", addressJa = ""] = parts;
       const title = rawTitle || parts[0];
       if (!title) continue;
       const exact = parseLatLng(rawCoords);
       const coords = exact ?? guessCoords(`${title} ${rawNotes}`, targetDay.city);
       if (!exact) guessed.push(title);
-      else if (!isInJapan(exact)) outside.push(title);
+      else if (!isInJapan({ lat: exact[0], lng: exact[1] })) outside.push(title);
       const stop: TripStop = {
         id: makeId("stop"),
         time: parseTime24h(rawTime),
@@ -420,7 +451,8 @@ export function parseTripTxt(rawText: string): ParsedTripResult {
     });
   }
 
-  const nonEmptyDays = days.filter((d) => d.stops.length > 0);
+  // A dated day without stops is a free day, not a mistake
+  const nonEmptyDays = days.filter((d) => d.stops.length > 0 || d.date);
   const totalStops = nonEmptyDays.reduce((sum, d) => sum + d.stops.length, 0);
 
   const warnings: string[] = [];
@@ -450,6 +482,8 @@ export function parseTripTxt(rawText: string): ParsedTripResult {
     totalStops,
     bookings,
     packing,
+    tasks,
+    notes: [...noteGroups].map(([group, list]) => [group, ...list].join("\n")).join("\n\n"),
     warnings,
   };
 }

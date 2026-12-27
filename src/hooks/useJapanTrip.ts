@@ -210,6 +210,11 @@ export function useJapanTrip(onActivity?: () => void) {
     [updatePacking, undo],
   );
 
+  const setNotes = useCallback(
+    (notes: string) => persist((prev) => ({ ...prev, notes: notes.trim() })),
+    [persist],
+  );
+
   /** Adds the booking, or replaces the one with the same id. */
   const saveBooking = useCallback(
     (input: Omit<TripBooking, "id"> & { id?: string }) => {
@@ -344,6 +349,9 @@ export function useJapanTrip(onActivity?: () => void) {
         budgetUsd?: number;
         bookings?: TripBooking[];
         packing?: TripPackingItem[];
+        notes?: string;
+        /** Takes back what was imported elsewhere, such as to-dos */
+        onUndo?: () => void;
       },
     ) => {
       persist((prev) => {
@@ -365,6 +373,10 @@ export function useJapanTrip(onActivity?: () => void) {
           ...(newPacking.length > 0 && {
             packing: [...(prev.packing ?? []), ...newPacking],
           }),
+          ...(meta?.notes &&
+            !prev.notes?.includes(meta.notes) && {
+              notes: [prev.notes, meta.notes].filter(Boolean).join("\n\n"),
+            }),
         };
         show({
           key: "undo",
@@ -372,7 +384,8 @@ export function useJapanTrip(onActivity?: () => void) {
           durationMs: 12_000,
           action: {
             label: "Undo",
-            run: () =>
+            run: () => {
+              meta?.onUndo?.();
               persist((now) => ({
                 ...now,
                 tripName: prev.tripName,
@@ -381,7 +394,9 @@ export function useJapanTrip(onActivity?: () => void) {
                 expenses: prev.expenses,
                 bookings: prev.bookings,
                 packing: prev.packing,
-              })),
+                notes: prev.notes,
+              }));
+            },
           },
         });
         if (mode === "replace") {
@@ -426,6 +441,7 @@ export function useJapanTrip(onActivity?: () => void) {
     addStop,
     deleteStop,
     updateStop,
+    setNotes,
     saveBooking,
     deleteBooking,
     addPacking,

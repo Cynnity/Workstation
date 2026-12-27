@@ -1,8 +1,9 @@
 import { inkOf } from "@/lib/utils";
+import { formatClock } from "@/lib/when";
 import { useEffect, useRef } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
-import { googleMapsUrl, type TripDay, type TripStop } from "@/types/trip";
+import { googleMapsUrl, isInJapan, type TripDay, type TripStop } from "@/types/trip";
 
 const VECTOR_ATTRIBUTION =
   '<a href="https://openfreemap.org" target="_blank" rel="noreferrer">OpenFreeMap</a> &copy; <a href="https://www.openmaptiles.org/" target="_blank" rel="noreferrer">OpenMapTiles</a> Data from <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a>';
@@ -58,7 +59,7 @@ function createPopup(
 
   addLine(
     "ws-map-popup-meta",
-    [`DAY ${day.dayNumber}`, stop.time, stop.category]
+    [`DAY ${day.dayNumber}`, stop.time && formatClock(stop.time), stop.category]
       .filter(Boolean)
       .join(" · "),
   ).style.color = inkOf(day.color);
@@ -189,9 +190,10 @@ export function JapanMap({
         });
       });
 
-      if (day.stops.length > 1) {
+      const route = day.stops.filter(isInJapan);
+      if (route.length > 1) {
         L.polyline(
-          day.stops.map((s): [number, number] => [s.lat, s.lng]),
+          route.map((s): [number, number] => [s.lat, s.lng]),
           { color: day.color, weight: 2.5, opacity: 0.72, dashArray: "5 6" },
         ).addTo(group);
       }
@@ -210,7 +212,9 @@ export function JapanMap({
     const points = boundsKey
       .split("|")
       .map((p) => p.split(",").map(Number) as [number, number]);
-    mapRef.current?.fitBounds(points, { padding: [36, 36], maxZoom: 13 });
+    // An airport back home would zoom the map out to half the world
+    const inJapan = points.filter(([lat, lng]) => isInJapan({ lat, lng }));
+    mapRef.current?.fitBounds(inJapan.length > 0 ? inJapan : points, { padding: [36, 36], maxZoom: 13 });
   }, [boundsKey, hasFocus]);
 
   // Highlight and fly to a stop when it's picked from the itinerary list

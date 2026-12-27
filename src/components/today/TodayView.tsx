@@ -44,7 +44,7 @@ import {
   suggestWorkout,
   taskWhen,
 } from "@/lib/today";
-import { formatDay } from "@/lib/when";
+import { formatClock, formatDay } from "@/lib/when";
 import type { BudgetMonthMetrics, BudgetState } from "@/types/budget";
 import type { WorkspaceItem } from "@/types/records";
 import type { JapanTripState } from "@/types/trip";
@@ -604,7 +604,7 @@ export function TodayView({
                     {status.daysLeft}
                   </span>
                   <span className="text-[13px] text-ink-soft">
-                    {plural(status.daysLeft, "day")} until {status.day.city}
+                    {plural(status.daysLeft, "day")} until you leave
                   </span>
                 </div>
               ) : (
@@ -623,8 +623,8 @@ export function TodayView({
                             : "text-ink-soft"
                         }`}
                       >
-                        <span className="w-10 shrink-0 font-mono text-[12px]">
-                          {stop.time}
+                        <span className="w-16 shrink-0 text-[12px] tabular-nums">
+                          {stop.time && formatClock(stop.time)}
                         </span>
                         <span className="min-w-0 truncate">{stop.title}</span>
                       </li>

@@ -1,5 +1,5 @@
 import { downloadTextFile } from "@/lib/download";
-import type { JapanTripState, TripDay } from "@/types/trip";
+import { isInJapan, type JapanTripState, type TripDay } from "@/types/trip";
 
 const DAY_MS = 86_400_000;
 const STOP_DURATION_MIN = 60;
@@ -92,12 +92,11 @@ export function buildTripIcs(trip: JapanTripState): string {
     const dayStart = resolveDayStart(trip.days, dayIndex);
     if (dayStart === null) return;
 
-    day.stops.forEach((stop, idx) => {
+    day.stops.forEach((stop) => {
       const time = stop.time.match(/^(\d{1,2}):(\d{2})/);
-      const startMinutes = time
-        ? Number(time[1]) * 60 + Number(time[2])
-        : Math.min(9 + idx * 2, 22) * 60;
-      const start = dayStart + startMinutes * 60_000;
+      // All-day when there is no time, or it isn't in Japan's time zone
+      const timed = time !== null && isInJapan(stop);
+      const start = dayStart + (time ? Number(time[1]) * 60 + Number(time[2]) : 0) * 60_000;
       const description = [
         `${stop.category}${stop.costJpy > 0 ? ` · ¥${stop.costJpy.toLocaleString()}` : ""}`,
         stop.notes ?? "",
@@ -110,9 +109,17 @@ export function buildTripIcs(trip: JapanTripState): string {
         "BEGIN:VEVENT",
         `UID:${stop.id}@workstation.local`,
         `DTSTAMP:${stamp}`,
-        `DTSTART;TZID=Asia/Tokyo:${formatStamp(start)}`,
-        `DTEND;TZID=Asia/Tokyo:${formatStamp(start + STOP_DURATION_MIN * 60_000)}`,
-        `SUMMARY:${escapeIcs(stop.title)}`,
+        ...(timed
+          ? [
+              `DTSTART;TZID=Asia/Tokyo:${formatStamp(start)}`,
+              `DTEND;TZID=Asia/Tokyo:${formatStamp(start + STOP_DURATION_MIN * 60_000)}`,
+              `SUMMARY:${escapeIcs(stop.title)}`,
+            ]
+          : [
+              `DTSTART;VALUE=DATE:${formatStamp(dayStart).slice(0, 8)}`,
+              `DTEND;VALUE=DATE:${formatStamp(dayStart + DAY_MS).slice(0, 8)}`,
+              `SUMMARY:${escapeIcs([stop.time, stop.title].filter(Boolean).join(" "))}`,
+            ]),
         `LOCATION:${escapeIcs(day.city)}`,
         `DESCRIPTION:${escapeIcs(description)}`,
         "END:VEVENT",

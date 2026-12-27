@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  dateInTokyo,
+  getCurrentTripStatus,
   getAgenda,
   getRecapWeek,
   getTripStatus,
@@ -96,8 +96,9 @@ describe("getTripStatus", () => {
     expect(getTripStatus(days, "2027-04-15")).toEqual({ phase: "after" });
     expect(getTripStatus([day("")], "2027-04-15")).toBeNull();
   });
-  it("uses the date in Japan", () => {
-    expect(dateInTokyo(Date.parse("2027-04-09T16:00:00Z"))).toBe("2027-04-10");
+  it("goes by the clock of the device, also before landing in Japan", () => {
+    const now = new Date(2027, 3, 11, 23, 30).getTime();
+    expect(getCurrentTripStatus(days, now)).toMatchObject({ phase: "during", day: days[1] });
   });
 });
 

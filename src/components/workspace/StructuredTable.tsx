@@ -41,7 +41,12 @@ export function StructuredTable({
     const startKey = getTodayDateKey(startOfWeek);
     const endKey = getTodayDateKey(endOfWeek);
 
-    const sorted = [...items].sort((a, b) => b.date.localeCompare(a.date));
+    // Records read newest first. Tasks still to do read by what's due soonest.
+    const isOpen = (i: WorkspaceItem) => i.collection === "planner" && i.status !== "Done";
+    const sorted = [...items].sort((a, b) => {
+      if (isOpen(a) !== isOpen(b)) return isOpen(a) ? -1 : 1;
+      return isOpen(a) ? a.date.localeCompare(b.date) : b.date.localeCompare(a.date);
+    });
 
     if (scope === "week") {
       return sorted.filter((i) => i.date >= startKey && i.date <= endKey);

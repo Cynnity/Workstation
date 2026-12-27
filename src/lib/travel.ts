@@ -29,9 +29,10 @@ export function hotelFor(
   date: string,
 ): TripBooking | null {
   const hotels = bookings.filter((b) => b.type === "Hotel" && b.date);
-  return (
-    hotels.find((b) => b.date <= date && date < (b.endDate || "9999")) ?? null
-  );
+  // On a side trip the room at the base is still booked, so the latest check-in wins
+  return hotels
+    .filter((b) => b.date <= date && date < (b.endDate || "9999"))
+    .reduce<TripBooking | null>((best, b) => (best && best.date > b.date ? best : b), null);
 }
 
 export function directionsUrl(place: string): string {

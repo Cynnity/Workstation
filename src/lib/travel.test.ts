@@ -22,6 +22,18 @@ describe("bookings by date", () => {
   });
 });
 
+describe("side trips", () => {
+  it("sleeps at the side trip while the base stays booked", () => {
+    const list = [
+      booking("base", { date: "2028-05-03", endDate: "2028-05-22" }),
+      booking("side", { date: "2028-05-13", endDate: "2028-05-14" }),
+    ];
+    expect(["2028-05-12", "2028-05-13", "2028-05-14", "2028-05-22"].map((d) => hotelFor(list, d)?.id)).toEqual([
+      "base", "side", "base", undefined,
+    ]);
+  });
+});
+
 describe("nextStop", () => {
   it("skips visited stops", () => {
     const day = { stops: [{ id: "a", visited: true }, { id: "b", visited: false }] };

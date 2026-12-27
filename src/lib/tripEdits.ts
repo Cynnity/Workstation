@@ -32,8 +32,22 @@ export function updateTripStop(
   });
 }
 
+/** Airports in a title like "AB1 Tokyo (NRT) to Seattle (SEA)" */
+const airports = (b: TripBooking) =>
+  b.type === "Flight" ? [...(b.title.match(/\b[A-Z]{3}\b/g) ?? [])] : [];
+
 /** Earliest first; bookings without a date go last. */
 export function sortBookings(bookings: TripBooking[]): TripBooking[] {
   const key = (b: TripBooking) => `${b.date || "9999"} ${b.time}`;
-  return [...bookings].sort((a, b) => key(a).localeCompare(key(b)));
+  const sorted = [...bookings].sort((a, b) => key(a).localeCompare(key(b)));
+  // Flying home over the date line, the second flight leaves at an earlier local time
+  for (let i = 1; i < sorted.length; i++) {
+    const [first, second] = [sorted[i - 1], sorted[i]];
+    const [from] = airports(first);
+    const to = airports(second).slice(-1)[0];
+    if (from && from === to && first.date === second.date && airports(first).slice(-1)[0] !== airports(second)[0]) {
+      sorted.splice(i - 1, 2, second, first);
+    }
+  }
+  return sorted;
 }

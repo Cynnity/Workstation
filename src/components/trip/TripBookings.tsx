@@ -23,6 +23,7 @@ import {
   type TripBooking,
   type TripBookingType,
 } from "@/types/trip";
+import { formatClock } from "@/lib/when";
 import { FIELD, LABEL } from "./formStyles";
 import { JapaneseFields } from "./JapaneseFields";
 
@@ -107,7 +108,7 @@ export function TripBookings({ bookings, onSave, onDelete }: TripBookingsProps) 
             const when = [
               booking.date && formatDay(booking.date),
               booking.endDate && `– ${formatDay(booking.endDate)}`,
-              booking.time && `· ${booking.time}`,
+              booking.time && `· ${formatClock(booking.time)}`,
             ]
               .filter(Boolean)
               .join(" ");

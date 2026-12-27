@@ -8,7 +8,7 @@ import {
   supportsOfflineMap,
   type OfflineMapInfo,
 } from "@/lib/offlineMap";
-import type { TripDay } from "@/types/trip";
+import { isInJapan, type TripDay } from "@/types/trip";
 
 /** Saves the map around every stop, for use without a connection. */
 export function OfflineMapButton({ days }: { days: TripDay[] }) {
@@ -22,7 +22,7 @@ export function OfflineMapButton({ days }: { days: TripDay[] }) {
     return () => abortRef.current?.abort();
   }, []);
 
-  const points = days.flatMap((d) => d.stops);
+  const points = days.flatMap((d) => d.stops).filter(isInJapan);
   if (!supportsOfflineMap() || (points.length === 0 && !info)) return null;
 
   const outdated = info !== null && info.areaKey !== offlineAreaKey(points);

@@ -7,7 +7,7 @@ export interface DueItem {
   date: string;
   time?: string;
   /** Canvas puts the course in brackets behind the title */
-  course: string;
+  course?: string;
   details: string;
 }
 
@@ -18,8 +18,8 @@ const unescape = (text: string) =>
   text.replace(/\\([nN,;\\])/g, (_, c: string) => (/n/i.test(c) ? "\n" : c));
 
 /** Safe as a file name, and the same for the same event on every device. */
-const idFor = (uid: string) =>
-  `${PREFIX}${uid.replace(/[^a-zA-Z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 80)}`;
+export const idFor = (uid: string, prefix = PREFIX) =>
+  `${prefix}${uid.replace(/[^a-zA-Z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 80)}`;
 
 function readWhen(name: string, value: string): Pick<DueItem, "date" | "time"> | null {
   const m = value.match(/^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})?(Z)?)?$/);
@@ -89,6 +89,7 @@ export function mergeDueItems(
   due: DueItem[],
   today: string,
   now = Date.now(),
+  { tag = "School", past = false } = {},
 ): { tasks: WorkspaceItem[]; added: number; changed: number } {
   const incoming = new Map(due.map((d) => [d.id, d]));
   let changed = 0;
@@ -103,7 +104,7 @@ export function mergeDueItems(
     return { ...task, title: item.title, date: item.date, time: item.time, updatedAt: now };
   });
   const added = [...incoming.values()]
-    .filter((d) => d.date >= today)
+    .filter((d) => past || d.date >= today)
     .map(
       (d): WorkspaceItem => ({
         id: d.id,
@@ -112,8 +113,8 @@ export function mergeDueItems(
         date: d.date,
         ...(d.time && { time: d.time }),
         status: "To Do",
-        tag: "School",
-        metric: d.course,
+        tag,
+        metric: d.course ?? "",
         excerpt: d.details.slice(0, 140),
         pageId: d.id,
         updatedAt: now,

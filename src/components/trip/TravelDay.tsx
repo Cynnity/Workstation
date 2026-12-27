@@ -9,10 +9,11 @@ import {
   RotateCcw,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { getTodayDateKey } from "@/config/widgets";
 import { useNow } from "@/hooks/useNow";
 import type { useJapanTrip } from "@/hooks/useJapanTrip";
 import { lookupJapanesePlace } from "@/lib/liveApis";
-import { dateInTokyo, getCurrentTripStatus } from "@/lib/today";
+import { getCurrentTripStatus } from "@/lib/today";
 import {
   bookingsOn,
   dailyYen,
@@ -22,8 +23,9 @@ import {
   TAXI_PHRASE,
 } from "@/lib/travel";
 import { formatClock, formatDay } from "@/lib/when";
-import { ALL_TRIP_CATEGORIES, type TripCategory } from "@/types/trip";
+import { ALL_TRIP_CATEGORIES, mapQuery, type TripCategory } from "@/types/trip";
 import { FIELD } from "./formStyles";
+import { TripNotes } from "./TripNotes";
 import {
   JapaneseCard,
   PhraseCards,
@@ -43,7 +45,7 @@ interface TravelDayProps {
 export function TravelDay({ trip }: TravelDayProps) {
   const { state, stats } = trip;
   const now = useNow(30_000);
-  const tokyoDate = dateInTokyo(now);
+  const todayKey = getTodayDateKey(new Date(now));
   const status = getCurrentTripStatus(state.days, now);
   const travelling = status?.phase === "during";
 
@@ -73,7 +75,7 @@ export function TravelDay({ trip }: TravelDayProps) {
   const bookings = state.bookings ?? [];
   const hotel = hotelFor(bookings, day.date);
   const others = bookingsOn(bookings, day.date).filter((b) => b !== hotel);
-  const logDate = travelling || !day.date ? tokyoDate : day.date;
+  const logDate = travelling || !day.date ? todayKey : day.date;
   const money = dailyYen(
     stats.totalBudgetJpy,
     state.expenses,
@@ -157,7 +159,7 @@ export function TravelDay({ trip }: TravelDayProps) {
             Day {day.dayNumber} · {day.city}
           </h2>
           <p className="text-[12px] text-ink-soft">
-            {day.date ? formatDay(day.date, tokyoDate) : "No date yet"} ·{" "}
+            {day.date ? formatDay(day.date, todayKey) : "No date yet"} ·{" "}
             {visited} of {day.stops.length} visited
             {status?.phase === "before" &&
               ` · starts in ${status.daysLeft} ${status.daysLeft === 1 ? "day" : "days"}`}
@@ -200,9 +202,7 @@ export function TravelDay({ trip }: TravelDayProps) {
             )}
             <div className="mt-4 flex flex-wrap gap-2">
               <a
-                href={directionsUrl(
-                  `${next.title} ${day.city.split("·")[0].trim()}`,
-                )}
+                href={directionsUrl(mapQuery(next, day.city))}
                 target="_blank"
                 rel="noreferrer"
                 className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-[var(--ws-accent)] px-3 text-[13px] font-semibold text-on-accent hover:opacity-90"
@@ -242,8 +242,8 @@ export function TravelDay({ trip }: TravelDayProps) {
               .filter((stop) => stop !== next)
               .map((stop) => (
                 <li key={stop.id} className="flex min-h-11 items-center gap-3">
-                  <span className="w-11 shrink-0 font-mono text-[12px] text-ink-muted">
-                    {stop.time}
+                  <span className="w-16 shrink-0 text-[12px] text-ink-muted tabular-nums">
+                    {stop.time && formatClock(stop.time)}
                   </span>
                   <span
                     className={`min-w-0 flex-1 truncate text-[14px] ${
@@ -296,7 +296,7 @@ export function TravelDay({ trip }: TravelDayProps) {
                 onClick={() => showPlace(hotel)}
                 className="h-10"
               >
-                Taxi card
+                Show address
               </Button>
             </div>
           )}
@@ -306,7 +306,7 @@ export function TravelDay({ trip }: TravelDayProps) {
               className="mt-3 flex items-center justify-between gap-3 text-[13px] first:mt-0"
             >
               <span className="min-w-0 truncate text-ink">
-                {b.time && `${b.time} · `}
+                {b.time && `${formatClock(b.time)} · `}
                 {b.title}
               </span>
               <span className="shrink-0 font-mono text-ink-soft select-text">
@@ -395,6 +395,8 @@ export function TravelDay({ trip }: TravelDayProps) {
       </section>
 
       <PhraseCards onShow={setCard} />
+
+      {state.notes && <TripNotes notes={state.notes} onSave={trip.setNotes} />}
 
       {(toPrepare > 0 || preparing) && (
         <section className={CARD}>

@@ -65,6 +65,16 @@ describe("bookings", () => {
     expect(sorted.map((b) => b.id)).toEqual(["early", "late", "none"]);
   });
 
+  it("keep connecting flights in order across the date line", () => {
+    const flight = (id: string, title: string, time: string) =>
+      booking({ id, type: "Flight", title, date: "2028-05-22", time });
+    const home = flight("2", "AB2 Seattle (SEA) to Denver (DEN)", "14:05");
+    const over = flight("1", "AB1 Tokyo Narita (NRT) to Seattle (SEA)", "17:30");
+    expect(sortBookings([home, over]).map((b) => b.id)).toEqual(["1", "2"]);
+    const late = flight("3", "AB3 Denver DEN to Miami MIA", "20:00");
+    expect(sortBookings([late, home]).map((b) => b.id)).toEqual(["2", "3"]);
+  });
+
   it("export as all-day events with an exclusive end date", () => {
     const trip: JapanTripState = {
       version: 1,
@@ -85,6 +95,22 @@ describe("bookings", () => {
     expect(ics).toContain("SUMMARY:15:00 Hotel");
     expect(ics).toContain("Confirmation: ABC");
     expect(canExportTripIcs({ ...trip, bookings: undefined })).toBe(false);
+  });
+});
+
+describe("calendar times", () => {
+  it("only pins a time to Japan when there is one and it is there", () => {
+    const at = (id: string, time: string, lat: number, lng: number) => ({ ...stop(id), time, lat, lng });
+    const ics = buildTripIcs({
+      version: 1, tripName: "Japan", totalBudgetUsd: 0, jpyPerUsd: 150, expenses: [], updatedAt: 0,
+      days: [{
+        id: "d", dayNumber: 1, date: "2028-05-02", city: "", color: "",
+        stops: [at("museum", "10:30", 35.6, 139.7), at("walk", "", 35.6, 139.7), at("takeoff", "06:40", 39.8, -104.7)],
+      }],
+    });
+    expect(ics).toContain("DTSTART;TZID=Asia/Tokyo:20280502T103000");
+    expect(ics.match(/DTSTART;VALUE=DATE:20280502/g)).toHaveLength(2);
+    expect(ics).toContain("SUMMARY:06:40 takeoff");
   });
 });
 

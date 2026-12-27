@@ -219,8 +219,29 @@ export function useModuleRecords(onLogActivity?: () => void) {
     [planner.state.items, persistCollection],
   );
 
+  /** Adds the to-dos of an imported trip. Returns how to take them back out. */
+  const importTripTasks = useCallback(
+    (tasks: DueItem[]) => {
+      const known = new Set(planner.state.items.map((i) => i.id));
+      persistCollection(
+        "planner",
+        (list) =>
+          mergeDueItems(list, tasks, getTodayDateKey(), Date.now(), { tag: "Travel", past: true }).tasks,
+      );
+      const added = tasks.filter((t) => !known.has(t.id));
+      for (const t of added) void storage.writeMarkdown(t.id, t.details);
+      return () => {
+        const ids = new Set(added.map((t) => t.id));
+        persistCollection("planner", (list) => list.filter((i) => !ids.has(i.id)));
+        for (const id of ids) void storage.deleteMarkdown(id);
+      };
+    },
+    [planner.state.items, persistCollection],
+  );
+
   return {
     importDueItems,
+    importTripTasks,
     guessTag,
     settled: planner.settled && workouts.settled && journal.settled,
     byCollection,

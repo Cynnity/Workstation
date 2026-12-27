@@ -88,6 +88,8 @@ export interface JapanTripState {
   /** Missing in files saved before bookings existed */
   bookings?: TripBooking[];
   packing?: TripPackingItem[];
+  /** Rules and ideas as plain text: headings, with "- " lines below them */
+  notes?: string;
   updatedAt: number;
 }
 
@@ -118,8 +120,13 @@ export const ALL_TRIP_CATEGORIES: TripCategory[] = [
   "Activity",
 ];
 
-export function googleMapsUrl(stop: Pick<TripStop, "title">, city: string): string {
-  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
-    `${stop.title} ${city}`,
-  )}`;
+/** What to look for on a map. The Japanese name finds the place more reliably. */
+export const mapQuery = (stop: Pick<TripStop, "title" | "nameJa">, city: string) =>
+  stop.nameJa || `${stop.title} ${city.split("·")[0].trim()}`;
+
+export function googleMapsUrl(stop: Pick<TripStop, "title" | "nameJa">, city: string): string {
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(mapQuery(stop, city))}`;
 }
+
+export const isInJapan = ({ lat, lng }: { lat: number; lng: number }) =>
+  lat > 20 && lat < 46 && lng > 122 && lng < 154;

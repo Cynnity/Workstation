@@ -8,7 +8,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { formatDay } from "@/lib/when";
+import type { DueItem } from "@/lib/canvasImport";
+import { formatClock, formatDay } from "@/lib/when";
 import { GEMINI_PROMPT_TEMPLATE, parseTripTxt } from "@/lib/tripParser";
 import type { TripBooking, TripDay, TripPackingItem } from "@/types/trip";
 
@@ -25,6 +26,8 @@ interface TripImportDialogProps {
       budgetUsd?: number;
       bookings?: TripBooking[];
       packing?: TripPackingItem[];
+      tasks?: DueItem[];
+      notes?: string;
     },
   ) => void;
 }
@@ -44,6 +47,15 @@ export function TripImportDialog({
     if (!rawText.trim()) return null;
     return parseTripTxt(rawText);
   }, [rawText]);
+
+  const extras = preview
+    ? [
+        preview.bookings.length > 0 && `Bookings: ${preview.bookings.length}`,
+        preview.tasks.length > 0 && `To-dos: ${preview.tasks.length}`,
+        preview.packing.length > 0 && `To pack: ${preview.packing.length}`,
+        preview.notes && "Trip notes",
+      ].filter(Boolean)
+    : [];
 
   async function handleCopyPrompt() {
     try {
@@ -75,6 +87,8 @@ export function TripImportDialog({
       budgetUsd: preview.budgetUsd,
       bookings: preview.bookings,
       packing: preview.packing,
+      tasks: preview.tasks,
+      notes: preview.notes,
     });
     setRawText("");
     onOpenChange(false);
@@ -159,7 +173,7 @@ export function TripImportDialog({
               className="rounded-xl border border-line/[0.08] px-3 py-2.5 text-[12px]"
               style={{ backgroundColor: "var(--bg-card)" }}
             >
-              {preview.totalStops > 0 ? (
+              {preview.days.length > 0 ? (
                 <div className="space-y-1">
                   <div className="font-medium text-ink">
                     Ready to import{" "}
@@ -176,11 +190,11 @@ export function TripImportDialog({
                       ? ` · Budget $${preview.budgetUsd.toLocaleString()}`
                       : ""}
                   </div>
-                  {(preview.bookings.length > 0 || preview.packing.length > 0) && (
-                    <p className="text-[12px] text-ink-soft">
-                      Bookings: {preview.bookings.length} · To pack:{" "}
-                      {preview.packing.length}
-                    </p>
+                  {extras.length > 0 && (
+                    <p className="text-[12px] text-ink-soft">{extras.join(" · ")}</p>
+                  )}
+                  {preview.tasks.length > 0 && (
+                    <p className="text-[12px] text-ink-soft">To-dos go into your Planner with the Travel tag.</p>
                   )}
                   {preview.warnings.map((warning) => (
                     <p key={warning} className="flex gap-1.5 text-[12px] text-warn">
@@ -199,8 +213,8 @@ export function TripImportDialog({
                         <ul className="space-y-0.5 pb-1 pl-4 text-ink-soft">
                           {day.stops.map((stop) => (
                             <li key={stop.id} className="flex gap-2">
-                              <span className="w-10 shrink-0 font-mono text-[11px]">
-                                {stop.time}
+                              <span className="w-15 shrink-0 text-[11px] tabular-nums">
+                                {stop.time && formatClock(stop.time)}
                               </span>
                               <span className="min-w-0 truncate">
                                 {stop.title}
@@ -252,7 +266,7 @@ export function TripImportDialog({
             <Button
               type="button"
               onClick={handleConfirmImport}
-              disabled={!preview || preview.totalStops === 0}
+              disabled={!preview || preview.days.length === 0}
               className="gap-1.5 border-transparent text-on-accent hover:opacity-90"
               style={{ backgroundColor: "var(--ws-accent)" }}
             >
