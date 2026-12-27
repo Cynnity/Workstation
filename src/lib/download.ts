@@ -12,3 +12,21 @@ export function downloadTextFile(
   // Safari cancels the download if the URL is revoked in the same task
   window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
+
+/**
+ * Hands a calendar file to the phone's share sheet, where a home screen app can't
+ * open downloads by itself, and downloads it elsewhere. False when it was cancelled.
+ */
+export async function saveCalendarFile(fileName: string, contents: string): Promise<boolean> {
+  const file = new File([contents], fileName, { type: "text/calendar" });
+  if (matchMedia("(pointer: coarse)").matches && navigator.canShare?.({ files: [file] })) {
+    try {
+      await navigator.share({ files: [file] });
+      return true;
+    } catch (error) {
+      if (error instanceof DOMException && error.name === "AbortError") return false;
+    }
+  }
+  downloadTextFile(fileName, contents, "text/calendar;charset=utf-8");
+  return true;
+}

@@ -721,7 +721,7 @@ function Workstation() {
               ) : activeTab === "workouts" ? (
                 <WorkoutsView key="workouts" tracker={workouts} />
               ) : activeTab === "japan" ? (
-                <JapanTripView key="japan" trip={japanTrip} onImportTasks={records.importTripTasks} />
+                <JapanTripView key="japan" trip={japanTrip} tasks={records.byCollection.planner} onImportTasks={records.importTripTasks} />
               ) : activeTab === "hub" ? (
                 <HubView
                   key="hub"

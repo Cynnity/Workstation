@@ -1,10 +1,10 @@
-import { downloadTextFile } from "@/lib/download";
+import { saveCalendarFile } from "@/lib/download";
 import { isInJapan, type JapanTripState, type TripDay } from "@/types/trip";
 
 const DAY_MS = 86_400_000;
 const STOP_DURATION_MIN = 60;
 
-function escapeIcs(text: string): string {
+export function escapeIcs(text: string): string {
   return text
     .replace(/\\/g, "\\\\")
     .replace(/\r?\n/g, "\\n")
@@ -13,7 +13,7 @@ function escapeIcs(text: string): string {
 }
 
 /** RFC 5545 caps lines at 75 bytes; longer ones continue after CRLF + space. */
-function foldLine(line: string): string {
+export function foldLine(line: string): string {
   const encoder = new TextEncoder();
   const parts: string[] = [];
   let current = "";
@@ -33,7 +33,7 @@ function foldLine(line: string): string {
 }
 
 /** Formats a "wall clock" timestamp (held as UTC) as YYYYMMDDTHHMMSS. */
-function formatStamp(ms: number): string {
+export function formatStamp(ms: number): string {
   return new Date(ms).toISOString().replace(/[-:]/g, "").slice(0, 15);
 }
 
@@ -157,10 +157,6 @@ export function buildTripIcs(trip: JapanTripState): string {
   return `${lines.map(foldLine).join("\r\n")}\r\n`;
 }
 
-export function downloadTripIcs(trip: JapanTripState): void {
-  downloadTextFile(
-    "japan-trip-itinerary.ics",
-    buildTripIcs(trip),
-    "text/calendar;charset=utf-8",
-  );
+export function downloadTripIcs(trip: JapanTripState): Promise<boolean> {
+  return saveCalendarFile("japan-trip-itinerary.ics", buildTripIcs(trip));
 }

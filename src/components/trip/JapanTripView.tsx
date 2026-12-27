@@ -40,6 +40,7 @@ import {
   type TripDay,
   type TripStop,
 } from "@/types/trip";
+import type { WorkspaceItem } from "@/types/records";
 import { JapanMap } from "./JapanMap";
 import { OfflineMapButton } from "./OfflineMapButton";
 import { StopEditorDialog } from "./StopEditorDialog";
@@ -49,14 +50,16 @@ import { TripBookings } from "./TripBookings";
 import { TripBudgetPanel } from "./TripBudgetPanel";
 import { TripImportDialog } from "./TripImportDialog";
 import { TripNotes } from "./TripNotes";
+import { TripTodos } from "./TripTodos";
 
 interface JapanTripViewProps {
   trip: ReturnType<typeof useJapanTrip>;
+  tasks: WorkspaceItem[];
   /** Puts to-dos in the planner and returns how to undo that */
   onImportTasks: (tasks: DueItem[]) => () => void;
 }
 
-export function JapanTripView({ trip, onImportTasks }: JapanTripViewProps) {
+export function JapanTripView({ trip, tasks, onImportTasks }: JapanTripViewProps) {
   const { state, stats } = trip;
   const [subTab, setSubTab] = useState<
     "travel" | "itinerary" | "packing" | "budget"
@@ -255,7 +258,7 @@ export function JapanTripView({ trip, onImportTasks }: JapanTripViewProps) {
           {subTab === "itinerary" && (
             <button
               type="button"
-              onClick={() => downloadTripIcs(state)}
+              onClick={() => void downloadTripIcs(state)}
               disabled={!canExport}
               aria-label="Export itinerary to calendar"
               title={
@@ -426,6 +429,8 @@ export function JapanTripView({ trip, onImportTasks }: JapanTripViewProps) {
             </AnimatePresence>
 
             <OfflineMapButton days={state.days} />
+
+            {selectedDayId === null && <TripTodos tasks={tasks} days={state.days} />}
 
             {selectedDayId === null && (
               <TripBookings
