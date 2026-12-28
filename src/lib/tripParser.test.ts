@@ -135,3 +135,20 @@ BOOKING | Event | Concert | AB1 | 2027-04-13 | 17:00 | | | | | | booked`);
     expect(bookings[1].pending).toBeUndefined();
   });
 });
+
+describe("money already spent", () => {
+  it("reads dollars and yen from the file", () => {
+    const { expenses, totalStops, warnings } = parseTripTxt(`DAY 1 | 2027-04-10 | Tokyo
+EXPENSE | 2026-11-09 | Museum ticket | Activity | $1,033.04
+EXPENSE | 2026-12-01 | Train to Nagoya | Transit | 11,300
+EXPENSE | | Room | Hotel | ¥9000
+EXPENSE | 2026-12-02 | Lunch | Food | later`);
+    expect(expenses).toEqual([
+      { date: "2026-11-09", title: "Museum ticket", category: "Activity", amountUsd: 1033.04 },
+      { date: "2026-12-01", title: "Train to Nagoya", category: "Transit", amountJpy: 11300 },
+      { date: "", title: "Room", category: "Hotel", amountJpy: 9000 },
+    ]);
+    expect(totalStops).toBe(0);
+    expect(warnings).toContain("No amount found for Lunch.");
+  });
+});

@@ -3,6 +3,7 @@ import { usePersistedState } from "@/hooks/usePersistedState";
 import { useToast } from "@/components/ToastProvider";
 import { makeId } from "@/lib/id";
 import { removeById } from "@/lib/removeById";
+import { expenseYen, loggedByHand, mergeExpenses, type ImportedExpense } from "@/lib/tripExpenses";
 import { keepProgress, mergeBookings, mergeNotes, sortBookings, updateTripStop, type StopPatch } from "@/lib/tripEdits";
 import { createStarterJapanTrip, guessCoords } from "@/lib/tripParser";
 import {
@@ -50,8 +51,8 @@ export function useJapanTrip(onActivity?: () => void) {
       (s, d) => s + d.stops.reduce((acc, st) => acc + st.costJpy, 0),
       0,
     );
-    const spentJpy = state.expenses.reduce((s, e) => s + e.amountJpy, 0);
     const jpyPerUsd = state.jpyPerUsd || 151.5;
+    const spentJpy = Math.round(state.expenses.reduce((s, e) => s + expenseYen(e, jpyPerUsd), 0));
     const totalBudgetJpy = Math.round(state.totalBudgetUsd * jpyPerUsd);
     const remainingJpy = totalBudgetJpy - spentJpy;
     const remainingUsd = remainingJpy / jpyPerUsd;
@@ -360,6 +361,7 @@ export function useJapanTrip(onActivity?: () => void) {
         budgetUsd?: number;
         bookings?: TripBooking[];
         packing?: TripPackingItem[];
+        expenses?: ImportedExpense[];
         notes?: string;
         /** Takes back what was imported elsewhere, such as to-dos */
         onUndo?: () => void;
@@ -371,7 +373,13 @@ export function useJapanTrip(onActivity?: () => void) {
           (p) =>
             !prev.packing?.some((x) => x.text.toLowerCase() === p.text.toLowerCase()),
         );
+        // The sample trip's spending goes with the sample trip
+        const spent =
+          mode === "replace" ? prev.expenses.filter((e) => !SAMPLE_EXPENSES.includes(e.id)) : prev.expenses;
+        const incoming = meta?.expenses ?? [];
+        const own = loggedByHand(spent, incoming).length;
         const extras = {
+          expenses: mergeExpenses(spent, incoming, prev.jpyPerUsd || 151.5),
           ...(meta?.bookings?.length && {
             bookings: mergeBookings(prev.bookings ?? [], meta.bookings),
           }),
@@ -382,7 +390,9 @@ export function useJapanTrip(onActivity?: () => void) {
         };
         show({
           key: "undo",
-          message: "Itinerary imported",
+          message: own
+            ? `Itinerary imported. Kept your own entry for ${own} expense${own === 1 ? "" : "s"}`
+            : "Itinerary imported",
           durationMs: 12_000,
           action: {
             label: "Undo",
@@ -405,8 +415,6 @@ export function useJapanTrip(onActivity?: () => void) {
           return {
             ...prev,
             ...extras,
-            // The sample trip's spending goes with the sample trip
-            expenses: prev.expenses.filter((e) => !SAMPLE_EXPENSES.includes(e.id)),
             tripName: meta?.tripName ?? prev.tripName,
             totalBudgetUsd: meta?.budgetUsd ?? prev.totalBudgetUsd,
             days: keepProgress(prev.days, importedDays).map((d, i) => ({

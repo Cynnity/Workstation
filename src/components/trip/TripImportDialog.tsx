@@ -10,6 +10,7 @@ import {
 } from "@/components/ui/dialog";
 import type { DueItem } from "@/lib/canvasImport";
 import { formatClock, formatDay } from "@/lib/when";
+import type { ImportedExpense } from "@/lib/tripExpenses";
 import { GEMINI_PROMPT_TEMPLATE, parseTripTxt } from "@/lib/tripParser";
 import type { TripBooking, TripDay, TripPackingItem } from "@/types/trip";
 
@@ -27,6 +28,7 @@ interface TripImportDialogProps {
       bookings?: TripBooking[];
       packing?: TripPackingItem[];
       tasks?: DueItem[];
+      expenses?: ImportedExpense[];
       notes?: string;
     },
   ) => void;
@@ -52,6 +54,7 @@ export function TripImportDialog({
     ? [
         preview.bookings.length > 0 && `Bookings: ${preview.bookings.length}`,
         preview.tasks.length > 0 && `To-dos: ${preview.tasks.length}`,
+        preview.expenses.length > 0 && `Expenses: ${preview.expenses.length}`,
         preview.packing.length > 0 && `To pack: ${preview.packing.length}`,
         preview.notes && "Trip notes",
       ].filter(Boolean)
@@ -88,6 +91,7 @@ export function TripImportDialog({
       bookings: preview.bookings,
       packing: preview.packing,
       tasks: preview.tasks,
+      expenses: preview.expenses,
       notes: preview.notes,
     });
     setRawText("");

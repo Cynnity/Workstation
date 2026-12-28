@@ -4,6 +4,7 @@ import { Check, Pencil, Plus, Trash2, Wallet } from "lucide-react";
 import { EmptyState } from "@/components/EmptyState";
 import { Button } from "@/components/ui/button";
 import { getTodayDateKey } from "@/config/widgets";
+import { expenseYen } from "@/lib/tripExpenses";
 import {
   ALL_TRIP_CATEGORIES,
   TRIP_CATEGORY_COLORS,
@@ -336,17 +337,18 @@ export function TripBudgetPanel({
                         {exp.title}
                       </div>
                       <div className="text-[10px] text-ink-muted">
-                        {exp.category} · {exp.date}
+                        {exp.category}
+                        {exp.date && ` · ${exp.date}`}
                       </div>
                     </div>
                   </div>
                   <div className="flex shrink-0 items-center gap-2.5">
                     <div className="text-right font-mono">
                       <div className="text-[12px] font-semibold text-ink">
-                        ¥{exp.amountJpy.toLocaleString()}
+                        ¥{Math.round(expenseYen(exp, jpyPerUsd)).toLocaleString()}
                       </div>
                       <div className="text-[10px] text-ink-muted">
-                        ${(exp.amountJpy / jpyPerUsd).toFixed(2)}
+                        ${(expenseYen(exp, jpyPerUsd) / jpyPerUsd).toFixed(2)}
                       </div>
                     </div>
                     <button

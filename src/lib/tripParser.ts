@@ -1,6 +1,7 @@
 import { getTodayDateKey } from "@/config/widgets";
 import { idFor, type DueItem } from "@/lib/canvasImport";
 import { makeId } from "@/lib/id";
+import type { ImportedExpense } from "@/lib/tripExpenses";
 import {
   ALL_TRIP_CATEGORIES,
   TRIP_BOOKING_TYPES,
@@ -210,6 +211,7 @@ Rules:
 - Below a day's stops, if you know it for sure, the last train back to the hotel: LAST_TRAIN | <HH:MM> | <Station it leaves from>
 - Then things to pack: PACK | <Group> | <Item>
 - Then things to do before and during the trip: TASK | <YYYY-MM-DD> | <HH:MM> | <Title> | <Details>
+- Then anything already paid: EXPENSE | <YYYY-MM-DD> | <Title> | <Category> | <Amount in yen, or in dollars with a $ in front>
 - Then rules and ideas: NOTE | <Group> | <Text>
 - Keep days without plans as a DAY line with no stops.
 - Leave a field empty when you don't know it. Never make up a confirmation code.
@@ -219,6 +221,20 @@ Rules:
 Here are my trip dates, cities, and things I want to do:
 [PASTE YOUR DATES, INTERESTS, AND MUST-SEE SPOTS HERE]`;
 
+/** Dollars start with "$", anything else is yen. */
+function parseExpense(line: string): ImportedExpense | { unreadable: string } | null {
+  const [, date = "", title = "", category = "", amount = ""] = line.split("|").map((p) => p.trim());
+  if (!title) return null;
+  const value = Number.parseFloat(amount.replace(/[$¥,\s]/g, ""));
+  if (!(value > 0)) return { unreadable: title };
+  return {
+    date: parseTripDate(date),
+    title,
+    category: normalizeCategory(category, title),
+    ...(amount.startsWith("$") ? { amountUsd: value } : { amountJpy: Math.round(value) }),
+  };
+}
+
 export interface ParsedTripResult {
   tripName?: string;
   budgetUsd?: number;
@@ -227,6 +243,8 @@ export interface ParsedTripResult {
   bookings: TripBooking[];
   packing: TripPackingItem[];
   tasks: DueItem[];
+  /** Already paid */
+  expenses: ImportedExpense[];
   /** Same format as `JapanTripState.notes` */
   notes: string;
   /** Things worth a look before importing */
@@ -283,6 +301,8 @@ export function parseTripTxt(rawText: string): ParsedTripResult {
   const bookings: TripBooking[] = [];
   const packing: TripPackingItem[] = [];
   const tasks: DueItem[] = [];
+  const expenses: ImportedExpense[] = [];
+  const unreadable: string[] = [];
   const noteGroups = new Map<string, string[]>();
   const guessed: string[] = [];
   const outside: string[] = [];
@@ -310,6 +330,12 @@ export function parseTripTxt(rawText: string): ParsedTripResult {
     if (/^BOOKING\s*\|/i.test(line)) {
       const booking = parseBooking(line);
       if (booking) bookings.push(booking);
+      continue;
+    }
+    if (/^EXPENSE\s*\|/i.test(line)) {
+      const expense = parseExpense(line);
+      if (expense && "unreadable" in expense) unreadable.push(expense.unreadable);
+      else if (expense) expenses.push(expense);
       continue;
     }
     const last = line.match(/^LAST[ _]TRAIN\s*\|(.*)$/i);
@@ -468,6 +494,7 @@ export function parseTripTxt(rawText: string): ParsedTripResult {
   const totalStops = nonEmptyDays.reduce((sum, d) => sum + d.stops.length, 0);
 
   const warnings: string[] = [];
+  if (unreadable.length > 0) warnings.push(`No amount found for ${names(unreadable)}.`);
   const undated = nonEmptyDays.filter((d) => !d.date);
   if (undated.length > 0) {
     warnings.push(
@@ -495,6 +522,7 @@ export function parseTripTxt(rawText: string): ParsedTripResult {
     bookings,
     packing,
     tasks,
+    expenses,
     notes: [...noteGroups].map(([group, list]) => [group, ...list].join("\n")).join("\n\n"),
     warnings,
   };

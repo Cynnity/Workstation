@@ -14,6 +14,7 @@ import { useNow } from "@/hooks/useNow";
 import type { useJapanTrip } from "@/hooks/useJapanTrip";
 import { lookupJapanesePlace } from "@/lib/liveApis";
 import { getCurrentTripStatus } from "@/lib/today";
+import { expenseYen } from "@/lib/tripExpenses";
 import {
   bookingsOn,
   dailyYen,
@@ -82,7 +83,7 @@ export function TravelDay({ trip }: TravelDayProps) {
   const logDate = travelling || !day.date ? todayKey : day.date;
   const money = dailyYen(
     stats.totalBudgetJpy,
-    state.expenses,
+    state.expenses.map((e) => ({ date: e.date, amountJpy: expenseYen(e, state.jpyPerUsd || 151.5) })),
     state.days,
     logDate,
   );

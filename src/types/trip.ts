@@ -44,10 +44,13 @@ export interface TripDay {
 
 export interface TripExpense {
   id: string;
+  /** YYYY-MM-DD, or "" if not known */
   date: string;
   title: string;
   category: TripCategory;
   amountJpy: number;
+  /** Set when it was paid in dollars. Then this counts, not the yen. */
+  amountUsd?: number;
   dayId?: string;
   createdAt: number;
 }
