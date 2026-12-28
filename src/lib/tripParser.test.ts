@@ -152,3 +152,22 @@ EXPENSE | 2026-12-02 | Lunch | Food | later`);
     expect(warnings).toContain("No amount found for Lunch.");
   });
 });
+
+describe("budget for each part of the trip", () => {
+  it("reads the amounts and emergency spending", () => {
+    const { categoryBudgets, budgetUsd, expenses, totalStops, warnings } = parseTripTxt(`BUDGET_USD: 3500
+BUDGET | Food | $1,200
+BUDGET | hotels | 900
+BUDGET | Activities | 300.50
+BUDGET | Emergency | 0
+BUDGET | Pets | 40
+BUDGET | Shopping | lots
+DAY 1 | 2027-04-10 | Tokyo
+EXPENSE | 2027-04-10 | Doctor | Emergency | 8000`);
+    expect(budgetUsd).toBe(3500);
+    expect(categoryBudgets).toEqual({ Food: 1200, Hotel: 900, Fun: 300.5, Emergency: 0 });
+    expect(expenses[0].category).toBe("Emergency");
+    expect(totalStops).toBe(0);
+    expect(warnings).toContain("Budget line not understood: Pets, Shopping.");
+  });
+});

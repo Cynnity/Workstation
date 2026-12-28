@@ -42,12 +42,18 @@ export interface TripDay {
   lastTrain?: LastTrain;
 }
 
+/** Emergency money can be spent, but isn't something to plan a stop for */
+export type TripExpenseCategory = TripCategory | "Emergency";
+
+/** What the budget is divided into. "Fun" is sightseeing and activities. */
+export type TripBudgetGroup = "Hotel" | "Transit" | "Food" | "Fun" | "Shopping" | "Emergency";
+
 export interface TripExpense {
   id: string;
   /** YYYY-MM-DD, or "" if not known */
   date: string;
   title: string;
-  category: TripCategory;
+  category: TripExpenseCategory;
   amountJpy: number;
   /** Set when it was paid in dollars. Then this counts, not the yen. */
   amountUsd?: number;
@@ -99,6 +105,8 @@ export interface JapanTripState {
   tripName: string;
   /** Total trip budget in USD */
   totalBudgetUsd: number;
+  /** USD set aside for each part of the trip, including what is already paid */
+  categoryBudgets?: Partial<Record<TripBudgetGroup, number>>;
   /** Yen per 1 USD (synced from currency cache or offline default) */
   jpyPerUsd: number;
   days: TripDay[];
@@ -111,13 +119,14 @@ export interface JapanTripState {
   updatedAt: number;
 }
 
-export const TRIP_CATEGORY_COLORS: Record<TripCategory, string> = {
+export const TRIP_CATEGORY_COLORS: Record<TripExpenseCategory, string> = {
   Sightseeing: "#e07a8f",
   Food: "#d99b43",
   Transit: "#5fa8c9",
   Hotel: "#a98fd1",
   Shopping: "#62b587",
   Activity: "#d4735a",
+  Emergency: "#c2565f",
 };
 
 export const TRIP_DAY_COLORS = [
@@ -137,6 +146,8 @@ export const ALL_TRIP_CATEGORIES: TripCategory[] = [
   "Shopping",
   "Activity",
 ];
+
+export const ALL_EXPENSE_CATEGORIES: TripExpenseCategory[] = [...ALL_TRIP_CATEGORIES, "Emergency"];
 
 /** What to look for on a map. The Japanese name finds the place more reliably. */
 export const mapQuery = (stop: Pick<TripStop, "title" | "nameJa">, city: string) =>

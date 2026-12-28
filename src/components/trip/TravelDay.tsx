@@ -25,7 +25,7 @@ import {
   tonightsLastTrain,
 } from "@/lib/travel";
 import { formatClock, formatDay } from "@/lib/when";
-import { ALL_TRIP_CATEGORIES, mapQuery, type TripCategory } from "@/types/trip";
+import { ALL_EXPENSE_CATEGORIES, mapQuery, type TripExpenseCategory } from "@/types/trip";
 import { FIELD } from "./formStyles";
 import { LastTrainBanner, LastTrainRow } from "./LastTrain";
 import { TripNotes } from "./TripNotes";
@@ -58,7 +58,7 @@ export function TravelDay({ trip }: TravelDayProps) {
   const [preparing, setPreparing] = useState<string | null>(null);
   const [yen, setYen] = useState("");
   const [what, setWhat] = useState("");
-  const [category, setCategory] = useState<TripCategory>("Food");
+  const [category, setCategory] = useState<TripExpenseCategory>("Food");
 
   const day =
     state.days.find((d) => d.id === pickedId) ??
@@ -416,7 +416,7 @@ export function TravelDay({ trip }: TravelDayProps) {
             />
           </div>
           <div className="flex flex-wrap gap-1.5">
-            {ALL_TRIP_CATEGORIES.map((c) => (
+            {ALL_EXPENSE_CATEGORIES.map((c) => (
               <button
                 key={c}
                 type="button"

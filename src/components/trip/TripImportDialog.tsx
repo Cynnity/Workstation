@@ -12,7 +12,7 @@ import type { DueItem } from "@/lib/canvasImport";
 import { formatClock, formatDay } from "@/lib/when";
 import type { ImportedExpense } from "@/lib/tripExpenses";
 import { GEMINI_PROMPT_TEMPLATE, parseTripTxt } from "@/lib/tripParser";
-import type { TripBooking, TripDay, TripPackingItem } from "@/types/trip";
+import type { JapanTripState, TripBooking, TripDay, TripPackingItem } from "@/types/trip";
 
 interface TripImportDialogProps {
   open: boolean;
@@ -25,6 +25,7 @@ interface TripImportDialogProps {
     meta?: {
       tripName?: string;
       budgetUsd?: number;
+      categoryBudgets?: JapanTripState["categoryBudgets"];
       bookings?: TripBooking[];
       packing?: TripPackingItem[];
       tasks?: DueItem[];
@@ -54,6 +55,10 @@ export function TripImportDialog({
     ? [
         preview.bookings.length > 0 && `Bookings: ${preview.bookings.length}`,
         preview.tasks.length > 0 && `To-dos: ${preview.tasks.length}`,
+        // Appending keeps the current budget
+        mode === "replace" &&
+          Object.keys(preview.categoryBudgets).length > 0 &&
+          `Budget categories: ${Object.keys(preview.categoryBudgets).length}`,
         preview.expenses.length > 0 && `Expenses: ${preview.expenses.length}`,
         preview.packing.length > 0 && `To pack: ${preview.packing.length}`,
         preview.notes && "Trip notes",
@@ -88,6 +93,7 @@ export function TripImportDialog({
     onImport(preview.days, mode, {
       tripName: preview.tripName,
       budgetUsd: preview.budgetUsd,
+      categoryBudgets: preview.categoryBudgets,
       bookings: preview.bookings,
       packing: preview.packing,
       tasks: preview.tasks,

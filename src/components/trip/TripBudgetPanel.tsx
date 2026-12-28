@@ -6,11 +6,15 @@ import { Button } from "@/components/ui/button";
 import { getTodayDateKey } from "@/config/widgets";
 import { expenseYen } from "@/lib/tripExpenses";
 import {
-  ALL_TRIP_CATEGORIES,
+  ALL_EXPENSE_CATEGORIES,
   TRIP_CATEGORY_COLORS,
-  type TripCategory,
+  type JapanTripState,
+  type TripBudgetGroup,
+  type TripDay,
   type TripExpense,
+  type TripExpenseCategory,
 } from "@/types/trip";
+import { CategoryBudgets } from "./CategoryBudgets";
 
 interface TripBudgetPanelProps {
   totalBudgetUsd: number;
@@ -29,11 +33,14 @@ interface TripBudgetPanelProps {
     plannedRatio: number;
   };
   expenses: TripExpense[];
+  days: TripDay[];
+  categoryBudgets: JapanTripState["categoryBudgets"];
+  onSetCategoryBudget: (group: TripBudgetGroup, usd: number | undefined) => void;
   onSetBudgetUsd: (usd: number) => void;
   onAddExpense: (input: {
     title: string;
     amountJpy: number;
-    category: TripCategory;
+    category: TripExpenseCategory;
     date: string;
   }) => void;
   onDeleteExpense: (id: string) => void;
@@ -44,6 +51,9 @@ export function TripBudgetPanel({
   jpyPerUsd,
   stats,
   expenses,
+  days,
+  categoryBudgets,
+  onSetCategoryBudget,
   onSetBudgetUsd,
   onAddExpense,
   onDeleteExpense,
@@ -52,7 +62,7 @@ export function TripBudgetPanel({
   const [budgetDraft, setBudgetDraft] = useState(String(totalBudgetUsd));
   const [title, setTitle] = useState("");
   const [amountJpy, setAmountJpy] = useState("");
-  const [category, setCategory] = useState<TripCategory>("Food");
+  const [category, setCategory] = useState<TripExpenseCategory>("Food");
   const [date, setDate] = useState(getTodayDateKey());
 
   function commitBudget() {
@@ -234,6 +244,15 @@ export function TripBudgetPanel({
         </div>
       </section>
 
+      <CategoryBudgets
+        budgets={categoryBudgets ?? {}}
+        totalBudgetUsd={totalBudgetUsd}
+        jpyPerUsd={jpyPerUsd}
+        expenses={expenses}
+        days={days}
+        onSet={onSetCategoryBudget}
+      />
+
       {/* Log Expense + History */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
         <form
@@ -273,11 +292,11 @@ export function TripBudgetPanel({
           <div className="grid grid-cols-2 gap-2">
             <select
               value={category}
-              onChange={(e) => setCategory(e.target.value as TripCategory)}
+              onChange={(e) => setCategory(e.target.value as TripExpenseCategory)}
               aria-label="Category"
               className="rounded-lg border border-line/[0.09] bg-canvas px-2.5 py-2 text-[12px] text-ink"
             >
-              {ALL_TRIP_CATEGORIES.map((c) => (
+              {ALL_EXPENSE_CATEGORIES.map((c) => (
                 <option key={c} value={c}>
                   {c}
                 </option>

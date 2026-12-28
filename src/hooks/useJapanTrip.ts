@@ -9,6 +9,8 @@ import { createStarterJapanTrip, guessCoords } from "@/lib/tripParser";
 import {
   TRIP_DAY_COLORS,
   type JapanTripState,
+  type TripBudgetGroup,
+  type TripExpenseCategory,
   type LastTrain,
   type TripBooking,
   type TripCategory,
@@ -83,6 +85,17 @@ export function useJapanTrip(onActivity?: () => void) {
       const safe = Math.max(0, Number.isFinite(usd) ? usd : 0);
       persist((prev) => ({ ...prev, totalBudgetUsd: Math.round(safe) }));
     },
+    [persist],
+  );
+
+  /** Without an amount, the category goes back to having no budget */
+  const setCategoryBudget = useCallback(
+    (group: TripBudgetGroup, usd: number | undefined) =>
+      persist((prev) =>
+        prev.categoryBudgets?.[group] === usd
+          ? prev
+          : { ...prev, categoryBudgets: { ...prev.categoryBudgets, [group]: usd } },
+      ),
     [persist],
   );
 
@@ -314,7 +327,7 @@ export function useJapanTrip(onActivity?: () => void) {
     (input: {
       title: string;
       amountJpy: number;
-      category: TripCategory;
+      category: TripExpenseCategory;
       date: string;
       dayId?: string;
     }) => {
@@ -359,6 +372,7 @@ export function useJapanTrip(onActivity?: () => void) {
       meta?: {
         tripName?: string;
         budgetUsd?: number;
+        categoryBudgets?: JapanTripState["categoryBudgets"];
         bookings?: TripBooking[];
         packing?: TripPackingItem[];
         expenses?: ImportedExpense[];
@@ -402,6 +416,7 @@ export function useJapanTrip(onActivity?: () => void) {
                 ...now,
                 tripName: prev.tripName,
                 totalBudgetUsd: prev.totalBudgetUsd,
+                categoryBudgets: prev.categoryBudgets,
                 days: prev.days,
                 expenses: prev.expenses,
                 bookings: prev.bookings,
@@ -417,6 +432,7 @@ export function useJapanTrip(onActivity?: () => void) {
             ...extras,
             tripName: meta?.tripName ?? prev.tripName,
             totalBudgetUsd: meta?.budgetUsd ?? prev.totalBudgetUsd,
+            categoryBudgets: { ...prev.categoryBudgets, ...meta?.categoryBudgets },
             days: keepProgress(prev.days, importedDays).map((d, i) => ({
               ...d,
               dayNumber: i + 1,
@@ -447,6 +463,7 @@ export function useJapanTrip(onActivity?: () => void) {
     stats,
     syncFxRate,
     setTotalBudgetUsd,
+    setCategoryBudget,
     toggleStopVisited,
     addStop,
     deleteStop,

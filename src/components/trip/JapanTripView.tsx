@@ -317,6 +317,9 @@ export function JapanTripView({ trip, tasks, onImportTasks }: JapanTripViewProps
           jpyPerUsd={state.jpyPerUsd}
           stats={stats}
           expenses={state.expenses}
+          days={state.days}
+          categoryBudgets={state.categoryBudgets}
+          onSetCategoryBudget={trip.setCategoryBudget}
           onSetBudgetUsd={trip.setTotalBudgetUsd}
           onAddExpense={trip.addExpense}
           onDeleteExpense={trip.deleteExpense}
