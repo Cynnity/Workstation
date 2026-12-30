@@ -90,7 +90,7 @@ export function TicketDialog({ booking, onClose }: { booking: TripBooking; onClo
             </p>
           )}
         </div>
-        <div className="flex shrink-0 items-center justify-center gap-4 px-5 pt-2 pb-[calc(1rem+env(safe-area-inset-bottom))]">
+        <div className="flex shrink-0 items-center justify-center gap-4 px-5 pt-2 pb-[calc(1rem+var(--home-line))]">
           {link && (
             <a
               href={link}

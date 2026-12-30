@@ -324,7 +324,7 @@ export function NoteDrawer({
             </div>
 
             {/* Metadata + TipTap Body */}
-            <div className="flex-1 overflow-y-auto px-5 pt-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] max-sm:pb-[calc(var(--sheet-bottom)+5rem)]">
+            <div className="flex-1 overflow-y-auto px-5 pt-5 pb-[calc(1.25rem+var(--home-line))] max-sm:pb-[calc(var(--sheet-bottom)+5rem)]">
               <input
                 type="text"
                 value={item.title}

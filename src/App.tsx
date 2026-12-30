@@ -576,8 +576,8 @@ function Workstation() {
         <div
           className={`mx-auto max-w-[1400px] px-4 pt-6 sm:px-7 lg:px-10 ${
             music.docked
-              ? "pb-[calc(14rem+env(safe-area-inset-bottom))] md:pb-40"
-              : "pb-[calc(8.5rem+env(safe-area-inset-bottom))] md:pb-20"
+              ? "pb-[calc(14rem+var(--home-line))] md:pb-40"
+              : "pb-[calc(8.5rem+var(--home-line))] md:pb-20"
           }`}
         >
           <SectionBoundary section={activeTab}>
@@ -778,7 +778,7 @@ function Workstation() {
       />
 
       {/* One stack for both pills, clear of the mobile bottom bar */}
-      <div className="pointer-events-none fixed right-4 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-30 flex flex-col items-end gap-2 *:pointer-events-auto md:right-5 md:bottom-5">
+      <div className="pointer-events-none fixed right-4 bottom-[calc(4.5rem+var(--home-line))] z-30 flex flex-col items-end gap-2 *:pointer-events-auto md:right-5 md:bottom-5">
         <FloatingWorkoutPill
           visible={showFloatingWorkout}
           name={workouts.state.activeSession?.name ?? "Workout"}

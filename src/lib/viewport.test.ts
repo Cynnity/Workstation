@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { keyboardCover } from "./viewport";
+import { keyboardCover, screenGap } from "./viewport";
 
 describe("keyboard on a phone", () => {
   const page = 844;
@@ -18,5 +18,19 @@ describe("keyboard on a phone", () => {
     expect(keyboardCover(page, seen(422, 0, 2), true)).toBeNull();
     expect(keyboardCover(page, seen(820, 24), false)).toBeNull();
     expect(keyboardCover(page, seen(508), false)).toBeNull();
+  });
+});
+
+describe("strip under a Home Screen app", () => {
+  it("measures what iOS leaves empty", () => {
+    expect(screenGap(874, 812, true)).toBe(62);
+    expect(screenGap(874, 874, true)).toBe(0);
+  });
+
+  it("ignores a turned phone, a split screen and a page taller than the screen", () => {
+    // iOS keeps reporting the upright height when the phone is on its side
+    expect(screenGap(874, 402, false)).toBe(0);
+    expect(screenGap(1180, 590, true)).toBe(0);
+    expect(screenGap(874, 900, true)).toBe(0);
   });
 });

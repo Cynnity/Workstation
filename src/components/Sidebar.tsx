@@ -419,7 +419,7 @@ export function Sidebar({
               animate={{ x: 0 }}
               exit={{ x: -272 }}
               transition={SPRING}
-              className="relative z-10 h-full w-[264px] border-r border-line/[0.08] bg-sidebar pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] shadow-2xl outline-none"
+              className="relative z-10 h-full w-[264px] border-r border-line/[0.08] bg-sidebar pt-[env(safe-area-inset-top)] pb-[var(--home-line)] shadow-2xl outline-none"
             >
               <SidebarInner
                 activeTab={activeTab}

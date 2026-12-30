@@ -233,6 +233,22 @@ body,
   -moz-osx-font-smoothing: grayscale;
 }
 
+/*
+ * iPhones open Home Screen apps one status bar too short (WebKit bug 301994).
+ * A page as tall as the whole screen makes iOS grow the app to fit.
+ */
+@media (display-mode: standalone), (display-mode: fullscreen) {
+  html,
+  body {
+    height: 100vh;
+  }
+}
+
+/* Room for the home indicator. Where the app stays short, it already sits below the app. */
+:root {
+  --home-line: max(0px, env(safe-area-inset-bottom) - var(--screen-gap, 0px));
+}
+
 /* The page itself never scrolls, only what's in it. Otherwise iOS can drag the bottom bar along. */
 html,
 body {
@@ -243,7 +259,7 @@ body {
 /* Pop-ups on a phone sit at the bottom, above the keyboard, with the X in reach of a thumb */
 @media (max-width: 639px), (pointer: coarse) and (max-height: 500px) {
   :root {
-    --sheet-bottom: calc(var(--keyboard, 0px) + env(safe-area-inset-bottom));
+    --sheet-bottom: calc(var(--keyboard, 0px) + var(--home-line));
   }
   :root[data-keyboard] {
     /* The keyboard already covers the home indicator */

@@ -130,7 +130,7 @@ export function YearRecap({ data, onClose }: { data: RecapData; onClose: () => v
           </AnimatePresence>
         </div>
 
-        <div className="relative flex items-center justify-between px-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))]">
+        <div className="relative flex items-center justify-between px-5 pb-[calc(1.25rem+var(--home-line))]">
           <button type="button" onClick={() => go(-1)} disabled={page === 0} aria-label="Previous" className="flex h-12 w-12 items-center justify-center rounded-full bg-white/10 hover:bg-white/20 disabled:opacity-0">
             <ChevronLeft className="h-5 w-5" />
           </button>

@@ -15,6 +15,31 @@ export function keyboardCover(pageHeight: number, visible: VisibleArea, typing: 
   return hidden > KEYBOARD_MIN ? Math.max(0, Math.round(hidden - visible.offsetTop)) : null;
 }
 
+/** More than a status bar means something else made the page shorter. */
+const GAP_MAX = 100;
+
+/** The strip iOS leaves empty under a Home Screen app that it opened too short. */
+export function screenGap(screenHeight: number, pageHeight: number, portrait: boolean): number {
+  const gap = Math.round(screenHeight - pageHeight);
+  return portrait && gap > 0 && gap <= GAP_MAX ? gap : 0;
+}
+
+/** Tells the styles about that strip. It can go away a moment after launch, or when the phone turns. */
+function trackScreenGap(): void {
+  // Only iPhones and iPads have this, and it's true only in a Home Screen app
+  if (!(navigator as Navigator & { standalone?: boolean }).standalone) return;
+  const root = document.documentElement;
+  const measure = () => {
+    if (root.dataset.keyboard !== undefined) return;
+    const gap = screenGap(screen.height, window.innerHeight, window.innerHeight > window.innerWidth);
+    root.style.setProperty("--screen-gap", `${gap}px`);
+  };
+  window.addEventListener("resize", measure);
+  window.addEventListener("pageshow", measure);
+  document.addEventListener("visibilitychange", measure);
+  measure();
+}
+
 const isTyping = () =>
   document.activeElement instanceof HTMLElement &&
   document.activeElement.matches("input, textarea, select, [contenteditable='true']");
@@ -24,6 +49,7 @@ const isTyping = () =>
  * leave the page pushed up after the keyboard closes, and this puts it back.
  */
 export function trackViewport(): void {
+  trackScreenGap();
   const viewport = window.visualViewport;
   if (!viewport || !matchMedia("(pointer: coarse)").matches) return;
   const root = document.documentElement;
@@ -35,7 +61,7 @@ export function trackViewport(): void {
   };
 
   const update = () => {
-    const cover = keyboardCover(root.clientHeight, viewport, isTyping());
+    const cover = keyboardCover(Math.max(root.clientHeight, window.innerHeight), viewport, isTyping());
     if (cover === null) {
       delete root.dataset.keyboard;
       root.style.removeProperty("--keyboard");
