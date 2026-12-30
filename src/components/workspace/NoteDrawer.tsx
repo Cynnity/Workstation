@@ -324,7 +324,7 @@ export function NoteDrawer({
             </div>
 
             {/* Metadata + TipTap Body */}
-            <div className="flex-1 overflow-y-auto px-5 pt-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))]">
+            <div className="flex-1 overflow-y-auto px-5 pt-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] max-sm:pb-[calc(var(--sheet-bottom)+5rem)]">
               <input
                 type="text"
                 value={item.title}
@@ -478,6 +478,10 @@ export function NoteDrawer({
                 <EditorContent editor={editor} />
               </div>
             </div>
+            {/* The X at the top is out of a thumb's reach on a phone */}
+            <button type="button" onClick={onClose} aria-label="Close" className="sheet-close flex items-center justify-center sm:hidden">
+              <X />
+            </button>
           </motion.aside>
         </div>
       )}

@@ -39,29 +39,9 @@ export function JapaneseCard({
         showCloseButton={false}
         className="top-0 left-0 flex h-dvh w-screen max-w-none translate-x-0 translate-y-0 flex-col gap-0 overflow-y-auto rounded-none border-0 bg-white p-5 pt-[calc(1.25rem+env(safe-area-inset-top))] pb-[calc(1.25rem+env(safe-area-inset-bottom))] text-black ring-0 sm:max-w-none"
       >
-        <div className="flex items-start justify-between gap-3">
-          <DialogTitle className="pt-2.5 text-[14px] font-medium text-neutral-600">
-            {card?.english}
-          </DialogTitle>
-          <div className="flex shrink-0 gap-1">
-            {"speechSynthesis" in window && (
-              <button
-                type="button"
-                onClick={() => card && speak(card.japanese)}
-                aria-label="Read it aloud"
-                className="flex h-11 w-11 items-center justify-center rounded-full bg-neutral-100 text-black hover:bg-neutral-200"
-              >
-                <Volume2 className="h-5 w-5" />
-              </button>
-            )}
-            <DialogClose
-              aria-label="Close"
-              className="flex h-11 w-11 items-center justify-center rounded-full bg-neutral-100 text-black hover:bg-neutral-200"
-            >
-              <X className="h-5 w-5" />
-            </DialogClose>
-          </div>
-        </div>
+        <DialogTitle className="text-[14px] font-medium text-neutral-600">
+          {card?.english}
+        </DialogTitle>
         <DialogDescription asChild>
           <div
             lang="ja"
@@ -77,6 +57,24 @@ export function JapaneseCard({
             )}
           </div>
         </DialogDescription>
+        <div className="flex shrink-0 justify-center gap-4">
+          {"speechSynthesis" in window && (
+            <button
+              type="button"
+              onClick={() => card && speak(card.japanese)}
+              aria-label="Read it aloud"
+              className="flex h-12 w-12 items-center justify-center rounded-full bg-neutral-100 text-black hover:bg-neutral-200"
+            >
+              <Volume2 className="h-5 w-5" />
+            </button>
+          )}
+          <DialogClose
+            aria-label="Close"
+            className="flex h-12 w-12 items-center justify-center rounded-full bg-neutral-100 text-black hover:bg-neutral-200"
+          >
+            <X className="h-5 w-5" />
+          </DialogClose>
+        </div>
       </DialogContent>
     </Dialog>
   );

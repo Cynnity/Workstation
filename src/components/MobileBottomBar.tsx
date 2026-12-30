@@ -36,7 +36,8 @@ export function MobileBottomBar({
   return (
     <nav
       aria-label="Mobile quick navigation"
-      className="fixed inset-x-0 bottom-0 z-30 flex h-[calc(3.75rem+env(safe-area-inset-bottom))] items-stretch border-t border-line/[0.09] bg-canvas/92 px-1 pb-[env(safe-area-inset-bottom)] backdrop-blur-lg md:hidden"
+      // The strip below it shows only if iOS leaves the bar too high
+      className="bottom-bar fixed inset-x-0 bottom-0 z-30 flex h-[calc(3.75rem+env(safe-area-inset-bottom))] touch-none items-stretch border-t border-line/[0.09] bg-canvas/92 px-1 pb-[env(safe-area-inset-bottom)] backdrop-blur-lg after:absolute after:inset-x-0 after:top-full after:h-24 after:bg-canvas md:hidden"
     >
       {items.map((item) => {
         const active = activeTab === item.id;

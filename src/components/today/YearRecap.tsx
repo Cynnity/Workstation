@@ -76,9 +76,6 @@ export function YearRecap({ data, onClose }: { data: RecapData; onClose: () => v
               </span>
             ))}
           </div>
-          <button type="button" onClick={onClose} aria-label="Close" className="flex h-10 w-10 items-center justify-center rounded-full hover:bg-white/10">
-            <X className="h-5 w-5" />
-          </button>
         </div>
 
         <div className="relative min-h-0 flex-1" onClick={() => go(1)}>
@@ -136,6 +133,9 @@ export function YearRecap({ data, onClose }: { data: RecapData; onClose: () => v
         <div className="relative flex items-center justify-between px-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))]">
           <button type="button" onClick={() => go(-1)} disabled={page === 0} aria-label="Previous" className="flex h-12 w-12 items-center justify-center rounded-full bg-white/10 hover:bg-white/20 disabled:opacity-0">
             <ChevronLeft className="h-5 w-5" />
+          </button>
+          <button type="button" onClick={onClose} aria-label="Close" className="flex h-12 w-12 items-center justify-center rounded-full hover:bg-white/10">
+            <X className="h-5 w-5" />
           </button>
           {page === last || slides.length === 0 ? (
             <button type="button" onClick={onClose} className="h-12 rounded-full bg-white px-6 text-[14px] font-semibold text-black">Done</button>
