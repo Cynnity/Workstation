@@ -15,7 +15,8 @@ permissions:
 
 concurrency:
   group: "pages"
-  cancel-in-progress: false
+  # The newest push wins, so a run stuck in the queue cannot hold it up
+  cancel-in-progress: true
 
 jobs:
   build:
