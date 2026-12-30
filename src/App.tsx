@@ -710,6 +710,7 @@ function Workstation() {
                   onDeleteCategory={budget.deleteCategory}
                   onToggleBill={budget.toggleBillActive}
                   onAddBill={budget.addBill}
+                  onUpdateBill={budget.updateBill}
                   onDeleteBill={budget.deleteBill}
                   onClearMonthExpenses={budget.clearMonthExpenses}
                   onOpenCurrency={openCurrency}

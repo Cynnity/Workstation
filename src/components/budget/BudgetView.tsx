@@ -58,6 +58,7 @@ interface BudgetViewProps {
   onDeleteCategory: (categoryId: string) => void;
   onToggleBill: (id: string) => void;
   onAddBill: (bill: Omit<RecurringBill, "id" | "active">) => void;
+  onUpdateBill: (id: string, bill: Omit<RecurringBill, "id" | "active">) => void;
   onDeleteBill: (id: string) => void;
   onClearMonthExpenses: () => void;
   onOpenCurrency: () => void;
@@ -87,6 +88,7 @@ export function BudgetView({
   onDeleteCategory,
   onToggleBill,
   onAddBill,
+  onUpdateBill,
   onDeleteBill,
   onClearMonthExpenses,
   onOpenCurrency,
@@ -363,6 +365,7 @@ export function BudgetView({
             categories={categories}
             onToggleBill={onToggleBill}
             onAddBill={onAddBill}
+            onUpdateBill={onUpdateBill}
             onDeleteBill={onDeleteBill}
           />
         </div>

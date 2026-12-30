@@ -213,6 +213,18 @@ export function useBudgetState(onLogActivity?: () => void) {
     [persist],
   );
 
+  const updateBill = useCallback(
+    (billId: string, input: Omit<RecurringBill, "id" | "active">) => {
+      persist((prev) => ({
+        ...prev,
+        recurringBills: prev.recurringBills
+          .map((b) => (b.id === billId ? { ...b, ...input } : b))
+          .sort((a, b) => a.dueDay - b.dueDay),
+      }));
+    },
+    [persist],
+  );
+
   const toggleBillActive = useCallback(
     (billId: string) => {
       persist((prev) => ({
@@ -305,6 +317,7 @@ export function useBudgetState(onLogActivity?: () => void) {
     addCategory,
     deleteCategory,
     addBill,
+    updateBill,
     toggleBillActive,
     deleteBill,
     clearMonthExpenses,
