@@ -3,6 +3,7 @@ import { usePersistedState } from "@/hooks/usePersistedState";
 import { useToast } from "@/components/ToastProvider";
 import { makeId } from "@/lib/id";
 import { removeById } from "@/lib/removeById";
+import { deleteTickets, loadTickets, saveTickets } from "@/lib/tickets";
 import { expenseYen, loggedByHand, mergeExpenses, type ImportedExpense } from "@/lib/tripExpenses";
 import { keepProgress, mergeBookings, mergeNotes, sortBookings, updateTripStop, type StopPatch } from "@/lib/tripEdits";
 import { createStarterJapanTrip, guessCoords } from "@/lib/tripParser";
@@ -245,22 +246,27 @@ export function useJapanTrip(onActivity?: () => void) {
     [persist],
   );
 
+  const bookings = state.bookings;
   const deleteBooking = useCallback(
     (id: string) => {
+      const ids = bookings?.find((b) => b.id === id)?.tickets ?? [];
+      const pictures = loadTickets(ids);
+      const cleared = pictures.then(() => deleteTickets(ids));
       persist((prev) => {
         const { rest, removed, restore } = removeById(prev.bookings ?? [], id);
         if (removed) {
-          undo(removed.title, () =>
+          undo(removed.title, () => {
+            void cleared.then(async () => saveTickets(await pictures));
             persist((now) => ({
               ...now,
               bookings: restore(now.bookings ?? []),
-            })),
-          );
+            }));
+          });
         }
         return { ...prev, bookings: rest };
       });
     },
-    [persist, undo],
+    [bookings, persist, undo],
   );
 
   const moveStop = useCallback(

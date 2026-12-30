@@ -24,6 +24,8 @@ import {
   TAXI_PHRASE,
   tonightsLastTrain,
 } from "@/lib/travel";
+import { ticketsOn } from "@/lib/tickets";
+import { TicketButtons } from "./TripBookings";
 import { formatClock, formatDay } from "@/lib/when";
 import { ALL_EXPENSE_CATEGORIES, mapQuery, type TripExpenseCategory } from "@/types/trip";
 import { FIELD } from "./formStyles";
@@ -42,10 +44,11 @@ const pause = (ms: number) => new Promise((done) => setTimeout(done, ms));
 
 interface TravelDayProps {
   trip: ReturnType<typeof useJapanTrip>;
+  onShowTicket: (bookingId: string) => void;
 }
 
 /** One day of the trip at a time, for use while walking around. */
-export function TravelDay({ trip }: TravelDayProps) {
+export function TravelDay({ trip, onShowTicket }: TravelDayProps) {
   const { state, stats } = trip;
   const now = useNow(30_000);
   const todayKey = getTodayDateKey(new Date(now));
@@ -188,6 +191,8 @@ export function TravelDay({ trip }: TravelDayProps) {
           <ChevronRight className="h-5 w-5" />
         </button>
       </div>
+
+      <TicketButtons className="" bookings={ticketsOn(bookings, day.date)} onShow={onShowTicket} />
 
       <section className={CARD}>
         {next ? (

@@ -88,6 +88,10 @@ export interface TripBooking {
   seat?: string;
   /** Planned, but not bought yet */
   pending?: boolean;
+  /** Screenshots, each saved as its own file (see lib/tickets) */
+  tickets?: string[];
+  /** The ticket's own web page */
+  url?: string;
   notes?: string;
   nameJa?: string;
   addressJa?: string;

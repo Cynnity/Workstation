@@ -28,6 +28,7 @@ import type { DueItem } from "@/lib/canvasImport";
 import { geocodeJapanPlace } from "@/lib/liveApis";
 import { getCurrentTripStatus } from "@/lib/today";
 import { formatClock } from "@/lib/when";
+import { ticketsOn } from "@/lib/tickets";
 import { directionsUrl } from "@/lib/travel";
 import { canExportTripIcs, downloadTripIcs } from "@/lib/tripIcs";
 import type { useJapanTrip } from "@/hooks/useJapanTrip";
@@ -46,7 +47,8 @@ import { OfflineMapButton } from "./OfflineMapButton";
 import { StopEditorDialog } from "./StopEditorDialog";
 import { PackingList } from "./PackingList";
 import { TravelDay } from "./TravelDay";
-import { TripBookings } from "./TripBookings";
+import { TicketDialog } from "./TicketDialog";
+import { TicketButtons, TripBookings } from "./TripBookings";
 import { TripBudgetPanel } from "./TripBudgetPanel";
 import { TripImportDialog } from "./TripImportDialog";
 import { TripNotes } from "./TripNotes";
@@ -74,6 +76,8 @@ export function JapanTripView({ trip, tasks, onImportTasks }: JapanTripViewProps
   );
   const [pickedStopId, setPickedStopId] = useState<string | null>(null);
   const [importOpen, setImportOpen] = useState(false);
+  const [ticketId, setTicketId] = useState<string | null>(null);
+  const shownTicket = trip.state.bookings?.find((b) => b.id === ticketId);
   const [editing, setEditing] = useState<{
     dayId: string;
     stop: TripStop;
@@ -302,7 +306,7 @@ export function JapanTripView({ trip, tasks, onImportTasks }: JapanTripViewProps
 
       {/* Main Content */}
       {subTab === "travel" ? (
-        <TravelDay trip={trip} />
+        <TravelDay trip={trip} onShowTicket={setTicketId} />
       ) : subTab === "packing" ? (
         <PackingList
           items={state.packing ?? []}
@@ -440,6 +444,7 @@ export function JapanTripView({ trip, tasks, onImportTasks }: JapanTripViewProps
                 bookings={state.bookings ?? []}
                 onSave={trip.saveBooking}
                 onDelete={trip.deleteBooking}
+                onShowTicket={setTicketId}
               />
             )}
 
@@ -524,6 +529,9 @@ export function JapanTripView({ trip, tasks, onImportTasks }: JapanTripViewProps
                       </div>
                     </div>
 
+                    {!isCollapsed && (
+                      <TicketButtons bookings={ticketsOn(state.bookings, day.date)} onShow={setTicketId} />
+                    )}
                     {!isCollapsed && (
                       <div className="space-y-1.5 p-3">
                         {/* Add Stop inline form */}
@@ -821,6 +829,8 @@ export function JapanTripView({ trip, tasks, onImportTasks }: JapanTripViewProps
           </div>
         </div>
       )}
+
+      {shownTicket && <TicketDialog booking={shownTicket} onClose={() => setTicketId(null)} />}
 
       <StopEditorDialog
         target={editing}

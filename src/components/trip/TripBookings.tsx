@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   BedDouble,
   Bus,
@@ -8,9 +8,11 @@ import {
   Plane,
   Plus,
   PartyPopper,
+  QrCode,
   Ticket,
   TrainFront,
   Trash2,
+  X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -26,9 +28,19 @@ import {
   type TripBookingType,
 } from "@/types/trip";
 import { getTodayDateKey } from "@/config/widgets";
+import {
+  deleteTickets,
+  hasTicket,
+  loadTickets,
+  MAX_TICKETS,
+  saveTickets,
+  ticketLink,
+  type TicketImage,
+} from "@/lib/tickets";
 import { formatClock } from "@/lib/when";
 import { FIELD, LABEL } from "./formStyles";
 import { JapaneseFields } from "./JapaneseFields";
+import { TicketPicker } from "./TicketPicker";
 
 const ICONS: Record<
   TripBookingType,
@@ -66,10 +78,42 @@ interface TripBookingsProps {
   bookings: TripBooking[];
   onSave: (booking: Draft) => void;
   onDelete: (id: string) => void;
+  onShowTicket: (id: string) => void;
+}
+
+const TICKET_BUTTON =
+  "inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3 text-[12px] font-medium";
+
+/** Today's or a day's tickets, one tap from the screen that gets scanned. */
+export function TicketButtons({
+  bookings,
+  onShow,
+  className = "px-4 pt-3",
+}: {
+  bookings: TripBooking[];
+  onShow: (id: string) => void;
+  className?: string;
+}) {
+  if (bookings.length === 0) return null;
+  return (
+    <div className={`flex flex-wrap gap-2 ${className}`}>
+      {bookings.map((b) => (
+        <button
+          key={b.id}
+          type="button"
+          onClick={() => onShow(b.id)}
+          className={`${TICKET_BUTTON} max-w-full bg-[var(--ws-accent-soft)] text-[var(--ws-accent)]`}
+        >
+          <QrCode className="h-3.5 w-3.5 shrink-0" />
+          <span className="truncate">{b.title}</span>
+        </button>
+      ))}
+    </div>
+  );
 }
 
 /** Flights, hotels, trains and tickets, with codes ready to show at the desk. */
-export function TripBookings({ bookings, onSave, onDelete }: TripBookingsProps) {
+export function TripBookings({ bookings, onSave, onDelete, onShowTicket }: TripBookingsProps) {
   const [draft, setDraft] = useState<Draft | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [showAll, setShowAll] = useState(false);
@@ -157,6 +201,30 @@ export function TripBookings({ bookings, onSave, onDelete }: TripBookingsProps) 
                   {booking.notes && (
                     <p className="mt-0.5 text-[11px] text-ink-soft select-text">{booking.notes}</p>
                   )}
+                  {hasTicket(booking) ? (
+                    <button
+                      type="button"
+                      onClick={() => onShowTicket(booking.id)}
+                      aria-label={`Show ticket for ${booking.title}`}
+                      className={`${TICKET_BUTTON} mt-1.5 bg-[var(--ws-accent-soft)] text-[var(--ws-accent)]`}
+                    >
+                      <QrCode className="h-3.5 w-3.5" />
+                      Show ticket
+                    </button>
+                  ) : (
+                    !booking.pending &&
+                    booking.type !== "Hotel" && (
+                      <TicketPicker
+                        label="Add ticket"
+                        name={`Add ticket screenshots for ${booking.title}`}
+                        className={`${TICKET_BUTTON} -ml-3 text-ink-soft hover:text-ink`}
+                        onPick={async (added) => {
+                          await saveTickets(added);
+                          onSave({ ...booking, tickets: added.map((t) => t.id) });
+                        }}
+                      />
+                    )
+                  )}
                 </div>
                 {booking.confirmation && (
                   <button
@@ -221,9 +289,16 @@ export function TripBookings({ bookings, onSave, onDelete }: TripBookingsProps) 
               draft={draft}
               onChange={setDraft}
               onCancel={() => setDraft(null)}
-              onSubmit={() => {
+              onSubmit={async (added) => {
+                const before = bookings.find((b) => b.id === draft.id)?.tickets ?? [];
+                const kept = draft.tickets ?? [];
+                await saveTickets(added);
+                void deleteTickets(before.filter((id) => !kept.includes(id)));
+                const tickets = [...kept, ...added.map((t) => t.id)];
                 onSave({
                   ...draft,
+                  tickets: tickets.length > 0 ? tickets : undefined,
+                  url: ticketLink(draft.url),
                   title: draft.title.trim(),
                   confirmation: draft.confirmation.trim(),
                   notes: draft.notes?.trim() || undefined,
@@ -252,17 +327,37 @@ function BookingForm({
   draft: Draft;
   onChange: (draft: Draft) => void;
   onCancel: () => void;
-  onSubmit: () => void;
+  onSubmit: (added: TicketImage[]) => Promise<void>;
 }) {
   const set = (patch: Partial<Draft>) => onChange({ ...draft, ...patch });
   const isHotel = draft.type === "Hotel";
+  const [saved, setSaved] = useState<TicketImage[]>([]);
+  const [added, setAdded] = useState<TicketImage[]>([]);
+  const [problem, setProblem] = useState("");
+  // The ones there when it opened; removing one only takes effect on Save
+  const [ids] = useState(draft.tickets ?? []);
+  useEffect(() => {
+    let current = true;
+    void loadTickets(ids).then((found) => current && setSaved(found));
+    return () => {
+      current = false;
+    };
+  }, [ids]);
+  const kept = draft.tickets ?? [];
+  const pictures = [...saved.filter((t) => kept.includes(t.id)), ...added];
+  const room = MAX_TICKETS - kept.length - added.length;
 
   return (
     <form
       className="space-y-3"
       onSubmit={(e) => {
         e.preventDefault();
-        if (draft.title.trim()) onSubmit();
+        if (!draft.title.trim()) return;
+        if (draft.url?.trim() && !ticketLink(draft.url)) {
+          setProblem("That link doesn't look right. It should start with https://");
+          return;
+        }
+        onSubmit(added).catch(() => setProblem("Couldn't save. This device may be out of space."));
       }}
     >
       <div className="grid grid-cols-[7rem_minmax(0,1fr)] gap-3">
@@ -355,6 +450,53 @@ function BookingForm({
         />
         Booked
       </label>
+      <fieldset className="rounded-xl border border-line/[0.09] p-3">
+        <legend className="px-1 text-[11px] font-medium text-ink-soft">Ticket or QR code</legend>
+        {pictures.length > 0 && (
+          <ul className="mb-2 flex flex-wrap gap-3">
+            {pictures.map(({ id, image }, i) => (
+              <li key={id} className="relative">
+                <img src={image} alt={`Ticket ${i + 1}`} className="h-24 w-16 rounded-lg bg-white object-cover" />
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAdded(added.filter((t) => t.id !== id));
+                    set({ tickets: kept.filter((k) => k !== id) });
+                  }}
+                  aria-label={`Remove ticket ${i + 1}`}
+                  className="absolute -top-2 -right-2 flex h-8 w-8 items-center justify-center rounded-full border border-line/[0.16] bg-canvas text-ink"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+        {room > 0 && (
+          <TicketPicker
+            label={pictures.length > 0 ? "Add another" : "Add screenshots"}
+            room={room}
+            onPick={(next) => setAdded((prev) => [...prev, ...next])}
+            className={`${TICKET_BUTTON} border border-line/[0.12] text-ink hover:bg-line/[0.05]`}
+          />
+        )}
+        <label className="mt-3 block">
+          <span className={LABEL}>Ticket page (optional)</span>
+          <input
+            type="text"
+            inputMode="url"
+            autoComplete="off"
+            autoCapitalize="none"
+            value={draft.url ?? ""}
+            onChange={(e) => set({ url: e.target.value })}
+            placeholder="https://"
+            className={FIELD}
+          />
+        </label>
+        <p className="mt-2 text-[11px] text-ink-muted">
+          Private: saved on your devices and in your own Dropbox. Never on your public page.
+        </p>
+      </fieldset>
       <label className="block">
         <span className={LABEL}>Notes</span>
         <textarea
@@ -373,6 +515,7 @@ function BookingForm({
           onChange={set}
         />
       )}
+      {problem && <p role="alert" className="text-[12px] text-danger">{problem}</p>}
       <div className="flex justify-end gap-2 pt-1">
         <Button type="button" variant="ghost" onClick={onCancel}>
           Cancel
