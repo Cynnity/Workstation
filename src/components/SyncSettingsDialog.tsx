@@ -1,16 +1,14 @@
 import { APP_VERSION } from "@/config/changelog";
 import { dateAndTime } from "@/lib/when";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Cloud,
   Database,
-  Download,
   FolderSync,
   MapPin,
   RefreshCw,
-  Upload,
 } from "lucide-react";
-import { useConfirm } from "@/components/ConfirmDialog";
+import { BackupSettings } from "@/components/BackupSettings";
 import { checkForUpdate } from "@/lib/appUpdate";
 import { Button } from "@/components/ui/button";
 import {
@@ -24,9 +22,7 @@ import { Separator } from "@/components/ui/separator";
 import { useSyncStatus } from "@/hooks/useSyncStatus";
 import { PREF_KEYS, getSetting } from "@/lib/db";
 import {
-  exportFullBackupJson,
   getDropboxConfig,
-  importFullBackupJson,
   saveDropboxConfig,
   startDropboxPkceAuth,
 } from "@/lib/dropbox";
@@ -35,8 +31,6 @@ import {
   searchCityCoords,
   setSavedWeatherCity,
 } from "@/lib/liveApis";
-import { getTodayDateKey } from "@/config/widgets";
-import { downloadTextFile } from "@/lib/download";
 import { getRedirectUri } from "@/lib/pkce";
 import { isTauriRuntime } from "@/lib/storage";
 import { connectFolder, syncNow } from "@/lib/sync";
@@ -67,9 +61,7 @@ export function SyncSettingsDialog({
   const [currentCity, setCurrentCity] = useState("Tokyo");
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const importRef = useRef<HTMLInputElement | null>(null);
 
-  const confirm = useConfirm();
   const sync = useSyncStatus();
   const isDesktop = isTauriRuntime();
 
@@ -88,46 +80,6 @@ export function SyncSettingsDialog({
       setCurrentCity(loc.city);
     })();
   }, [open]);
-
-  async function handleExport() {
-    try {
-      downloadTextFile(
-        `workstation-backup-${getTodayDateKey()}.json`,
-        await exportFullBackupJson(),
-        "application/json",
-      );
-      setStatusMsg("Backup saved to your downloads.");
-    } catch (err) {
-      setStatusMsg(describeError(err, "Export failed."));
-    }
-  }
-
-  function reloadSoon() {
-    window.setTimeout(() => window.location.reload(), 900);
-  }
-
-  async function handleImportFile(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    e.target.value = "";
-    if (!file) return;
-    const ok = await confirm({
-      title: "Restore this backup?",
-      description: `“${file.name}” replaces matching data on this device. Export a backup first if you might want the current version back.`,
-      confirmLabel: "Restore",
-    });
-    if (!ok) return;
-
-    setBusy(true);
-    try {
-      await importFullBackupJson(await file.text());
-      setStatusMsg("Backup imported! Reloading workspace…");
-      reloadSoon();
-    } catch (err) {
-      setStatusMsg(describeError(err, "Invalid backup file."));
-    } finally {
-      setBusy(false);
-    }
-  }
 
   async function handleSaveFolder() {
     const folder = dropboxFolder.trim();
@@ -254,42 +206,7 @@ export function SyncSettingsDialog({
 
           <Separator className="bg-line/[0.08]" />
 
-          {/* Portable Backup Export / Import */}
-          <div className="space-y-2">
-            <div className="text-[11px] font-medium text-ink">
-              Backup file
-            </div>
-            <div className="flex flex-wrap gap-2">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => void handleExport()}
-                className="gap-1.5 border-line/[0.12] bg-line/[0.04]"
-              >
-                <Download className="h-3.5 w-3.5" />
-                Save a backup
-              </Button>
-              <input
-                ref={importRef}
-                type="file"
-                accept=".json,application/json"
-                onChange={(e) => void handleImportFile(e)}
-                className="hidden"
-              />
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                disabled={busy}
-                onClick={() => importRef.current?.click()}
-                className="gap-1.5 border-line/[0.12] bg-line/[0.04]"
-              >
-                <Upload className="h-3.5 w-3.5" />
-                Restore a backup
-              </Button>
-            </div>
-          </div>
+          <BackupSettings connected={sync.phase !== "off"} onMessage={setStatusMsg} />
 
           <Separator className="bg-line/[0.08]" />
 

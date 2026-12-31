@@ -1,10 +1,10 @@
 import { PREF_KEYS, db, getSetting, setSetting } from "../db";
-import { getDropboxConfig } from "../dropbox";
 import { convertLegacyNotes, toNoteMarkdown } from "../legacyNotes";
-import { isTauriRuntime, localFiles, onLocalSave } from "../storage";
-import { dropboxRemote } from "./dropboxRemote";
-import { runSync, type RemoteStore, type SyncReport } from "./engine";
+import { localFiles, onLocalSave } from "../storage";
+import { backupIfDue } from "./autoBackup";
+import { runSync, type SyncReport } from "./engine";
 import { folderRemote } from "./folderRemote";
+import { findRemote } from "./remote";
 
 export interface SyncStatus {
   /** "off" until a Dropbox account or folder is connected */
@@ -37,16 +37,6 @@ export const syncStatusStore = {
   },
   get: () => status,
 };
-
-async function findRemote(): Promise<{ id: string; store: RemoteStore } | null> {
-  if (isTauriRuntime()) {
-    const folder = await getSetting<string>(PREF_KEYS.dropboxFolder, "");
-    if (folder) return { id: `folder:${folder}`, store: folderRemote(folder) };
-  }
-  const { accessToken, appKey, accountId } = await getDropboxConfig();
-  if (!accessToken) return null;
-  return { id: `dropbox:${appKey}:${accountId ?? ""}`, store: dropboxRemote };
-}
 
 /**
  * Forgets what was agreed with a previous account or folder. Without this,
@@ -129,6 +119,8 @@ export function syncNow(): Promise<SyncStatus> {
         again = false;
         await performSync();
       } while (again);
+      // Only now does this device have the newest data from every other one
+      if (status.phase === "idle") void findRemote().then((remote) => remote && backupIfDue(remote));
       return status;
     } finally {
       running = null;

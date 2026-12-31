@@ -83,9 +83,9 @@ fn current_revision(target: &Path) -> std::io::Result<Option<String>> {
     }
 }
 
-fn list_files(base_dir: &str) -> Result<Vec<FileEntry>, String> {
+fn list_files(base_dir: &str, folders: &[&str]) -> Result<Vec<FileEntry>, String> {
     let mut entries = Vec::new();
-    for folder in ["data", "pages"] {
+    for folder in folders {
         let dir = safe_join(base_dir, folder)?;
         let files = match fs::read_dir(&dir) {
             Ok(files) => files,
@@ -137,7 +137,13 @@ fn delete_checked(target: &Path, expected_rev: &str) -> Result<(), String> {
 
 #[tauri::command]
 fn list_workstation_files(base_dir: String) -> Result<Vec<FileEntry>, String> {
-    list_files(&base_dir)
+    list_files(&base_dir, &["data", "pages"])
+}
+
+/// Kept apart from the synced files, so a sync never sees them
+#[tauri::command]
+fn list_workstation_backups(base_dir: String) -> Result<Vec<FileEntry>, String> {
+    list_files(&base_dir, &["backups"])
 }
 
 /// Writes only if the file still has `expected_rev` (`None`: it must not exist).
@@ -169,6 +175,7 @@ pub fn run() {
         .plugin(tauri_plugin_notification::init())
         .invoke_handler(tauri::generate_handler![
             list_workstation_files,
+            list_workstation_backups,
             read_workstation_file,
             write_workstation_file,
             delete_workstation_file
@@ -233,7 +240,7 @@ mod tests {
         assert_eq!(delete_checked(&target, &first).unwrap_err(), CHANGED);
         assert_eq!(fs::read_to_string(&target).unwrap(), "two");
 
-        let listed = list_files(dir.to_str().unwrap()).unwrap();
+        let listed = list_files(dir.to_str().unwrap(), &["data", "pages"]).unwrap();
         assert_eq!(
             listed,
             vec![FileEntry {
@@ -247,9 +254,31 @@ mod tests {
     }
 
     #[test]
+    fn backups_are_listed_apart_from_the_synced_files() {
+        let dir = base().join("backups-apart");
+        let base = dir.to_str().unwrap();
+        let backup = safe_join(base, "backups/workstation-2030-W06.json").unwrap();
+        let rev = write_checked(&backup, "{}", None).unwrap();
+        write_checked(&safe_join(base, "data/a.json").unwrap(), "{}", None).unwrap();
+
+        let paths = |entries: Vec<FileEntry>| -> Vec<String> {
+            entries.into_iter().map(|e| e.path).collect()
+        };
+        let synced = list_workstation_files(base.to_string()).unwrap();
+        assert_eq!(paths(synced), vec!["data/a.json"]);
+        let backups = list_workstation_backups(base.to_string()).unwrap();
+        assert_eq!(paths(backups), vec!["backups/workstation-2030-W06.json"]);
+
+        assert!(safe_join(base, "backups/../../x.json").is_err());
+        delete_checked(&backup, &rev).unwrap();
+        assert!(!backup.exists());
+        fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
     fn lists_nothing_in_an_empty_folder_and_rejects_relative_ones() {
         let dir = base().join("empty");
-        assert_eq!(list_files(dir.to_str().unwrap()).unwrap(), vec![]);
-        assert!(list_files("relative").is_err());
+        assert_eq!(list_files(dir.to_str().unwrap(), &["data"]).unwrap(), vec![]);
+        assert!(list_files("relative", &["data"]).is_err());
     }
 }

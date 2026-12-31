@@ -2,70 +2,10 @@ import { describe, expect, it } from "vitest";
 import { purchaseExpense, withExpense } from "../shopping";
 import type { ShoppingItem } from "@/types/shopping";
 import type { TripExpense } from "@/types/trip";
-import {
-  ChangedElsewhereError,
-  runSync,
-  type LocalStore,
-  type RemoteStore,
-  type SyncBase,
-} from "./engine";
+import { runSync } from "./engine";
+import { FakeDevice, FakeRemote } from "./testDevices";
 
-class FakeRemote implements RemoteStore {
-  files = new Map<string, { contents: string; rev: string }>();
-  beforeWrite: (() => void) | null = null;
-  private counter = 0;
-
-  put(path: string, contents: string): string {
-    const rev = `r${++this.counter}`;
-    this.files.set(path, { contents, rev });
-    return rev;
-  }
-  async list() {
-    return [...this.files].map(([path, { rev }]) => ({ path, rev }));
-  }
-  async read({ path }: { path: string }) {
-    const file = this.files.get(path);
-    if (!file) throw new ChangedElsewhereError();
-    return file.contents;
-  }
-  async write(path: string, contents: string, expectedRev: string | null) {
-    const hook = this.beforeWrite;
-    this.beforeWrite = null;
-    hook?.();
-    if ((this.files.get(path)?.rev ?? null) !== expectedRev) {
-      throw new ChangedElsewhereError();
-    }
-    return this.put(path, contents);
-  }
-  async remove(path: string, expectedRev: string) {
-    if (this.files.get(path)?.rev !== expectedRev) throw new ChangedElsewhereError();
-    this.files.delete(path);
-  }
-}
-
-class FakeDevice implements LocalStore {
-  files = new Map<string, string>();
-  bases = new Map<string, SyncBase>();
-
-  async listFiles() {
-    return new Map(this.files);
-  }
-  async replaceFile(path: string, expected: string | null, next: string | null) {
-    if ((this.files.get(path) ?? null) !== expected) return false;
-    if (next === null) this.files.delete(path);
-    else this.files.set(path, next);
-    return true;
-  }
-  async listBases() {
-    return [...this.bases.values()];
-  }
-  async putBase(base: SyncBase) {
-    this.bases.set(base.path, base);
-  }
-  async deleteBase(path: string) {
-    this.bases.delete(path);
-  }
-
+class Device extends FakeDevice {
   setItems(...ids: string[]) {
     this.files.set(DATA, items(...ids));
   }
@@ -82,10 +22,10 @@ const NOTE = "pages/a.md";
 const items = (...ids: string[]) =>
   JSON.stringify({ version: 1, items: ids.map((id) => ({ id })) }, null, 2);
 
-async function pairWith(setup: (first: FakeDevice) => void) {
+async function pairWith(setup: (first: Device) => void) {
   const remote = new FakeRemote();
-  const phone = new FakeDevice();
-  const laptop = new FakeDevice();
+  const phone = new Device();
+  const laptop = new Device();
   setup(phone);
   await runSync(phone, remote);
   await runSync(laptop, remote);
@@ -132,7 +72,7 @@ describe("runSync", () => {
       d.files.set(TRIP, JSON.stringify({ version: 1, expenses: [], updatedAt: 1 }));
       d.files.set(LIST, JSON.stringify({ version: 1, items: [wanted], updatedAt: 1 }));
     });
-    const buy = (device: FakeDevice, paid: number, updatedAt: number) => {
+    const buy = (device: Device, paid: number, updatedAt: number) => {
       const trip = JSON.parse(device.files.get(TRIP)!) as { expenses: TripExpense[] };
       const [item] = (JSON.parse(device.files.get(LIST)!) as { items: ShoppingItem[] }).items;
       const expenses = withExpense(trip.expenses, purchaseExpense(item, paid, "2030-05-01"));
@@ -143,7 +83,7 @@ describe("runSync", () => {
     await runSync(phone, remote);
     await runSync(laptop, remote);
     await runSync(phone, remote);
-    const amounts = (device: FakeDevice) =>
+    const amounts = (device: Device) =>
       (JSON.parse(device.files.get(TRIP)!) as { expenses: TripExpense[] }).expenses.map((e) => e.amountJpy);
     expect(amounts(phone)).toEqual([900]);
     expect(amounts(laptop)).toEqual([900]);
@@ -217,7 +157,7 @@ describe("runSync", () => {
 
   it("replaces untouched samples with real data on a new device", async () => {
     const { remote } = await pairWith((d) => d.setItems("real"));
-    const fresh = new FakeDevice();
+    const fresh = new Device();
     fresh.setItems("sample-1", "sample-2");
     fresh.bases.set(DATA, {
       path: DATA,
@@ -231,7 +171,7 @@ describe("runSync", () => {
 
   it("combines both sides when an existing device first connects", async () => {
     const { remote } = await pairWith((d) => d.setItems("there"));
-    const existing = new FakeDevice();
+    const existing = new Device();
     existing.setItems("here");
     await runSync(existing, remote);
     expect(existing.ids()).toEqual(["here", "there"]);
@@ -253,7 +193,7 @@ describe("runSync", () => {
 
   it("upgrades old files on both sides without calling it a conflict", async () => {
     const remote = new FakeRemote();
-    const phone = new FakeDevice();
+    const phone = new Device();
     remote.put(NOTE, "<p>hi</p>");
     phone.files.set(NOTE, "hi");
     const upgrade = async (_: string, text: string) =>

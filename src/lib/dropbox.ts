@@ -4,9 +4,13 @@ import {
   getDeviceId,
   getSetting,
   setSetting,
+  type PageRecord,
   type SettingRecord,
+  type StructuredRecord,
 } from "./db";
 import type { ActivityEntry, FocusModeConfig } from "@/types/workstation";
+import { announceExternalChange, type FileChange } from "./sync/fileEvents";
+import { serializeJson } from "./sync/merge";
 import { generatePkcePair, getRedirectUri } from "./pkce";
 import { SPOTIFY_AUTH_KEY, SPOTIFY_PENDING_KEY } from "./spotify";
 import { activityFromLegacy, layoutsFromLegacy } from "./workspaceFiles";
@@ -25,6 +29,8 @@ const DEVICE_ONLY_SETTINGS: ReadonlySet<string> = new Set([
   PREF_KEYS.syncRemoteId,
   PREF_KEYS.lastSyncAt,
   PREF_KEYS.deviceId,
+  PREF_KEYS.backupState,
+  PREF_KEYS.beforeRestore,
 ]);
 
 export interface DropboxConfig {
@@ -182,14 +188,21 @@ export async function exportFullBackupJson(): Promise<string> {
   );
 }
 
-/** Restores a JSON backup exported by Workstation */
-export async function importFullBackupJson(rawJson: string): Promise<void> {
+/**
+ * Restores a JSON backup exported by Workstation. Files that aren't in the
+ * backup stay as they are.
+ */
+export async function importFullBackupJson(
+  rawJson: string,
+  /** `settings: false` keeps this device's theme and other preferences */
+  options: { settings?: boolean } = {},
+): Promise<void> {
   const parsed = JSON.parse(rawJson) as {
     schema?: string;
     settings?: SettingRecord[];
     focusModes?: FocusModeConfig[];
-    pages?: Parameters<typeof db.pages.bulkPut>[0];
-    records?: Parameters<typeof db.records.bulkPut>[0];
+    pages?: PageRecord[];
+    records?: StructuredRecord[];
     activityLog?: ActivityEntry[];
   };
   if (parsed.schema !== "my-workstation-backup") {
@@ -217,9 +230,31 @@ export async function importFullBackupJson(rawJson: string): Promise<void> {
   if (parsed.activityLog?.length) {
     addLegacy("activity.json", activityFromLegacy(parsed.activityLog, await getDeviceId()));
   }
+  const changes: FileChange[] = [];
   await db.transaction("rw", [db.settings, db.pages, db.records], async () => {
-    if (settings.length) await db.settings.bulkPut(settings);
-    if (parsed.pages?.length) await db.pages.bulkPut(parsed.pages);
+    const pages = parsed.pages ?? [];
+    const [oldPages, oldRecords] = await Promise.all([
+      db.pages.bulkGet(pages.map((p) => p.id)),
+      db.records.bulkGet(records.map((r) => r.id)),
+    ]);
+    pages.forEach((page, i) =>
+      changes.push({ path: `pages/${page.id}.md`, previous: oldPages[i]?.markdown ?? null, next: page.markdown }),
+    );
+    records.forEach((record, i) => {
+      const old = oldRecords[i];
+      if (!record.id.startsWith("json:")) return;
+      changes.push({
+        path: `data/${record.id.slice("json:".length)}`,
+        previous: old ? serializeJson(old.payload) : null,
+        next: serializeJson(record.payload),
+      });
+    });
+    if (settings.length && options.settings !== false) await db.settings.bulkPut(settings);
+    if (pages.length) await db.pages.bulkPut(pages);
     if (records.length) await db.records.bulkPut(records);
   });
+  // Open screens would otherwise save what they still have over the restored data
+  for (const change of changes) {
+    if (change.previous !== change.next) announceExternalChange(change);
+  }
 }

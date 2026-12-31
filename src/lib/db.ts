@@ -115,6 +115,10 @@ export const PREF_KEYS = {
   syncRemoteId: "sync.remoteId",
   lastSyncAt: "sync.lastSyncAt",
   deviceId: "sync.deviceId",
+  /** What this device knows about the automatic backups */
+  backupState: "backup.state",
+  /** The data from before the last restore, when it couldn't go to Dropbox */
+  beforeRestore: "backup.beforeRestore",
 } as const;
 
 const makeDeviceId = () => crypto.randomUUID().slice(0, 8);

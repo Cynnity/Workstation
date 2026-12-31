@@ -49,6 +49,7 @@ import { useHub } from "@/hooks/useHub";
 import { useMusic } from "@/hooks/useMusic";
 import { useQuickAdd } from "@/hooks/useQuickAdd";
 import { useReminders } from "@/hooks/useReminders";
+import { useBackupNotices } from "@/hooks/useBackupNotices";
 import { useWhatsNew } from "@/hooks/useWhatsNew";
 import { useWorkoutTracker } from "@/hooks/useWorkoutTracker";
 import { useWorkstationState } from "@/hooks/useWorkstationState";
@@ -474,6 +475,8 @@ function Workstation() {
 
   useTheme(surface, hydrated);
   const whatsNew = useWhatsNew(dataReady);
+  const openBackups = useCallback(() => setSyncOpen(true), []);
+  useBackupNotices(dataReady, openBackups);
 
   // Fetch the other sections while idle, so switching doesn't show a skeleton
   useEffect(() => {

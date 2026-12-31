@@ -1,4 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
+import { isBackupName, type BackupStore } from "../backups";
 import { isWorkstationPath } from "../storage";
 import {
   ChangedElsewhereError,
@@ -48,5 +49,23 @@ export function folderRemote(baseDir: string): RemoteStore {
         relPath: path,
         expectedRev,
       }),
+  };
+}
+
+const BACKUPS = "backups/";
+
+/** The `backups` folder inside it, which a sync never looks at. */
+export function folderBackups(baseDir: string): BackupStore {
+  const files = folderRemote(baseDir);
+  return {
+    async list() {
+      const entries = await call<RemoteEntry[]>("list_workstation_backups", { baseDir });
+      return entries
+        .map(({ path, rev }) => ({ name: path.slice(BACKUPS.length), rev }))
+        .filter((e) => isBackupName(e.name));
+    },
+    read: ({ name, rev }) => files.read({ path: BACKUPS + name, rev }),
+    write: (name, contents, expectedRev) => files.write(BACKUPS + name, contents, expectedRev),
+    remove: ({ name, rev }) => files.remove(BACKUPS + name, rev),
   };
 }

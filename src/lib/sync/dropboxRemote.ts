@@ -1,4 +1,5 @@
 import { getValidAccessToken } from "../dropbox";
+import { isBackupName, type BackupStore } from "../backups";
 import { isWorkstationPath } from "../storage";
 import {
   ChangedElsewhereError,
@@ -72,13 +73,16 @@ async function rpc<T>(endpoint: string, body: unknown): Promise<T | null> {
   return fail(res, detail);
 }
 
-async function listFolder(folder: "pages" | "data"): Promise<RemoteEntry[]> {
+async function listFolder(
+  folder: "pages" | "data" | "backups",
+  isWanted: (path: string) => boolean,
+): Promise<RemoteEntry[]> {
   const found: RemoteEntry[] = [];
   let page = await rpc<ListResult>("files/list_folder", { path: `/${folder}` });
   while (page) {
     for (const entry of page.entries) {
       const path = `${folder}/${entry.name}`;
-      if (entry[".tag"] === "file" && entry.rev && isWorkstationPath(path)) {
+      if (entry[".tag"] === "file" && entry.rev && isWanted(path)) {
         found.push({ path, rev: entry.rev });
       }
     }
@@ -92,7 +96,10 @@ async function listFolder(folder: "pages" | "data"): Promise<RemoteEntry[]> {
 
 export const dropboxRemote: RemoteStore = {
   async list() {
-    return [...(await listFolder("data")), ...(await listFolder("pages"))];
+    return [
+      ...(await listFolder("data", isWorkstationPath)),
+      ...(await listFolder("pages", isWorkstationPath)),
+    ];
   },
 
   async read({ rev }) {
@@ -133,4 +140,17 @@ export const dropboxRemote: RemoteStore = {
   async remove(path, expectedRev) {
     await rpc("files/delete_v2", { path: `/${path}`, parent_rev: expectedRev });
   },
+};
+
+const BACKUPS = "backups/";
+
+/** Next to the synced folders, but never part of a sync. */
+export const dropboxBackups: BackupStore = {
+  async list() {
+    const entries = await listFolder("backups", (path) => isBackupName(path.slice(BACKUPS.length)));
+    return entries.map(({ path, rev }) => ({ name: path.slice(BACKUPS.length), rev }));
+  },
+  read: ({ name, rev }) => dropboxRemote.read({ path: BACKUPS + name, rev }),
+  write: (name, contents, expectedRev) => dropboxRemote.write(BACKUPS + name, contents, expectedRev),
+  remove: ({ name, rev }) => dropboxRemote.remove(BACKUPS + name, rev),
 };

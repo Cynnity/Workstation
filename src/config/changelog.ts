@@ -15,6 +15,18 @@ export interface Release {
  */
 export const RELEASES: Release[] = [
   {
+    version: "1.3.0",
+    date: "2026-12-31",
+    title: "Backups that make themselves",
+    changes: [
+      ["new", "With Dropbox connected, a full backup is saved every week and the last 8 are kept"],
+      ["new", "Back up now, and a list of earlier backups to restore from, under Sync and backup"],
+      ["new", "Restoring shows the backup’s date and what it holds, and saves your current data first"],
+      ["new", "The app tells you when a section suddenly got much smaller, and keeps every older backup"],
+      ["new", "Without Dropbox, a reminder once a month to save one yourself"],
+    ],
+  },
+  {
     version: "1.2.0",
     date: "2026-12-31",
     title: "A shopping list for your trip",
