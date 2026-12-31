@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { fromLb } from "@/lib/ranks";
-import { shortDate } from "@/lib/when";
+import { formatDay, shortDate } from "@/lib/when";
 import type { StrengthPoint } from "@/lib/workoutStats";
 import type { UnitSystem } from "@/types/workouts";
 
@@ -219,7 +219,7 @@ export function StrengthChart({ points, unit }: StrengthChartProps) {
             <tbody>
               {[...dots].reverse().map((d) => (
                 <tr key={d.id} className="border-t border-line/[0.06]">
-                  <td className="py-1">{shortDate(d.date)}</td>
+                  <td className="py-1">{formatDay(d.date)}</td>
                   <td className="py-1 text-right text-ink">
                     {d.value} {unit}
                   </td>

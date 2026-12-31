@@ -15,7 +15,7 @@ import {
   type TripExpenseCategory,
 } from "@/types/trip";
 import { CategoryBudgets } from "./CategoryBudgets";
-import { shortDate } from "@/lib/when";
+import { formatDay } from "@/lib/when";
 
 interface TripBudgetPanelProps {
   totalBudgetUsd: number;
@@ -354,7 +354,7 @@ export function TripBudgetPanel({
                       </div>
                       <div className="text-[11px] text-ink-muted">
                         {exp.category}
-                        {exp.date && ` · ${shortDate(exp.date)}`}
+                        {exp.date && ` · ${formatDay(exp.date)}`}
                       </div>
                     </div>
                   </div>
