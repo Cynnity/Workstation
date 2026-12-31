@@ -1,20 +1,24 @@
 import { useState } from "react";
 import { ImagePlus } from "lucide-react";
-import { MAX_TICKETS, readTicketImage, type TicketImage } from "@/lib/tickets";
+import type { Picture } from "@/lib/pictures";
 
-/** Picks screenshots from the phone's photos. */
-export function TicketPicker({
+/** Picks photos or screenshots from the phone. */
+export function PicturePicker({
   label,
   name,
-  room = MAX_TICKETS,
+  room,
+  read,
   onPick,
   className,
 }: {
   label: string;
   /** For screen readers, when the label alone doesn't say what it belongs to */
   name?: string;
-  room?: number;
-  onPick: (tickets: TicketImage[]) => void | Promise<void>;
+  /** How many can be picked at most */
+  room: number;
+  /** Makes the picture small enough to save */
+  read: (file: Blob) => Promise<Picture>;
+  onPick: (pictures: Picture[]) => void | Promise<void>;
   className: string;
 }) {
   const [busy, setBusy] = useState(false);
@@ -24,9 +28,9 @@ export function TicketPicker({
     setBusy(true);
     setProblem("");
     try {
-      const tickets: TicketImage[] = [];
-      for (const file of files.slice(0, room)) tickets.push(await readTicketImage(file));
-      if (tickets.length > 0) await onPick(tickets);
+      const pictures: Picture[] = [];
+      for (const file of files.slice(0, room)) pictures.push(await read(file));
+      if (pictures.length > 0) await onPick(pictures);
     } catch (err) {
       setProblem(err instanceof Error ? err.message : "Couldn't save that picture.");
     } finally {
@@ -42,7 +46,7 @@ export function TicketPicker({
         <input
           type="file"
           accept="image/*"
-          multiple
+          multiple={room > 1}
           disabled={busy}
           aria-label={name ?? label}
           className="sr-only"

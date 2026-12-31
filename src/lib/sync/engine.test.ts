@@ -1,4 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { purchaseExpense, withExpense } from "../shopping";
+import type { ShoppingItem } from "@/types/shopping";
+import type { TripExpense } from "@/types/trip";
 import {
   ChangedElsewhereError,
   runSync,
@@ -119,6 +122,31 @@ describe("runSync", () => {
     await runSync(phone, remote);
     expect(laptop.ids()).toEqual(["b", "from-laptop", "from-phone"]);
     expect(phone.ids()).toEqual(laptop.ids());
+  });
+
+  it("logs one expense when the same thing is bought on two offline devices", async () => {
+    const TRIP = "data/japan-trip.json";
+    const LIST = "data/shopping.json";
+    const wanted: ShoppingItem = { id: "buy-1", name: "Figure", store: "", quantity: 1, createdAt: 1 };
+    const { remote, phone, laptop } = await pairWith((d) => {
+      d.files.set(TRIP, JSON.stringify({ version: 1, expenses: [], updatedAt: 1 }));
+      d.files.set(LIST, JSON.stringify({ version: 1, items: [wanted], updatedAt: 1 }));
+    });
+    const buy = (device: FakeDevice, paid: number, updatedAt: number) => {
+      const trip = JSON.parse(device.files.get(TRIP)!) as { expenses: TripExpense[] };
+      const [item] = (JSON.parse(device.files.get(LIST)!) as { items: ShoppingItem[] }).items;
+      const expenses = withExpense(trip.expenses, purchaseExpense(item, paid, "2030-05-01"));
+      device.files.set(TRIP, JSON.stringify({ ...trip, expenses, updatedAt }));
+    };
+    buy(phone, 1000, 2);
+    buy(laptop, 900, 3);
+    await runSync(phone, remote);
+    await runSync(laptop, remote);
+    await runSync(phone, remote);
+    const amounts = (device: FakeDevice) =>
+      (JSON.parse(device.files.get(TRIP)!) as { expenses: TripExpense[] }).expenses.map((e) => e.amountJpy);
+    expect(amounts(phone)).toEqual([900]);
+    expect(amounts(laptop)).toEqual([900]);
   });
 
   it("does not lose an upload that lands in the middle of a sync", async () => {

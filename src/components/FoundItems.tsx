@@ -9,6 +9,7 @@ import {
   MapPin,
   ReceiptText,
   Repeat,
+  ShoppingBag,
   Ticket,
   Tv,
 } from "lucide-react";
@@ -29,6 +30,7 @@ const ICONS: Record<FoundKind, typeof Tv> = {
   class: GraduationCap,
   wish: Gift,
   game: Gamepad2,
+  buy: ShoppingBag,
 };
 
 /** Already matched by the search itself, so the menu shouldn't filter them. */

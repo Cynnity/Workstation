@@ -38,6 +38,7 @@ import { useBudgetState } from "@/hooks/useBudgetState";
 import { useFocusTimer } from "@/hooks/useFocusTimer";
 import { useCardCollection } from "@/hooks/useCardCollection";
 import { useJapanTrip } from "@/hooks/useJapanTrip";
+import { useShopping } from "@/hooks/useShopping";
 import { useModuleRecords } from "@/hooks/useModuleRecords";
 import { useCountdowns } from "@/hooks/useCountdowns";
 import { useFocusSound } from "@/hooks/useFocusSound";
@@ -211,6 +212,8 @@ function Workstation() {
     void bumpActivity(1, false);
   });
 
+  const shopping = useShopping();
+
   const cardCollection = useCardCollection(() => {
     void bumpActivity(1, false);
   });
@@ -324,6 +327,7 @@ function Workstation() {
     records.settled &&
     workouts.settled &&
     japanTrip.settled &&
+    shopping.settled &&
     cardCollection.settled &&
     hub.settled &&
     games.settled &&
@@ -401,6 +405,7 @@ function Workstation() {
       cards: cardCollection.cards,
       expenses: budget.state.expenses,
       trip: japanTrip.state,
+      shopping: shopping.items,
       shows: anime.shows,
       habits: habits.habits,
       hub,
@@ -428,6 +433,9 @@ function Workstation() {
       case "stop":
       case "booking":
         return handleSelectTab("japan");
+      case "buy":
+        handleSelectTab("japan");
+        return setOpenRequest({ tab: "japan", id });
       case "show":
         return setAnimeOpen(true);
       case "habit":
@@ -730,7 +738,15 @@ function Workstation() {
               ) : activeTab === "workouts" ? (
                 <WorkoutsView key="workouts" tracker={workouts} />
               ) : activeTab === "japan" ? (
-                <JapanTripView key="japan" trip={japanTrip} tasks={records.byCollection.planner} onImportTasks={records.importTripTasks} />
+                <JapanTripView
+                  key="japan"
+                  trip={japanTrip}
+                  shopping={shopping}
+                  tasks={records.byCollection.planner}
+                  onImportTasks={records.importTripTasks}
+                  openShopping={openRequest?.tab === "japan"}
+                  onOpenHandled={clearOpenRequest}
+                />
               ) : activeTab === "hub" ? (
                 <HubView
                   key="hub"

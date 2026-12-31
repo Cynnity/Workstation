@@ -15,6 +15,17 @@ export interface Release {
  */
 export const RELEASES: Release[] = [
   {
+    version: "1.2.0",
+    date: "2026-12-31",
+    title: "A shopping list for your trip",
+    changes: [
+      ["new", "Shopping in Japan Trip: what you want to buy, with price, store, notes and a photo"],
+      ["new", "See the total in yen and dollars next to what’s left of your shopping budget"],
+      ["new", "“Bought it” asks what you paid and logs it as a trip expense, with Undo"],
+      ["new", "Search finds things on your shopping list"],
+    ],
+  },
+  {
     version: "1.1.1",
     date: "2026-12-31",
     title: "Easier on your battery",

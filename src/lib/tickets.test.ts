@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { TripBooking } from "@/types/trip";
 import { mergeBookings } from "./tripEdits";
-import { fitWithin, hasTicket, ticketLink } from "./tickets";
+import { fitWithin } from "./pictures";
+import { hasTicket, ticketLink } from "./tickets";
 
 const booking = (patch: Partial<TripBooking>): TripBooking => ({
   id: "a", type: "Event", title: "Museum", confirmation: "", date: "2030-05-01", time: "10:00", ...patch,
@@ -9,8 +10,8 @@ const booking = (patch: Partial<TripBooking>): TripBooking => ({
 
 describe("tickets", () => {
   it("shrinks big pictures and leaves small ones alone", () => {
-    expect(fitWithin(1290, 2796)).toEqual({ width: 738, height: 1600 });
-    expect(fitWithin(600, 800)).toEqual({ width: 600, height: 800 });
+    expect(fitWithin(1290, 2796, 1600)).toEqual({ width: 738, height: 1600 });
+    expect(fitWithin(600, 800, 1600)).toEqual({ width: 600, height: 800 });
   });
 
   it("only opens web pages", () => {

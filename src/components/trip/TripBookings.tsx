@@ -33,6 +33,7 @@ import {
   hasTicket,
   loadTickets,
   MAX_TICKETS,
+  readTicketImage,
   saveTickets,
   ticketLink,
   type TicketImage,
@@ -40,7 +41,7 @@ import {
 import { formatClock, shortDate } from "@/lib/when";
 import { FIELD, LABEL } from "@/components/formStyles";
 import { JapaneseFields } from "./JapaneseFields";
-import { TicketPicker } from "./TicketPicker";
+import { PicturePicker } from "./PicturePicker";
 
 const ICONS: Record<
   TripBookingType,
@@ -207,8 +208,10 @@ export function TripBookings({ bookings, onSave, onDelete, onShowTicket }: TripB
                   ) : (
                     !booking.pending &&
                     booking.type !== "Hotel" && (
-                      <TicketPicker
+                      <PicturePicker
                         label="Add ticket"
+                        room={MAX_TICKETS}
+                        read={readTicketImage}
                         name={`Add ticket screenshots for ${booking.title}`}
                         className={`${TICKET_BUTTON} -ml-3 text-ink-soft hover:text-ink`}
                         onPick={async (added) => {
@@ -466,9 +469,10 @@ function BookingForm({
           </ul>
         )}
         {room > 0 && (
-          <TicketPicker
+          <PicturePicker
             label={pictures.length > 0 ? "Add another" : "Add screenshots"}
             room={room}
+            read={readTicketImage}
             onPick={(next) => setAdded((prev) => [...prev, ...next])}
             className={`${TICKET_BUTTON} border border-line/[0.12] text-ink hover:bg-line/[0.05]`}
           />

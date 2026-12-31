@@ -3,6 +3,7 @@ import { usePersistedState } from "@/hooks/usePersistedState";
 import { useToast } from "@/components/ToastProvider";
 import { makeId } from "@/lib/id";
 import { removeById } from "@/lib/removeById";
+import { withExpense } from "@/lib/shopping";
 import { deleteTickets, loadTickets, saveTickets } from "@/lib/tickets";
 import { expenseYen, loggedByHand, mergeExpenses, type ImportedExpense } from "@/lib/tripExpenses";
 import { keepProgress, mergeBookings, mergeNotes, sortBookings, updateTripStop, type StopPatch } from "@/lib/tripEdits";
@@ -356,6 +357,21 @@ export function useJapanTrip(onActivity?: () => void) {
     [persist, onActivity],
   );
 
+  /** Logs an expense that has its own id. The same id again replaces it. */
+  const logExpense = useCallback(
+    (expense: TripExpense) => {
+      persist((prev) => ({ ...prev, expenses: withExpense(prev.expenses, expense) }));
+      onActivity?.();
+    },
+    [persist, onActivity],
+  );
+
+  /** For taking back what was just logged; deleteExpense offers an undo itself */
+  const removeExpense = useCallback(
+    (id: string) => persist((prev) => ({ ...prev, expenses: prev.expenses.filter((e) => e.id !== id) })),
+    [persist],
+  );
+
   const deleteExpense = useCallback(
     (id: string) => {
       persist((prev) => {
@@ -486,6 +502,8 @@ export function useJapanTrip(onActivity?: () => void) {
     setLastTrain,
     deleteDay,
     addExpense,
+    logExpense,
+    removeExpense,
     deleteExpense,
     importDays,
   };

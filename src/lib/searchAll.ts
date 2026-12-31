@@ -6,6 +6,7 @@ import type { HubState } from "@/types/hub";
 import type { Game } from "@/types/games";
 import type { Habit } from "@/types/life";
 import type { WorkspaceItem } from "@/types/records";
+import type { ShoppingItem } from "@/types/shopping";
 import type { JapanTripState } from "@/types/trip";
 import { formatCurrency } from "@/lib/budget";
 import { STATUS_LABEL } from "@/lib/games";
@@ -19,6 +20,7 @@ export type FoundKind =
   | "expense"
   | "stop"
   | "booking"
+  | "buy"
   | "show"
   | "habit"
   | "link"
@@ -43,6 +45,7 @@ export interface SearchSources {
   cards: CardItem[];
   expenses: ExpenseEntry[];
   trip: JapanTripState;
+  shopping: ShoppingItem[];
   shows: AnimeShow[];
   habits: Habit[];
   hub: Pick<HubState, "links" | "classes" | "wishes">;
@@ -107,6 +110,9 @@ export function searchAll(query: string, from: SearchSources, limit = 8): Found[
       { kind: "booking", id: b.id, title: b.title, detail: b.date ? formatDay(b.date) : b.type },
       `${b.type} ${b.confirmation} ${b.notes ?? ""}`,
     );
+  }
+  for (const i of from.shopping) {
+    consider({ kind: "buy", id: i.id, title: i.name, detail: i.store || "Shopping list" }, `${i.store} ${i.notes ?? ""}`);
   }
   for (const s of from.shows) {
     consider({ kind: "show", id: s.id, title: s.title, detail: "Anime" });

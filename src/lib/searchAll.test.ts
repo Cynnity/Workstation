@@ -14,6 +14,7 @@ const sources = {
   cards: [{ id: "c", name: "Flabébé", setName: "Flashfire", number: "63" }],
   expenses: [{ id: "e", merchant: "Ramen bar", amount: 14, date: "2026-12-05" }],
   trip: { days: [], bookings: [{ id: "b", title: "Hotel Gracery", type: "Hotel", confirmation: "X7Q2", date: "" }] },
+  shopping: [{ id: "s1", name: "Miku figure", store: "Mandarake", quantity: 1, createdAt: 0 }],
   shows: [],
   habits: [],
   games: [{ id: "g1", title: "Hollow Knight", status: "want", addedAt: 0 }],
@@ -31,4 +32,7 @@ it("ignores accents and finds details such as booking codes", () => {
   expect(searchAll("flabebe 63", sources).map((f) => f.id)).toEqual(["c"]);
   expect(searchAll("x7q2", sources).map((f) => f.id)).toEqual(["b"]);
   expect(searchAll("r", sources)).toEqual([]);
+});
+it("finds things to buy by name or store", () => {
+  expect(searchAll("mandarake", sources)).toMatchObject([{ kind: "buy", id: "s1", detail: "Mandarake" }]);
 });

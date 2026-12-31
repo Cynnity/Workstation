@@ -47,7 +47,8 @@ export function SectionTabs<T extends string>({
                 className="absolute inset-0 rounded-full border border-line/[0.1] bg-line/[0.08]"
               />
             )}
-            <Icon className="relative z-10 h-3.5 w-3.5" />
+            {/* Five or more only fit across a phone without their icons */}
+            <Icon className={`relative z-10 h-3.5 w-3.5 ${tabs.length > 4 ? "max-sm:hidden" : ""}`} />
             <span className="relative z-10">{text}</span>
             {badge && <span className="relative z-10 inline-flex items-center">{badge}</span>}
           </button>

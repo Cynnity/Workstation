@@ -1,5 +1,5 @@
 import { inkOf } from "@/lib/utils";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import {
   ArrowDown,
@@ -17,6 +17,7 @@ import {
   Navigation,
   Pencil,
   Plus,
+  ShoppingBag,
   Trash2,
   Wallet,
 } from "lucide-react";
@@ -33,6 +34,7 @@ import { ticketsOn } from "@/lib/tickets";
 import { directionsUrl } from "@/lib/travel";
 import { canExportTripIcs, downloadTripIcs } from "@/lib/tripIcs";
 import type { useJapanTrip } from "@/hooks/useJapanTrip";
+import type { Shopping } from "@/hooks/useShopping";
 import {
   ALL_TRIP_CATEGORIES,
   TRIP_CATEGORY_COLORS,
@@ -47,6 +49,7 @@ import { JapanMap } from "./JapanMap";
 import { OfflineMapButton } from "./OfflineMapButton";
 import { StopEditorDialog } from "./StopEditorDialog";
 import { PackingList } from "./PackingList";
+import { ShoppingList } from "./ShoppingList";
 import { TravelDay } from "./TravelDay";
 import { TicketDialog } from "./TicketDialog";
 import { TicketButtons, TripBookings } from "./TripBookings";
@@ -57,27 +60,44 @@ import { TripTodos } from "./TripTodos";
 
 interface JapanTripViewProps {
   trip: ReturnType<typeof useJapanTrip>;
+  shopping: Shopping;
   tasks: WorkspaceItem[];
   /** Puts to-dos in the planner and returns how to undo that */
   onImportTasks: (tasks: DueItem[]) => () => void;
+  /** Something to buy was picked in search */
+  openShopping: boolean;
+  onOpenHandled: () => void;
 }
 
-type TripTab = "travel" | "itinerary" | "packing" | "budget";
+type TripTab = "travel" | "itinerary" | "shopping" | "packing" | "budget";
 
 const TRIP_TABS: SectionTab<TripTab>[] = [
   { id: "travel", label: "Day", icon: Navigation },
   { id: "itinerary", label: "Plan", icon: MapIcon },
+  { id: "shopping", label: "Shopping", icon: ShoppingBag },
   { id: "packing", label: "Packing", icon: Luggage },
   { id: "budget", label: "Budget", icon: Wallet },
 ];
 
-export function JapanTripView({ trip, tasks, onImportTasks }: JapanTripViewProps) {
+export function JapanTripView({
+  trip,
+  shopping,
+  tasks,
+  onImportTasks,
+  openShopping,
+  onOpenHandled,
+}: JapanTripViewProps) {
   const { state, stats } = trip;
   const [subTab, setSubTab] = useState<TripTab>(() =>
     getCurrentTripStatus(state.days)?.phase === "during"
       ? "travel"
       : "itinerary",
   );
+  useEffect(() => {
+    if (!openShopping) return;
+    setSubTab("shopping");
+    onOpenHandled();
+  }, [openShopping, onOpenHandled]);
   const [pickedDayId, setPickedDayId] = useState<string | null>(null);
   const [collapsedDays, setCollapsedDays] = useState<Record<string, boolean>>(
     {},
@@ -255,6 +275,8 @@ export function JapanTripView({ trip, tasks, onImportTasks }: JapanTripViewProps
       {/* Main Content */}
       {subTab === "travel" ? (
         <TravelDay trip={trip} onShowTicket={setTicketId} />
+      ) : subTab === "shopping" ? (
+        <ShoppingList shopping={shopping} trip={trip} />
       ) : subTab === "packing" ? (
         <PackingList
           items={state.packing ?? []}
