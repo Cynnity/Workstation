@@ -339,7 +339,7 @@ export function NoteDrawer({
               {/* Compact property table */}
               <div className="mt-4 grid grid-cols-2 gap-2.5 rounded-xl border border-line/[0.08] bg-line/[0.02] p-3 text-[12px]">
                 <label className="space-y-1">
-                  <span className="text-[10px] font-medium tracking-wider text-ink-muted uppercase">
+                  <span className="text-[11px] font-medium tracking-wider text-ink-muted uppercase">
                     Date
                   </span>
                   <input
@@ -356,7 +356,7 @@ export function NoteDrawer({
                 </label>
 
                 <label className="space-y-1">
-                  <span className="text-[10px] font-medium tracking-wider text-ink-muted uppercase">
+                  <span className="text-[11px] font-medium tracking-wider text-ink-muted uppercase">
                     Status
                   </span>
                   <select
@@ -375,7 +375,7 @@ export function NoteDrawer({
                 </label>
 
                 <label className="space-y-1">
-                  <span className="text-[10px] font-medium tracking-wider text-ink-muted uppercase">
+                  <span className="text-[11px] font-medium tracking-wider text-ink-muted uppercase">
                     Tag
                   </span>
                   <select
@@ -394,7 +394,7 @@ export function NoteDrawer({
                 </label>
 
                 <label className="space-y-1">
-                  <span className="text-[10px] font-medium tracking-wider text-ink-muted uppercase">
+                  <span className="text-[11px] font-medium tracking-wider text-ink-muted uppercase">
                     Detail
                   </span>
                   <input

@@ -72,7 +72,7 @@ export function CategoryBudgetsCard({
           </h2>
           <p className="text-[11px] text-ink-muted">
             {formatCurrency(totalSpent, true)} of {formatCurrency(totalCap)}{" "}
-            allocated · Click any cap to edit
+            spent. Tap a limit to change it.
           </p>
         </div>
 
@@ -119,8 +119,8 @@ export function CategoryBudgetsCard({
                   step="any"
                   value={newLimit}
                   onChange={(e) => setNewLimit(e.target.value)}
-                  placeholder="Cap $"
-                  aria-label="Monthly cap in dollars"
+                  placeholder="Limit $"
+                  aria-label="Monthly limit in dollars"
                   className="rounded-lg border border-line/[0.09] bg-line/[0.03] px-2.5 py-1.5 font-mono text-[12px] text-ink focus:border-line/[0.2] focus:outline-none"
                 />
               </div>
@@ -195,7 +195,7 @@ export function CategoryBudgetsCard({
                     {category.name}
                   </span>
                   {isFiltered && (
-                    <span className="rounded-full bg-line/[0.08] px-1.5 py-0.5 text-[10px] text-ink-soft">
+                    <span className="rounded-full bg-line/[0.08] px-1.5 py-0.5 text-[11px] text-ink-soft">
                       Filtered
                     </span>
                   )}
@@ -212,7 +212,7 @@ export function CategoryBudgetsCard({
                       <input
                         type="number"
                         inputMode="decimal"
-                        aria-label={`${category.name} monthly cap`}
+                        aria-label={`${category.name} monthly limit`}
                         min={0}
                         autoFocus
                         value={limitDraft}
@@ -241,8 +241,8 @@ export function CategoryBudgetsCard({
                       type="button"
                       onClick={() => startEdit(category.id, limit)}
                       className="inline-flex items-center gap-1 rounded px-1 py-0.5 text-ink-soft transition-colors hover:bg-line/[0.07] hover:text-ink"
-                      aria-label={`${category.name} cap ${formatCurrency(limit)}, edit`}
-                      title="Edit monthly budget cap"
+                      aria-label={`${category.name} limit ${formatCurrency(limit)}, edit`}
+                      title="Change the monthly limit"
                     >
                       <span>{formatCurrency(limit)}</span>
                       <Pencil className="h-2.5 w-2.5 reveal-on-hover transition-opacity" />
@@ -273,7 +273,7 @@ export function CategoryBudgetsCard({
                 />
               </div>
 
-              <div className="mt-1.5 flex items-center justify-between text-[10px]">
+              <div className="mt-1.5 flex items-center justify-between text-[11px]">
                 <span
                   style={{
                     color: overBudget ? "var(--danger)" : "var(--text-muted)",

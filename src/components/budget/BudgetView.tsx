@@ -4,7 +4,6 @@ import { useMemo, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import {
   ArrowLeftRight,
-  Braces,
   ChevronLeft,
   ChevronRight,
   FileUp,
@@ -30,6 +29,7 @@ import { CsvImportDialog } from "./CsvImportDialog";
 import { QuickExpenseCard } from "./QuickExpenseCard";
 import { RecurringBillsCard } from "./RecurringBillsCard";
 import { SpendingTrendCard } from "./SpendingTrendCard";
+import { formatDay } from "@/lib/when";
 
 interface BudgetViewProps {
   metrics: BudgetMonthMetrics;
@@ -131,7 +131,7 @@ export function BudgetView({
     const ok = await confirm({
       title: `Delete ${category?.name ?? "category"}?`,
       description:
-        "Its budget cap is removed. Expenses already logged are kept and shown as Other.",
+        "Its limit is removed. Expenses already logged are kept and shown as Other.",
       confirmLabel: "Delete category",
     });
     if (ok) onDeleteCategory(categoryId);
@@ -180,24 +180,16 @@ export function BudgetView({
           <button
             type="button"
             onClick={onOpenCurrency}
-            className="inline-flex items-center gap-1.5 rounded-full border border-line/[0.08] px-2.5 py-1 text-[11px] font-medium text-ink transition-colors hover:border-line/[0.18] hover:bg-line/[0.06]"
+            className="inline-flex items-center gap-1.5 rounded-full border border-line/[0.08] px-2.5 py-1 pointer-coarse:py-2 text-[11px] font-medium text-ink transition-colors hover:border-line/[0.18] hover:bg-line/[0.06]"
             style={{ backgroundColor: "var(--bg-sidebar)" }}
-            title="Convert travel currency & log to Budget"
+            title="Convert yen and dollars"
           >
             <ArrowLeftRight
               className="h-3 w-3"
               style={{ color: "var(--ws-accent)" }}
             />
-            FX Converter
+            Currency
           </button>
-          <span
-            className="inline-flex items-center gap-1.5 rounded-full border border-line/[0.08] px-2.5 py-1 font-mono text-[10px] text-ink-soft"
-            style={{ backgroundColor: "var(--bg-sidebar)" }}
-            title="Persisted to Dexie IndexedDB and queued for data/budget.json"
-          >
-            <Braces className="h-3 w-3" style={{ color: "var(--ws-accent)" }} />
-            data/budget.json
-          </span>
         </div>
       </div>
 
@@ -207,7 +199,7 @@ export function BudgetView({
       {/* Main 2-column Rocket Money–style grid */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
         {/* Left: Category Budgets + Expense Log */}
-        <div className="space-y-4 lg:col-span-7">
+        <div className="max-lg:contents lg:col-span-7 lg:space-y-4">
           <CategoryBudgetsCard
             breakdowns={metrics.categoryBreakdowns}
             selectedCategoryId={filterCategoryId}
@@ -227,7 +219,7 @@ export function BudgetView({
                 <h2 className="text-[14px] font-semibold tracking-tight text-ink">
                   Expenses
                 </h2>
-                <span className="rounded-full border border-line/[0.08] bg-line/[0.04] px-2 py-0.5 font-mono text-[10px] text-ink-soft">
+                <span className="rounded-full border border-line/[0.08] bg-line/[0.04] px-2 py-0.5 font-mono text-[11px] text-ink-soft">
                   {visibleExpenses.length}
                 </span>
                 {filterCat && (
@@ -235,7 +227,7 @@ export function BudgetView({
                     type="button"
                     onClick={() => setFilterCategoryId(null)}
                     aria-label={`Clear ${filterCat.name} filter`}
-                    className="inline-flex items-center gap-1 rounded-full bg-line/[0.07] px-2 py-0.5 text-[10px] text-ink hover:bg-line/[0.12]"
+                    className="inline-flex items-center gap-1 rounded-full bg-line/[0.07] px-2 py-0.5 text-[11px] text-ink hover:bg-line/[0.12]"
                   >
                     <span
                       className="h-1.5 w-1.5 rounded-full"
@@ -251,7 +243,7 @@ export function BudgetView({
                 <button
                   type="button"
                   onClick={() => setImportOpen(true)}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-line/[0.1] px-2.5 py-1 text-[11px] font-medium text-ink transition-colors hover:border-line/[0.2] hover:bg-line/[0.05]"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-line/[0.1] px-2.5 py-1 pointer-coarse:py-2 text-[11px] font-medium text-ink transition-colors hover:border-line/[0.2] hover:bg-line/[0.05]"
                 >
                   <FileUp className="h-3 w-3" />
                   Import CSV
@@ -305,8 +297,8 @@ export function BudgetView({
                             <div className="truncate text-[13px] font-medium text-ink">
                               {exp.merchant}
                             </div>
-                            <div className="truncate text-[10px] text-ink-muted">
-                              {cat?.name ?? "Other"} · {exp.date}
+                            <div className="truncate text-[11px] text-ink-muted">
+                              {cat?.name ?? "Other"} · {formatDay(exp.date)}
                             </div>
                           </div>
                         </div>
@@ -334,12 +326,15 @@ export function BudgetView({
         </div>
 
         {/* Right: Quick Expense Log + Recurring Bills */}
-        <div className="space-y-4 lg:col-span-5">
-          <QuickExpenseCard
-            categories={categories}
-            selectedMonth={selectedMonth}
-            onAddExpense={onAddExpense}
-          />
+        <div className="max-lg:contents lg:col-span-5 lg:space-y-4">
+          {/* First on phones: it's what the section is opened for most */}
+          <div className="max-lg:order-first">
+            <QuickExpenseCard
+              categories={categories}
+              selectedMonth={selectedMonth}
+              onAddExpense={onAddExpense}
+            />
+          </div>
 
           <SpendingTrendCard
             expenses={expenses}

@@ -81,7 +81,7 @@ export function RanksDashboard({
             </div>
 
             <div>
-              <div className="text-[10px] font-medium tracking-wider text-ink-soft uppercase">
+              <div className="text-[11px] font-medium tracking-wider text-ink-soft uppercase">
                 Overall Lifter Rank
               </div>
               <div
@@ -104,7 +104,7 @@ export function RanksDashboard({
               className="flex items-center gap-2 rounded-xl border border-line/[0.09] px-3 py-2"
               style={{ backgroundColor: "var(--bg-sidebar)" }}
             >
-              <span className="text-[10px] font-medium tracking-wider text-ink-muted uppercase">
+              <span className="text-[11px] font-medium tracking-wider text-ink-muted uppercase">
                 Bodyweight
               </span>
               {editingBw ? (
@@ -185,7 +185,7 @@ export function RanksDashboard({
         </div>
 
         {/* Tier legend bar */}
-        <div className="mt-5 flex flex-wrap items-center gap-3 border-t border-line/[0.07] pt-3.5 text-[10px] text-ink-soft">
+        <div className="mt-5 flex flex-wrap items-center gap-3 border-t border-line/[0.07] pt-3.5 text-[11px] text-ink-soft">
           {[
             ["Bronze", "#b67c52"],
             ["Silver", "#a8b3be"],
@@ -250,7 +250,7 @@ export function RanksDashboard({
                     {MUSCLE_LABELS[m]}
                   </span>
                   <span
-                    className="shrink-0 rounded-full px-2 py-0.5 font-mono text-[10px] font-semibold"
+                    className="shrink-0 rounded-full px-2 py-0.5 font-mono text-[11px] font-semibold"
                     style={{
                       backgroundColor: rank.glow,
                       color: inkOf(rank.color),
@@ -268,7 +268,7 @@ export function RanksDashboard({
                     style={{ backgroundColor: rank.color }}
                   />
                 </div>
-                <div className="mt-1 flex items-center justify-between text-[10px] text-ink-muted">
+                <div className="mt-1 flex items-center justify-between text-[11px] text-ink-muted">
                   <span>
                     {rank.nextLabel
                       ? `Next: ${rank.nextLabel}`

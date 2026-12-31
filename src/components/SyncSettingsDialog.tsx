@@ -96,7 +96,7 @@ export function SyncSettingsDialog({
         await exportFullBackupJson(),
         "application/json",
       );
-      setStatusMsg("Backup JSON downloaded.");
+      setStatusMsg("Backup saved to your downloads.");
     } catch (err) {
       setStatusMsg(describeError(err, "Export failed."));
     }
@@ -211,7 +211,7 @@ export function SyncSettingsDialog({
               className="h-4 w-4"
               style={{ color: "var(--ws-accent)" }}
             />
-            Sync, APIs &amp; Data Hub
+            Sync and backup
           </DialogTitle>
           <DialogDescription className="text-ink-soft">
             {sync.message}
@@ -228,7 +228,7 @@ export function SyncSettingsDialog({
                 className="h-3.5 w-3.5"
                 style={{ color: "var(--ws-accent)" }}
               />
-              Live Weather City (Open-Meteo):{" "}
+              Weather for{" "}
               <span className="text-ink-soft">{currentCity}</span>
             </div>
             <div className="flex gap-2">
@@ -257,7 +257,7 @@ export function SyncSettingsDialog({
           {/* Portable Backup Export / Import */}
           <div className="space-y-2">
             <div className="text-[11px] font-medium text-ink">
-              Portable Local Backup
+              Backup file
             </div>
             <div className="flex flex-wrap gap-2">
               <Button
@@ -268,7 +268,7 @@ export function SyncSettingsDialog({
                 className="gap-1.5 border-line/[0.12] bg-line/[0.04]"
               >
                 <Download className="h-3.5 w-3.5" />
-                Export Backup (.json)
+                Save a backup
               </Button>
               <input
                 ref={importRef}
@@ -286,7 +286,7 @@ export function SyncSettingsDialog({
                 className="gap-1.5 border-line/[0.12] bg-line/[0.04]"
               >
                 <Upload className="h-3.5 w-3.5" />
-                Restore Backup
+                Restore a backup
               </Button>
             </div>
           </div>
@@ -298,10 +298,10 @@ export function SyncSettingsDialog({
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-1.5 text-[11px] font-medium text-ink">
                 <Cloud className="h-3.5 w-3.5 text-[color-mix(in_srgb,#5fa8c9_var(--tint-ink),var(--tint-toward))]" />
-                Dropbox API (OAuth 2.0 PKCE)
+                Dropbox
               </div>
               <span
-                className={`rounded-full px-2 py-0.5 text-[10px] ${
+                className={`rounded-full px-2 py-0.5 text-[11px] ${
                   connected
                     ? "bg-emerald-500/15 text-good"
                     : "bg-line/[0.06] text-ink-soft"
@@ -347,8 +347,8 @@ export function SyncSettingsDialog({
                   type="text"
                   value={appKey}
                   onChange={(e) => setAppKey(e.target.value)}
-                  placeholder="Dropbox App Key"
-                  aria-label="Dropbox App Key"
+                  placeholder="Dropbox App key"
+                  aria-label="Dropbox App key"
                   className="min-w-0 flex-1 rounded-lg border border-line/[0.1] bg-canvas px-2.5 py-1.5 font-mono text-[11px] text-ink outline-none"
                 />
                 <Button
@@ -372,7 +372,7 @@ export function SyncSettingsDialog({
                   <RefreshCw
                     className={`h-3.5 w-3.5 ${sync.phase === "syncing" ? "animate-spin" : ""}`}
                   />
-                  Sync Now
+                  Sync now
                 </Button>
                 <Button
                   type="button"
@@ -383,7 +383,7 @@ export function SyncSettingsDialog({
                 >
                   Disconnect
                 </Button>
-                <span className="text-[10px] text-ink-muted">
+                <span className="text-[11px] text-ink-muted">
                   Syncs automatically while the app is open
                 </span>
               </div>
@@ -397,7 +397,7 @@ export function SyncSettingsDialog({
               <div className="space-y-1.5">
                 <div className="flex items-center gap-1.5 text-[11px] font-medium text-ink">
                   <FolderSync className="h-3.5 w-3.5 text-ink-soft" />
-                  Local Dropbox Folder (Tauri Rust FS)
+                  Dropbox folder on this computer
                 </div>
                 <div className="flex gap-2">
                   <input

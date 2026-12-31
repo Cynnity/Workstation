@@ -454,7 +454,7 @@ export const DEFAULT_WORKOUT_TEMPLATES: WorkoutTemplate[] = [
     id: "tpl-push",
     name: "Push Day",
     splitTag: "Push",
-    description: "Chest, front & side delts, triceps hypertrophy.",
+    description: "Chest, front and side delts, triceps.",
     exerciseIds: [
       "barbell-bench-press",
       "incline-db-press",

@@ -304,7 +304,7 @@ export function TodayView({
           <span className="min-w-0 flex-1 truncate">
             Add “gym tomorrow 6pm”
           </span>
-          <kbd className="hidden rounded border border-line/[0.1] px-1.5 font-mono text-[10px] sm:inline">
+          <kbd className="hidden rounded border border-line/[0.1] px-1.5 font-mono text-[11px] sm:inline">
             {COMMAND_KEY_LABEL}
           </kbd>
         </button>

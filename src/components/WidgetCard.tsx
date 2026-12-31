@@ -56,6 +56,7 @@ import type {
   WidgetSize,
   WidgetType,
 } from "@/types/workstation";
+import { formatDay } from "@/lib/when";
 
 export interface LiveWidgetContext {
   timer: {
@@ -131,13 +132,13 @@ function getSpanClass(size: WidgetSize, density: GridDensity): string {
         : "sm:col-span-2 sm:row-span-2 min-h-[296px]";
     case "2x1":
       return compact
-        ? "sm:col-span-2 sm:row-span-1 min-h-[138px]"
-        : "sm:col-span-2 sm:row-span-1 min-h-[156px]";
+        ? "sm:col-span-2 sm:row-span-1 sm:min-h-[138px]"
+        : "sm:col-span-2 sm:row-span-1 sm:min-h-[156px]";
     case "1x1":
     default:
       return compact
-        ? "col-span-1 row-span-1 min-h-[138px]"
-        : "col-span-1 row-span-1 min-h-[156px]";
+        ? "col-span-1 row-span-1 sm:min-h-[138px]"
+        : "col-span-1 row-span-1 sm:min-h-[156px]";
   }
 }
 
@@ -323,7 +324,7 @@ function QuickCaptureBody({ onSave }: { onSave: (text: string) => void }) {
           Save
         </button>
       </div>
-      <div role="status" className="text-[10px] text-ink-muted">
+      <div role="status" className="text-[11px] text-ink-muted">
         {justSaved ? "Saved to Journal" : "Saves as a draft in Journal"}
       </div>
     </form>
@@ -353,7 +354,7 @@ function WidgetPreviewBody({
                     type="button"
                     onClick={() => live.timer.selectPreset(preset.minutes)}
                     aria-pressed={active}
-                    className={`rounded-md border px-2 py-0.5 font-mono text-[10px] transition-colors ${
+                    className={`rounded-md border px-2 py-0.5 font-mono text-[11px] transition-colors ${
                       active
                         ? "border-transparent text-on-accent"
                         : "border-line/[0.08] bg-line/[0.03] text-ink-soft hover:text-ink"
@@ -451,7 +452,7 @@ function WidgetPreviewBody({
             <button
               type="button"
               onClick={live.onCheckIn}
-              className="inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-medium transition-all active:scale-95"
+              className="inline-flex items-center gap-1 rounded-full border px-2.5 py-1 pointer-coarse:py-2 text-[11px] font-medium transition-all active:scale-95"
               style={
                 todayCount > 0
                   ? {
@@ -527,7 +528,7 @@ function WidgetPreviewBody({
             </div>
           </div>
           {size === "2x1" && w?.hourly && w.hourly.length > 0 && (
-            <div className="flex shrink-0 items-center gap-2.5 text-center text-[10px]">
+            <div className="flex shrink-0 items-center gap-2.5 text-center text-[11px]">
               {w.hourly.map((hr) => (
                 <div key={hr.timeLabel} className="space-y-0.5">
                   <div className="text-ink-muted">{hr.timeLabel}</div>
@@ -708,15 +709,15 @@ function WidgetPreviewBody({
                       {task.title}
                     </span>
                   </div>
-                  <span className="shrink-0 font-mono text-[10px] text-ink-muted">
-                    {task.date.slice(5)}
+                  <span className="shrink-0 font-mono text-[11px] text-ink-muted">
+                    {formatDay(task.date)}
                   </span>
                 </div>
               ))
             )}
           </div>
           {size === "2x2" && (
-            <div className="text-[10px] text-ink-muted">
+            <div className="text-[11px] text-ink-muted">
               {openTasks.length} open {openTasks.length === 1 ? "task" : "tasks"} · Click to open Planner
             </div>
           )}
@@ -821,7 +822,7 @@ export function WidgetCard({
       />
 
       {/* Header row */}
-      <div className="flex items-start justify-between gap-2">
+      <div className="flex items-start justify-between gap-2 max-sm:mb-2">
         <div className="flex min-w-0 items-center gap-2">
           <div
             className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-line/[0.08]"
@@ -833,11 +834,11 @@ export function WidgetCard({
             />
           </div>
           <div className="min-w-0">
-            <h3 className="truncate text-[13px] font-medium text-ink">
+            <h2 className="truncate text-[13px] font-medium text-ink">
               {def.title}
-            </h3>
+            </h2>
             {customizing && (
-              <p className="truncate text-[10px] text-ink-muted">
+              <p className="truncate text-[11px] text-ink-muted">
                 {def.category} · {instance.size}
               </p>
             )}
@@ -876,7 +877,7 @@ export function WidgetCard({
                 onClick={() => onCycleSize(instance.id)}
                 aria-label={`Resize ${def.title}`}
                 title="Cycle card size"
-                className="flex h-6 items-center gap-1 rounded px-1.5 font-mono text-[10px] text-ink-soft transition-colors hover:bg-line/[0.08] hover:text-ink"
+                className="flex h-6 items-center gap-1 rounded px-1.5 font-mono text-[11px] text-ink-soft transition-colors hover:bg-line/[0.08] hover:text-ink"
               >
                 <Maximize2 className="h-2.5 w-2.5" />
                 <span>{instance.size}</span>

@@ -207,8 +207,7 @@ export function ActiveWorkoutPanel({
               Start a Workout
             </h2>
             <p className="mt-0.5 text-[12px] text-ink-soft">
-              Pick a pre-made commercial gym split or start a blank live session
-              with timer &amp; PR tracking.
+              Pick a ready-made workout, or start empty and add exercises as you go.
             </p>
           </div>
           <Button variant="accent" onClick={onStartEmpty}>
@@ -243,7 +242,7 @@ export function ActiveWorkoutPanel({
                   <div className="flex items-start justify-between gap-2">
                     <div>
                       <span
-                        className="inline-block rounded-full px-2 py-0.5 text-[10px] font-medium"
+                        className="inline-block rounded-full px-2 py-0.5 text-[11px] font-medium"
                         style={{
                           backgroundColor: "var(--ws-accent-soft)",
                           color: "var(--ws-accent)",
@@ -256,7 +255,7 @@ export function ActiveWorkoutPanel({
                       </h3>
                     </div>
                     <div className="flex shrink-0 items-center gap-1">
-                      <span className="font-mono text-[10px] text-ink-muted">
+                      <span className="font-mono text-[11px] text-ink-muted">
                         {tpl.exerciseIds.length} lifts
                       </span>
                       {tpl.isCustom && (
@@ -282,7 +281,7 @@ export function ActiveWorkoutPanel({
                       .map((m) => (
                         <span
                           key={m}
-                          className="rounded-md border border-line/[0.07] bg-line/[0.03] px-1.5 py-0.5 text-[10px] text-ink-soft"
+                          className="rounded-md border border-line/[0.07] bg-line/[0.03] px-1.5 py-0.5 text-[11px] text-ink-soft"
                         >
                           {MUSCLE_LABELS[m]}
                         </span>
@@ -321,7 +320,7 @@ export function ActiveWorkoutPanel({
             {summary && (
               <div className="grid grid-cols-2 gap-2.5 pt-2">
                 <div className="rounded-xl border border-line/[0.08] bg-card p-3">
-                  <div className="text-[10px] text-ink-muted uppercase">
+                  <div className="text-[11px] text-ink-muted uppercase">
                     Duration
                   </div>
                   <div className="mt-0.5 font-mono text-lg font-semibold">
@@ -329,7 +328,7 @@ export function ActiveWorkoutPanel({
                   </div>
                 </div>
                 <div className="rounded-xl border border-line/[0.08] bg-card p-3">
-                  <div className="text-[10px] text-ink-muted uppercase">
+                  <div className="text-[11px] text-ink-muted uppercase">
                     Volume
                   </div>
                   <div className="mt-0.5 font-mono text-lg font-semibold">
@@ -337,7 +336,7 @@ export function ActiveWorkoutPanel({
                   </div>
                 </div>
                 <div className="rounded-xl border border-line/[0.08] bg-card p-3">
-                  <div className="text-[10px] text-ink-muted uppercase">
+                  <div className="text-[11px] text-ink-muted uppercase">
                     Sets Done
                   </div>
                   <div className="mt-0.5 font-mono text-lg font-semibold">
@@ -345,7 +344,7 @@ export function ActiveWorkoutPanel({
                   </div>
                 </div>
                 <div className="rounded-xl border border-line/[0.08] bg-card p-3">
-                  <div className="text-[10px] text-ink-muted uppercase">
+                  <div className="text-[11px] text-ink-muted uppercase">
                     New PRs
                   </div>
                   <div
@@ -392,7 +391,7 @@ export function ActiveWorkoutPanel({
           <div className="min-w-0 flex-1 space-y-1">
             <div className="flex items-center gap-2">
               <span
-                className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-medium"
+                className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium"
                 style={{
                   backgroundColor: isTimerRunning
                     ? "var(--ws-accent-soft)"
@@ -454,7 +453,7 @@ export function ActiveWorkoutPanel({
                     }}
                     className="w-12 bg-transparent font-mono text-base font-semibold text-ink outline-none"
                   />
-                  <span className="text-[10px] text-ink-muted">min</span>
+                  <span className="text-[11px] text-ink-muted">min</span>
                   <button
                     type="button"
                     onMouseDown={(e) => {
@@ -594,7 +593,7 @@ export function ActiveWorkoutPanel({
                       key={sec}
                       type="button"
                       onClick={() => onSetRestSeconds(sec)}
-                      className="rounded-md border border-line/[0.08] bg-line/[0.04] px-2 py-0.5 font-mono text-[10px] text-ink-soft hover:text-ink"
+                      className="rounded-md border border-line/[0.08] bg-line/[0.04] px-2 py-0.5 font-mono text-[11px] text-ink-soft hover:text-ink"
                     >
                       {sec}s
                     </button>
@@ -646,11 +645,11 @@ export function ActiveWorkoutPanel({
                         <h3 className="truncate text-[14px] font-semibold text-ink">
                           {def.name}
                         </h3>
-                        <span className="rounded-md border border-line/[0.08] bg-line/[0.03] px-1.5 py-0.5 text-[10px] text-ink-soft">
+                        <span className="rounded-md border border-line/[0.08] bg-line/[0.03] px-1.5 py-0.5 text-[11px] text-ink-soft">
                           {def.equipment}
                         </span>
                         <span
-                          className="rounded-full px-2 py-0.5 font-mono text-[10px] font-medium"
+                          className="rounded-full px-2 py-0.5 font-mono text-[11px] font-medium"
                           style={{
                             backgroundColor: rank.glow,
                             color: inkOf(rank.color),
@@ -659,7 +658,7 @@ export function ActiveWorkoutPanel({
                           {rank.label}
                         </span>
                       </div>
-                      <p className="mt-0.5 truncate text-[10px] text-ink-muted">
+                      <p className="mt-0.5 truncate text-[11px] text-ink-muted">
                         {def.primaryMuscles
                           .map((m) => MUSCLE_LABELS[m])
                           .join(", ")}
@@ -682,7 +681,7 @@ export function ActiveWorkoutPanel({
 
                   {/* Sets table */}
                   <div className="px-3 py-3 sm:px-4">
-                    <div className="mb-2 grid grid-cols-[30px_minmax(0,1.3fr)_minmax(0,1fr)_40px_28px] gap-1.5 px-1 text-[10px] sm:gap-2 font-medium tracking-wider text-ink-muted uppercase">
+                    <div className="mb-2 grid grid-cols-[30px_minmax(0,1.3fr)_minmax(0,1fr)_40px_28px] gap-1.5 px-1 text-[11px] sm:gap-2 font-medium tracking-wider text-ink-muted uppercase">
                       <span>Set</span>
                       <span>{def.isBodyweight ? `+Wt (${unit})` : unit}</span>
                       <span>Reps</span>
@@ -834,7 +833,7 @@ export function ActiveWorkoutPanel({
           <DialogHeader>
             <DialogTitle>Add Exercise</DialogTitle>
             <DialogDescription className="text-ink-soft">
-              Search {allExercises.length} commercial gym &amp; custom lifts.
+              Search {allExercises.length} exercises, yours included.
             </DialogDescription>
           </DialogHeader>
           <div className="relative">
@@ -869,7 +868,7 @@ export function ActiveWorkoutPanel({
                   <div className="truncate text-[13px] font-medium text-ink">
                     {ex.name}
                   </div>
-                  <div className="truncate text-[10px] text-ink-muted">
+                  <div className="truncate text-[11px] text-ink-muted">
                     {ex.equipment} ·{" "}
                     {ex.primaryMuscles.map((m) => MUSCLE_LABELS[m]).join(", ")}
                   </div>

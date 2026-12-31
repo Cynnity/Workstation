@@ -137,6 +137,8 @@ Each of these is defined once and used everywhere. Change it there, not in the s
 | Text fields and their labels | `FIELD` and `LABEL` in `src/components/formStyles.ts` |
 | The pill switcher in a section | `src/components/SectionTabs.tsx` |
 | How a section appears | `src/components/SectionPage.tsx` |
+| The header of every section, slim on phones | `src/components/CoverBanner.tsx` |
+| How big buttons are for a finger | the `pointer-coarse:` sizes in `src/components/ui/button.tsx`; the area around small ones in `src/index.css` |
 | Floating pills (timer, workout, music) | `src/components/FloatingPill.tsx` |
 | The expense form | `src/components/budget/ExpenseForm.tsx` |
 | Picking days of the week | `src/components/WeekdayPicker.tsx` |
@@ -144,7 +146,7 @@ Each of these is defined once and used everywhere. Change it there, not in the s
 | Space for the iPhone home indicator | `--home-line` in `src/index.css`; never `env(safe-area-inset-bottom)` directly |
 | Version and What's new | `src/config/changelog.ts` and `package.json` |
 
-`src/config/consistency.test.ts` fails if accent buttons or pop-ups are styled by hand again.
+`src/config/consistency.test.ts` fails if accent buttons or pop-ups are styled by hand again, if text is smaller than 11px, or if technical words reach the screen.
 
 ### Releasing an update
 Add an entry at the top of `RELEASES` in `src/config/changelog.ts`, in plain words for the person using the app, and set the same version in `package.json` (`npm.cmd version 1.1.0 --no-git-tag-version`). A test checks that they match. Fixes raise the last number, features the middle one. The repository is public, so leave personal details out.

@@ -42,7 +42,7 @@ export function ValueChart({ history }: ValueChartProps) {
       <div className="flex gap-2 pt-5">
         <div
           aria-hidden="true"
-          className="relative h-44 w-12 shrink-0 font-mono text-[10px] text-ink-muted tabular-nums"
+          className="relative h-44 w-12 shrink-0 font-mono text-[11px] text-ink-muted tabular-nums"
         >
           {ticks.map((tick) => (
             <span
@@ -137,7 +137,7 @@ export function ValueChart({ history }: ValueChartProps) {
               <span className="block text-[12px] font-semibold text-ink">
                 {formatCurrency(shown.value, true)}
               </span>
-              <span className="block text-[10px] text-ink-soft">{formatDay(shown.id)}</span>
+              <span className="block text-[11px] text-ink-soft">{formatDay(shown.id)}</span>
             </div>
           )}
         </div>

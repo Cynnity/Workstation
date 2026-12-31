@@ -506,6 +506,14 @@ function Workstation() {
   const showFloatingWorkout =
     Boolean(workouts.state.activeSession) && activeTab !== "workouts";
 
+  const modeSwitcher = (
+    <FocusModeSwitcher
+      modes={focusModes}
+      activeModeId={activeFocusMode.id}
+      onSelect={setActiveFocusMode}
+    />
+  );
+
   return (
     <div className="flex h-dvh w-full overflow-hidden text-ink">
       <Sidebar
@@ -529,19 +537,18 @@ function Workstation() {
         <CoverBanner
           tab={tabDef}
           accent={activeAccent}
-          onOpenMobileMenu={() => setMobileMenuOpen(true)}
           topRight={
             <>
               <Button
                 variant="outline"
                 size="sm"
                 onClick={() => setCommandOpen(true)}
-                aria-label="Open command palette"
+                aria-label="Search and commands"
                 className="h-8 gap-1.5 rounded-full border-line/[0.1] bg-canvas/60 px-2.5 text-[11px] font-medium text-ink-soft backdrop-blur-md hover:bg-raised hover:text-ink"
               >
                 <Search className="h-3 w-3" />
                 <span className="hidden sm:inline">Search</span>
-                <kbd className="hidden rounded border border-line/[0.1] bg-line/[0.04] px-1 font-mono text-[10px] sm:inline">
+                <kbd aria-hidden className="hidden rounded border border-line/[0.1] bg-line/[0.04] px-1 font-mono text-[11px] sm:inline">
                   {COMMAND_KEY_LABEL}
                 </kbd>
               </Button>
@@ -570,17 +577,11 @@ function Workstation() {
               />
             </>
           }
-          actions={
-            <FocusModeSwitcher
-              modes={focusModes}
-              activeModeId={activeFocusMode.id}
-              onSelect={setActiveFocusMode}
-            />
-          }
+          actions={modeSwitcher}
         />
 
         <div
-          className={`mx-auto max-w-[1400px] px-4 pt-6 sm:px-7 lg:px-10 ${
+          className={`mx-auto max-w-[1400px] px-4 pt-1 sm:px-7 md:pt-6 lg:px-10 ${
             music.docked
               ? "pb-[calc(14rem+var(--home-line))] md:pb-40"
               : "pb-[calc(8.5rem+var(--home-line))] md:pb-20"
@@ -615,6 +616,7 @@ function Workstation() {
                   transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
                 >
                   <BentoGrid
+                    modeSwitcher={modeSwitcher}
                     focusMode={activeFocusMode}
                     customizing={customizing}
                     density={density}

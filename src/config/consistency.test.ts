@@ -27,4 +27,18 @@ describe("shared looks", () => {
     );
     expect(byHand.map(([file]) => file)).toEqual([]);
   });
+
+  it("no text is smaller than 11px", () => {
+    const tiny = files.filter(
+      // The numbers on the drawn weight plates
+      ([file, code]) => !file.endsWith("PlateCalculatorDialog.tsx") && /text-\[(?:[0-9]|10)px\]/.test(code),
+    );
+    expect(tiny.map(([file]) => file)).toEqual([]);
+  });
+
+  it("says things in plain words", () => {
+    const words = /IndexedDB<|data\/[a-z-]+\.json|TipTap entries|OAuth|Bento |command palette/i;
+    const shown = (code: string) => code.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, "");
+    expect(files.filter(([, code]) => words.test(shown(code))).map(([file]) => file)).toEqual([]);
+  });
 });

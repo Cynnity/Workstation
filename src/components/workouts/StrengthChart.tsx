@@ -79,7 +79,7 @@ export function StrengthChart({ points, unit }: StrengthChartProps) {
       </figcaption>
 
       <div className="flex gap-2">
-        <div className="relative h-32 w-7 shrink-0 text-right font-mono text-[10px] text-ink-muted tabular-nums">
+        <div className="relative h-32 w-7 shrink-0 text-right font-mono text-[11px] text-ink-muted tabular-nums">
           {ticks.map((t) => (
             <span
               key={t.value}
@@ -191,7 +191,7 @@ export function StrengthChart({ points, unit }: StrengthChartProps) {
               <div className="text-[12px] font-semibold text-ink">
                 {active.value} {unit}
               </div>
-              <div className="text-[10px] text-ink-soft">
+              <div className="text-[11px] text-ink-soft">
                 {shortDate(active.date)}
               </div>
             </div>
@@ -199,7 +199,7 @@ export function StrengthChart({ points, unit }: StrengthChartProps) {
         </div>
       </div>
 
-      <div className="mr-10 ml-9 flex justify-between text-[10px] text-ink-muted">
+      <div className="mr-10 ml-9 flex justify-between text-[11px] text-ink-muted">
         <span>{shortDate(dots[0].date)}</span>
         <span>{shortDate(dots[last].date)}</span>
       </div>
@@ -219,7 +219,7 @@ export function StrengthChart({ points, unit }: StrengthChartProps) {
             <tbody>
               {[...dots].reverse().map((d) => (
                 <tr key={d.id} className="border-t border-line/[0.06]">
-                  <td className="py-1">{d.date}</td>
+                  <td className="py-1">{shortDate(d.date)}</td>
                   <td className="py-1 text-right text-ink">
                     {d.value} {unit}
                   </td>

@@ -135,8 +135,8 @@ export function CommandPalette({
       open={open}
       onOpenChange={onOpenChange}
       filter={rank}
-      title="Workstation Command Palette"
-      description="Jump between tabs, switch Focus Modes, toggle settings, or add widgets."
+      title="Search and commands"
+      description="Find anything, add something, or go to a section."
       className="sm:max-w-lg border-line/[0.1] bg-sidebar text-ink shadow-[0_24px_64px_rgb(0_0_0/calc(0.65*var(--shadow-k)))]"
     >
       <CommandInput
@@ -145,7 +145,7 @@ export function CommandPalette({
         placeholder="Search, or add “gym tomorrow 6pm”"
       />
       <CommandList className="max-h-[380px]">
-        <CommandEmpty>No matching commands.</CommandEmpty>
+        <CommandEmpty>Nothing found. Try another word.</CommandEmpty>
 
         {text === "" && (
           <p className="px-3 pt-2 pb-1 text-[11px] leading-relaxed text-ink-muted">
@@ -159,15 +159,15 @@ export function CommandPalette({
           onOpen={(item) => run(() => onOpenFound(item))}
         />
 
-        <CommandGroup heading="Quick Actions">
+        <CommandGroup heading="Actions">
           <CommandItem onSelect={() => run(onOpenQuickExpense)}>
             <ReceiptText className="h-4 w-4 text-good" />
-            <span>Quick Log Expense ($)</span>
+            <span>Log an expense</span>
             <CommandShortcut>Budget</CommandShortcut>
           </CommandItem>
           <CommandItem onSelect={() => run(onOpenSync)}>
             <Database className="h-4 w-4" />
-            <span>Open Sync, APIs &amp; Backup Hub</span>
+            <span>Sync and backup</span>
           </CommandItem>
           <CommandItem onSelect={() => run(onOpenWhatsNew)}>
             <Sparkles className="h-4 w-4 text-ink-soft" />
@@ -175,8 +175,8 @@ export function CommandPalette({
           </CommandItem>
           <CommandItem onSelect={() => run(onOpenCurrency)}>
             <ArrowLeftRight className="h-4 w-4 text-[var(--ws-accent)]" />
-            <span>Open Travel Currency Converter</span>
-            <CommandShortcut>FX</CommandShortcut>
+            <span>Currency converter</span>
+            <CommandShortcut>¥</CommandShortcut>
           </CommandItem>
           <CommandItem onSelect={() => run(onCheckIn)}>
             <CheckCircle2 className="h-4 w-4 text-[var(--ws-accent)]" />
@@ -202,11 +202,11 @@ export function CommandPalette({
             <SlidersHorizontal className="h-4 w-4" />
             <span>
               {customizing
-                ? "Exit Bento Customize mode"
-                : "Customize Homescreen Bento Grid"}
+                ? "Finish customizing Home"
+                : "Customize Home"}
             </span>
           </CommandItem>
-          <CommandItem onSelect={() => run(onToggleSidebar)}>
+          <CommandItem onSelect={() => run(onToggleSidebar)} className="max-md:hidden">
             <LayoutGrid className="h-4 w-4" />
             <span>Toggle sidebar</span>
           </CommandItem>
@@ -217,7 +217,7 @@ export function CommandPalette({
               <VolumeX className="h-4 w-4" />
             )}
             <span>
-              {soundEnabled ? "Mute UI sound ticks" : "Enable UI sound ticks"}
+              {soundEnabled ? "Turn sounds off" : "Turn sounds on"}
             </span>
           </CommandItem>
           <CommandItem
@@ -227,19 +227,19 @@ export function CommandPalette({
           >
             <Sparkles className="h-4 w-4" />
             <span>
-              Switch grid density to{" "}
+              Change spacing to{" "}
               {density === "cozy" ? "Compact" : "Cozy"}
             </span>
           </CommandItem>
           <CommandItem onSelect={() => run(onResetLayout)}>
             <RotateCcw className="h-4 w-4" />
-            <span>Reset {activeFocusMode.label} widget layout</span>
+            <span>Reset {activeFocusMode.label} widgets</span>
           </CommandItem>
         </CommandGroup>
 
         <CommandSeparator />
 
-        <CommandGroup heading="Navigate">
+        <CommandGroup heading="Go to">
           {TAB_ORDER.map((tabId) => {
             const tab = TABS[tabId];
             const isHidden = !activeFocusMode.visibleTabs.includes(tabId);
@@ -253,7 +253,7 @@ export function CommandPalette({
                 {activeTab === tabId ? (
                   <CommandShortcut>Current</CommandShortcut>
                 ) : isHidden ? (
-                  <CommandShortcut>Filtered</CommandShortcut>
+                  <CommandShortcut>Hidden in this mode</CommandShortcut>
                 ) : null}
               </CommandItem>
             );

@@ -35,7 +35,7 @@ export function MobileBottomBar({
             type="button"
             onClick={() => onSelectTab(tab)}
             aria-current={active ? "page" : undefined}
-            className={`relative flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-lg py-1 text-[10px] font-medium transition-colors ${
+            className={`relative flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-lg py-1 text-[11px] font-medium transition-colors ${
               active ? "text-[var(--ws-accent)]" : "text-ink-soft"
             }`}
           >
@@ -54,7 +54,7 @@ export function MobileBottomBar({
       <button
         type="button"
         onClick={onOpenMenu}
-        className={`flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-lg py-1 text-[10px] font-medium transition-colors ${
+        className={`flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-lg py-1 text-[11px] font-medium transition-colors ${
           inMore ? "text-[var(--ws-accent)]" : "text-ink-soft"
         }`}
         aria-label="More tabs and settings"

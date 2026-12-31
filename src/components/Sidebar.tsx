@@ -99,9 +99,6 @@ function SidebarInner({
               <div className="truncate text-[13px] font-semibold tracking-tight text-ink">
                 Workstation
               </div>
-              <div className="truncate text-[10px] tracking-wide text-ink-muted uppercase">
-                Local-First
-              </div>
             </div>
           </div>
         )}
@@ -138,8 +135,8 @@ function SidebarInner({
           <button
             type="button"
             onClick={onOpenCommand}
-            aria-label="Open command palette"
-            title={`Command Palette (${COMMAND_KEY_LABEL})`}
+            aria-label="Search and commands"
+            title={`Search and commands (${COMMAND_KEY_LABEL})`}
             className="flex h-9 w-full items-center justify-center rounded-lg border border-line/[0.08] text-ink-soft transition-colors hover:border-line/[0.15] hover:text-ink"
             style={{ backgroundColor: "var(--bg-card)" }}
           >
@@ -157,9 +154,9 @@ function SidebarInner({
           >
             <span className="flex items-center gap-2 truncate">
               <Search className="h-3.5 w-3.5 shrink-0 text-ink-muted" />
-              <span>Command…</span>
+              <span>Search…</span>
             </span>
-            <kbd className="shrink-0 rounded border border-line/[0.1] bg-line/[0.04] px-1.5 py-0.5 font-mono text-[10px] text-ink-soft">
+            <kbd className="shrink-0 rounded border border-line/[0.1] bg-line/[0.04] px-1.5 py-0.5 font-mono text-[11px] text-ink-soft">
               {COMMAND_KEY_LABEL}
             </kbd>
           </button>
@@ -193,7 +190,7 @@ function SidebarInner({
             {hiddenCount > 0 && (
               <Badge
                 variant="outline"
-                className="h-4 border-line/[0.08] bg-line/[0.04] px-1.5 text-[10px] font-normal text-ink-soft"
+                className="h-4 border-line/[0.08] bg-line/[0.04] px-1.5 text-[11px] font-normal text-ink-soft"
                 title={`${hiddenCount} tabs hidden in this mode`}
               >
                 {hiddenCount} hidden
@@ -209,7 +206,7 @@ function SidebarInner({
         aria-label="Workspace tabs"
       >
         {!compact && (
-          <div className="mb-2 px-2 text-[10px] font-medium tracking-wider text-ink-muted uppercase">
+          <div className="mb-2 px-2 text-[11px] font-medium tracking-wider text-ink-muted uppercase">
             Workspace
           </div>
         )}
@@ -296,11 +293,7 @@ function SidebarInner({
 
         {!compact && hiddenCount > 0 && (
           <p className="mt-4 px-2 text-[11px] leading-relaxed text-ink-muted">
-            Some tabs are filtered in{" "}
-            <span className="text-ink-soft">{activeFocusMode.label}</span>{" "}
-            mode. Use{" "}
-            <span className="font-mono text-ink-soft">{COMMAND_KEY_LABEL}</span> to
-            jump anywhere.
+            Some sections are hidden in {activeFocusMode.label} mode. Search still finds them.
           </p>
         )}
       </nav>
@@ -327,7 +320,7 @@ function SidebarInner({
             }}
             className="w-full rounded-lg border border-line/[0.08] px-2.5 py-2 text-left transition-colors hover:border-line/[0.18]"
             style={{ backgroundColor: "var(--bg-card)" }}
-            title="Open Sync, APIs & Backup Hub"
+            title="Sync and backup"
           >
             <div className="flex items-center justify-between gap-2">
               <div className="flex min-w-0 items-center gap-1.5 text-[11px] font-medium text-ink">
@@ -335,16 +328,16 @@ function SidebarInner({
                 <span className="truncate">Your data</span>
               </div>
               <span
-                className={`inline-flex shrink-0 items-center gap-1 rounded-full px-1.5 py-0.5 text-[10px] font-medium ${badge.className}`}
+                className={`inline-flex shrink-0 items-center gap-1 rounded-full px-1.5 py-0.5 text-[11px] font-medium ${badge.className}`}
               >
                 <span className="h-1.5 w-1.5 rounded-full bg-current" />
                 {badge.label}
               </span>
             </div>
-            <p className="mt-1 truncate text-[10px] text-ink-muted">
+            <p className="mt-1 truncate text-[11px] text-ink-muted">
               {sync.phase === "error"
                 ? sync.message
-                : "Sync, Backup & API Settings →"}
+                : "Sync, backup and weather"}
             </p>
           </button>
         )}

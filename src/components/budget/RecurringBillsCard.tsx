@@ -161,7 +161,7 @@ export function RecurringBillsCard({
             Recurring Bills
           </h2>
           <p className="text-[11px] text-ink-muted">
-            {formatCurrency(activeTotal, true)} auto-deducted each month
+            {formatCurrency(activeTotal, true)} taken off every month
           </p>
         </div>
 
@@ -253,7 +253,7 @@ export function RecurringBillsCard({
                     <div className="truncate text-[13px] font-medium text-ink">
                       {bill.name}
                     </div>
-                    <div className="truncate text-[10px] text-ink-muted">
+                    <div className="truncate text-[11px] text-ink-muted">
                       Due {formatDueDay(bill.dueDay)}
                       {cat ? ` · ${cat.name}` : ""}
                     </div>

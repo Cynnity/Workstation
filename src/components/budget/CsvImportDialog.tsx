@@ -25,6 +25,7 @@ import {
   type SpendingSign,
 } from "@/lib/csvImport";
 import type { BudgetCategory, ExpenseEntry } from "@/types/budget";
+import { shortDate } from "@/lib/when";
 
 const FIELD =
   "w-full min-w-0 rounded-lg border border-line/[0.09] bg-canvas px-2 py-1.5 text-[12px] text-ink outline-none focus:border-line/[0.25]";
@@ -276,7 +277,7 @@ export function CsvImportDialog({
                       {row.merchant}
                     </div>
                     <div className="text-[11px] text-ink-muted">
-                      {row.date}
+                      {shortDate(row.date)}
                       {row.duplicate && " · already logged?"}
                     </div>
                   </div>

@@ -4,7 +4,6 @@ import { AnimatePresence, motion } from "motion/react";
 import {
   ArrowDown,
   ArrowUp,
-  Braces,
   CalendarPlus,
   Check,
   ChevronDown,
@@ -199,19 +198,11 @@ export function JapanTripView({ trip, tasks, onImportTasks }: JapanTripViewProps
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
           <SectionTabs label="Japan Trip sections" tabs={TRIP_TABS} value={subTab} onChange={setSubTab} />
-
-          <span
-            className="hidden items-center gap-1.5 rounded-full border border-line/[0.08] px-2.5 py-1 font-mono text-[10px] text-ink-soft sm:inline-flex"
-            style={{ backgroundColor: "var(--bg-sidebar)" }}
-          >
-            <Braces className="h-3 w-3" style={{ color: "var(--ws-accent)" }} />
-            data/japan-trip.json
-          </span>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
           <span
-            className="hidden items-center gap-1.5 rounded-full border border-line/[0.08] px-2.5 py-1 font-mono text-[10px] text-ink-soft xl:inline-flex"
+            className="hidden items-center gap-1.5 rounded-full border border-line/[0.08] px-2.5 py-1 font-mono text-[11px] text-ink-soft xl:inline-flex"
             style={{ backgroundColor: "var(--bg-sidebar)" }}
             title="Live local time vs. Japan Standard Time (JST)"
           >
@@ -226,24 +217,24 @@ export function JapanTripView({ trip, tasks, onImportTasks }: JapanTripViewProps
               type="button"
               onClick={() => void downloadTripIcs(state)}
               disabled={!canExport}
-              aria-label="Export itinerary to calendar"
+              aria-label="Calendar: add the itinerary to it"
               title={
                 canExport
-                  ? "Export itinerary to Apple / Google Calendar (.ics)"
-                  : "Add a stop and a date to at least one day to export"
+                  ? "Add the itinerary to Apple or Google Calendar"
+                  : "Add a stop and a date to a day first"
               }
               className="inline-flex h-8 items-center gap-1.5 rounded-full border border-line/[0.09] px-2.5 text-[11px] font-medium text-ink-soft transition-colors not-disabled:hover:border-line/[0.2] not-disabled:hover:text-ink disabled:opacity-40"
               style={{ backgroundColor: "var(--bg-sidebar)" }}
             >
               <CalendarPlus className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">.ics</span>
+              <span className="hidden sm:inline">Calendar</span>
             </button>
           )}
 
           <button
             type="button"
             onClick={() => setSubTab("budget")}
-            className="rounded-full border border-line/[0.09] px-2.5 py-1 font-mono text-[11px] font-medium text-ink hover:border-line/[0.2]"
+            className="rounded-full border border-line/[0.09] px-2.5 py-1 pointer-coarse:py-2 font-mono text-[11px] font-medium text-ink hover:border-line/[0.2]"
             style={{ backgroundColor: "var(--bg-sidebar)" }}
           >
             <span style={{ color: "var(--ws-accent)" }}>
@@ -298,7 +289,7 @@ export function JapanTripView({ trip, tasks, onImportTasks }: JapanTripViewProps
                   setPickedStopId(null);
                 }}
                 aria-pressed={selectedDayId === null}
-                className={`rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors ${
+                className={`rounded-full border px-2.5 py-1 pointer-coarse:py-2 text-[11px] font-medium transition-colors ${
                   selectedDayId === null
                     ? "border-transparent text-on-accent"
                     : "border-line/[0.08] bg-line/[0.03] text-ink-soft hover:text-ink"
@@ -322,7 +313,7 @@ export function JapanTripView({ trip, tasks, onImportTasks }: JapanTripViewProps
                       setPickedStopId(null);
                     }}
                     aria-pressed={active}
-                    className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors ${
+                    className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 pointer-coarse:py-2 text-[11px] font-medium transition-colors ${
                       active
                         ? "border-line/25 bg-line/[0.1] text-ink"
                         : "border-line/[0.08] bg-line/[0.025] text-ink-soft hover:text-ink"
@@ -342,7 +333,7 @@ export function JapanTripView({ trip, tasks, onImportTasks }: JapanTripViewProps
                 onClick={() => setAddingDay((v) => !v)}
                 aria-expanded={addingDay}
                 aria-label="Add a day"
-                className="inline-flex items-center gap-1 rounded-full border border-dashed border-line/[0.16] px-2.5 py-1 text-[11px] text-ink-soft hover:border-line/[0.3] hover:text-ink"
+                className="inline-flex items-center gap-1 rounded-full border border-dashed border-line/[0.16] px-2.5 py-1 pointer-coarse:py-2 text-[11px] text-ink-soft hover:border-line/[0.3] hover:text-ink"
               >
                 <Plus className="h-3 w-3" />
                 Day
@@ -433,7 +424,7 @@ export function JapanTripView({ trip, tasks, onImportTasks }: JapanTripViewProps
                           <div className="truncate text-[14px] font-semibold text-ink">
                             Day {day.dayNumber} · {day.city}
                           </div>
-                          <div className="font-mono text-[10px] text-ink-muted">
+                          <div className="font-mono text-[11px] text-ink-muted">
                             {day.date
                               ? new Date(`${day.date}T12:00:00`).toLocaleDateString(undefined, {
                                   weekday: "short",
@@ -594,7 +585,7 @@ export function JapanTripView({ trip, tasks, onImportTasks }: JapanTripViewProps
                                         ? "Mark unvisited"
                                         : "Mark visited"
                                     }
-                                    className="relative mt-0.5 flex h-5 w-5 before:absolute before:-inset-2.5 shrink-0 items-center justify-center rounded-full font-mono text-[10px] font-bold transition-transform active:scale-90"
+                                    className="relative mt-0.5 flex h-5 w-5 before:absolute before:-inset-2.5 shrink-0 items-center justify-center rounded-full font-mono text-[11px] font-bold transition-transform active:scale-90"
                                     style={{
                                       backgroundColor: stop.visited
                                         ? "var(--muscle-idle)"
@@ -625,7 +616,7 @@ export function JapanTripView({ trip, tasks, onImportTasks }: JapanTripViewProps
                                         {stop.title}
                                       </button>
                                       <span
-                                        className="rounded px-1.5 py-0.2 text-[9px] font-medium"
+                                        className="rounded px-1.5 py-0.2 text-[11px] font-medium"
                                         style={{
                                           backgroundColor: `${TRIP_CATEGORY_COLORS[stop.category]}22`,
                                           color: inkOf(
@@ -636,7 +627,7 @@ export function JapanTripView({ trip, tasks, onImportTasks }: JapanTripViewProps
                                         {stop.category}
                                       </span>
                                     </div>
-                                    <div className="mt-0.5 flex flex-wrap items-center gap-2 font-mono text-[10px] text-ink-muted">
+                                    <div className="mt-0.5 flex flex-wrap items-center gap-2 font-mono text-[11px] text-ink-muted">
                                       {stop.time && <span>{formatClock(stop.time)}</span>}
                                       {stop.costJpy > 0 && (
                                         <span>
@@ -652,7 +643,12 @@ export function JapanTripView({ trip, tasks, onImportTasks }: JapanTripViewProps
                                   </div>
                                 </div>
 
-                                <div className="flex shrink-0 items-center gap-0.5 reveal-on-hover transition-opacity">
+                                {/* On phones only in an open stop, so the name and notes get the full width */}
+                                <div
+                                  className={`flex shrink-0 items-center gap-0.5 reveal-on-hover transition-opacity max-sm:order-last max-sm:mt-1 max-sm:w-full max-sm:justify-between max-sm:border-t max-sm:border-line/[0.08] max-sm:pt-1 max-sm:[&_svg]:size-4 max-sm:[&>*]:p-3 ${
+                                    isFocused ? "" : "max-sm:hidden"
+                                  }`}
+                                >
                                   <button
                                     type="button"
                                     onClick={(e) => {

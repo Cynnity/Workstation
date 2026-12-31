@@ -112,7 +112,7 @@ export function StructuredTable({
       <div className="overflow-x-auto">
         <table className="w-full border-collapse text-left">
           <thead>
-            <tr className="border-b border-line/[0.07] text-[10px] font-medium tracking-wider text-ink-muted uppercase">
+            <tr className="border-b border-line/[0.07] text-[11px] font-medium tracking-wider text-ink-muted uppercase">
               <th className="px-4 py-2.5">Title</th>
               <th className="hidden px-3 py-2.5 whitespace-nowrap sm:table-cell">
                 Date
@@ -158,7 +158,7 @@ export function StructuredTable({
                       >
                         {item.title || "Untitled"}
                       </button>
-                      <span className="mt-0.5 block font-mono text-[10px] font-normal text-ink-muted sm:hidden">
+                      <span className="mt-0.5 block font-mono text-[11px] font-normal text-ink-muted sm:hidden">
                         <ItemWhen item={item} />
                       </span>
                     </td>

@@ -98,7 +98,7 @@ export function MuscleMap({
             </span>
             {inspectedRank && (
               <span
-                className="rounded-full px-1.5 py-0.5 font-mono text-[10px] font-medium"
+                className="rounded-full px-1.5 py-0.5 font-mono text-[11px] font-medium"
                 style={{
                   backgroundColor: inspectedRank.glow,
                   color: inkOf(inspectedRank.color),
@@ -109,7 +109,7 @@ export function MuscleMap({
             )}
           </div>
         ) : (
-          <span className="text-[10px] text-ink-muted">
+          <span className="text-[11px] text-ink-muted">
             {onSelectMuscle ? "Hover or tap a muscle group" : "Anterior · Posterior"}
           </span>
         )}
@@ -424,7 +424,7 @@ export function MuscleMap({
 
       {/* Legend */}
       {showLegend && !muscleColors && (
-        <div className="flex items-center gap-4 text-[10px] text-ink-soft">
+        <div className="flex items-center gap-4 text-[11px] text-ink-soft">
           <span className="inline-flex items-center gap-1.5">
             <span className="h-2 w-2 rounded-full bg-[#d4735a]" />
             Primary

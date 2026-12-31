@@ -70,7 +70,7 @@ export function AnimeWidget({
             <span className="block truncate text-[12px] font-medium text-ink">
               {show.title}
             </span>
-            <span className="block truncate text-[10px] text-ink-muted">
+            <span className="block truncate text-[11px] text-ink-muted">
               {left > 0 ? (
                 <span className="font-medium text-[var(--ws-accent)]">
                   {left} to watch
@@ -86,7 +86,7 @@ export function AnimeWidget({
         </a>
         {waiting && (
           <span
-            className="shrink-0 rounded-md px-1.5 py-0.5 font-mono text-[10px] font-medium"
+            className="shrink-0 rounded-md px-1.5 py-0.5 font-mono text-[11px] font-medium"
             style={{
               backgroundColor: "var(--ws-accent-soft)",
               color: "var(--ws-accent)",
@@ -152,7 +152,7 @@ export function AnimeWidget({
           )}
         </ul>
       )}
-      <div className="flex items-center justify-between gap-2 text-[10px] text-ink-muted">
+      <div className="flex items-center justify-between gap-2 text-[11px] text-ink-muted">
         <span className="truncate">
           {failed || anime.failed
             ? "Offline · showing the last update"

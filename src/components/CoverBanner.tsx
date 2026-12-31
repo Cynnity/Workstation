@@ -1,5 +1,4 @@
 import { AnimatePresence, motion } from "motion/react";
-import { Menu } from "lucide-react";
 import type { ReactNode } from "react";
 import type { TabDefinition } from "@/types/workstation";
 import { TabIcon } from "./TabIcon";
@@ -7,15 +6,14 @@ import { TabIcon } from "./TabIcon";
 interface CoverBannerProps {
   tab: TabDefinition;
   accent: string;
-  onOpenMobileMenu: () => void;
   topRight?: ReactNode;
   actions?: ReactNode;
 }
 
+/** The top of every section. On phones it's one slim row, so the content starts higher. */
 export function CoverBanner({
   tab,
   accent,
-  onOpenMobileMenu,
   topRight,
   actions,
 }: CoverBannerProps) {
@@ -31,7 +29,7 @@ export function CoverBanner({
   return (
     <header className="relative w-full">
       {/* Full-width atmospheric cover */}
-      <div className="relative h-44 w-full overflow-hidden sm:h-52">
+      <div className="relative h-[calc(4.75rem+env(safe-area-inset-top))] w-full overflow-hidden md:h-52">
         <AnimatePresence initial={false}>
           <motion.div
             key={`${tab.id}-${accent}`}
@@ -61,22 +59,12 @@ export function CoverBanner({
 
         {/* Bottom gradient fade directly into active canvas color */}
         <div
-          className="pointer-events-none absolute inset-x-0 bottom-0 h-28"
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-14 md:h-28"
           style={{
             background:
               "linear-gradient(to bottom, transparent 0%, color-mix(in srgb, var(--bg-canvas) 72%, transparent) 62%, var(--bg-canvas) 100%)",
           }}
         />
-
-        {/* Mobile menu button floating top-left */}
-        <button
-          type="button"
-          onClick={onOpenMobileMenu}
-          aria-label="Open navigation menu"
-          className="absolute top-[calc(0.875rem+env(safe-area-inset-top))] left-3.5 z-20 flex h-9 w-9 items-center justify-center rounded-lg border border-line/[0.12] bg-sidebar/75 text-ink backdrop-blur-md transition-colors hover:bg-raised md:hidden"
-        >
-          <Menu className="h-4 w-4" />
-        </button>
 
         {/* Top-right utility controls */}
         <div className="absolute top-[calc(0.875rem+env(safe-area-inset-top))] right-4 z-20 flex items-center gap-2">
@@ -86,8 +74,8 @@ export function CoverBanner({
 
       {/* Overlapping minimalist icon badge + title row */}
       <div className="relative mx-auto max-w-[1400px] px-4 sm:px-7 lg:px-10">
-        <div className="-mt-10 flex flex-col gap-4 pb-5 sm:-mt-11 lg:flex-row lg:items-end lg:justify-between">
-          <div className="flex min-w-0 items-end gap-4">
+        <div className="-mt-16 flex flex-col gap-4 pb-6 md:-mt-11 md:pb-5 lg:flex-row lg:items-end lg:justify-between">
+          <div className="flex min-w-0 items-center gap-3 max-md:pr-32 md:items-end md:gap-4">
             <motion.div
               key={`badge-${tab.id}`}
               initial={{ y: 8, opacity: 0, scale: 0.94 }}
@@ -97,34 +85,34 @@ export function CoverBanner({
                 stiffness: 420,
                 damping: 30,
               }}
-              className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl border border-line/[0.1] shadow-[0_12px_32px_rgb(0_0_0/calc(0.45*var(--shadow-k)))] sm:h-[72px] sm:w-[72px]"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-line/[0.1] shadow-[0_12px_32px_rgb(0_0_0/calc(0.45*var(--shadow-k)))] md:h-[72px] md:w-[72px] md:rounded-2xl"
               style={{ backgroundColor: "var(--bg-card)" }}
             >
               <TabIcon
                 tab={tab.id}
-                className="h-7 w-7 transition-colors duration-300 sm:h-8 sm:w-8"
+                className="h-5 w-5 transition-colors duration-300 md:h-8 md:w-8"
                 style={{ color: "var(--ws-accent)" }}
               />
             </motion.div>
 
-            <div className="min-w-0 pb-0.5">
-              <h1 className="truncate text-2xl font-semibold tracking-tight text-ink sm:text-[28px]">
+            <div className="min-w-0 md:pb-0.5">
+              <h1 className="truncate text-[22px] leading-tight font-semibold tracking-tight text-ink md:text-[28px] md:leading-normal">
                 {tab.label}
               </h1>
-              <p className="truncate text-[13px] text-ink-soft">
+              <p className="hidden truncate text-[13px] text-ink-soft md:block">
                 {tab.subtitle}
               </p>
             </div>
           </div>
 
           {actions && (
-            <div className="flex max-w-full shrink-0 flex-wrap items-center gap-2 pb-0.5">
+            <div className="hidden max-w-full shrink-0 flex-wrap items-center gap-2 pb-0.5 md:flex">
               {actions}
             </div>
           )}
         </div>
 
-        <div className="h-px w-full bg-line/[0.08]" />
+        <div className="hidden h-px w-full bg-line/[0.08] md:block" />
       </div>
     </header>
   );

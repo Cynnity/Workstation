@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
 import {
-  Braces,
   CalendarDays,
   LayoutGrid,
   Plus,
@@ -103,17 +102,6 @@ export function ModuleWorkspace({
         <div className="flex flex-wrap items-center gap-2">
           {/* Calendar | Gallery | Table pill switcher */}
           <SectionTabs label={`${schema.label} views`} tabs={VIEWS} value={view} onChange={setView} />
-
-          <span
-            className="hidden items-center gap-1.5 rounded-full border border-line/[0.08] px-2.5 py-1 font-mono text-[10px] text-ink-soft sm:inline-flex"
-            style={{ backgroundColor: "var(--bg-sidebar)" }}
-          >
-            <Braces
-              className="h-3 w-3"
-              style={{ color: "var(--ws-accent)" }}
-            />
-            data/{schema.fileName}
-          </span>
         </div>
 
         <div className="flex w-full items-center gap-2 sm:w-auto">
@@ -141,7 +129,7 @@ export function ModuleWorkspace({
           type="button"
           onClick={() => setActiveTag(null)}
           aria-pressed={activeTag === null}
-          className={`rounded-full border px-2.5 py-0.5 text-[11px] font-medium transition-colors ${
+          className={`rounded-full border px-2.5 py-0.5 pointer-coarse:py-2 text-[11px] font-medium transition-colors ${
             activeTag === null
               ? "border-transparent text-on-accent"
               : "border-line/[0.08] bg-line/[0.03] text-ink-soft hover:text-ink"
@@ -162,7 +150,7 @@ export function ModuleWorkspace({
               type="button"
               onClick={() => setActiveTag(active ? null : tag)}
               aria-pressed={active}
-              className={`rounded-full border px-2.5 py-0.5 text-[11px] font-medium transition-colors ${
+              className={`rounded-full border px-2.5 py-0.5 pointer-coarse:py-2 text-[11px] font-medium transition-colors ${
                 active
                   ? "border-line/25 bg-line/[0.1] text-ink"
                   : "border-line/[0.08] bg-line/[0.025] text-ink-soft hover:text-ink"

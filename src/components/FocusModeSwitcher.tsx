@@ -1,3 +1,4 @@
+import { useId } from "react";
 import { motion } from "motion/react";
 import type { FocusModeConfig, FocusModeId } from "../types/workstation";
 
@@ -18,6 +19,7 @@ export function FocusModeSwitcher({
   activeModeId,
   onSelect,
 }: FocusModeSwitcherProps) {
+  const id = useId(); // it can be on the page twice: in the header, and on Home for phones
   return (
     <div
       role="group"
@@ -35,7 +37,7 @@ export function FocusModeSwitcher({
             aria-pressed={isActive}
             onClick={() => onSelect(mode.id)}
             title={mode.description}
-            className={`relative inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-[12px] font-medium transition-colors ${
+            className={`relative inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-[12px] pointer-coarse:py-2 font-medium transition-colors ${
               isActive
                 ? "text-ink"
                 : "text-ink-soft hover:text-ink"
@@ -43,7 +45,7 @@ export function FocusModeSwitcher({
           >
             {isActive && (
               <motion.span
-                layoutId="focus-mode-active-pill"
+                layoutId={`focus-mode-${id}`}
                 transition={SPRING}
                 className="absolute inset-0 rounded-full border border-line/[0.1] bg-raised"
                 style={{

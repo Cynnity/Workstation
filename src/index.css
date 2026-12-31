@@ -308,6 +308,18 @@ body {
   [role="button"]:not(:disabled) {
     cursor: pointer;
   }
+
+  /* Small buttons react a little outside their edges too, up to 44px */
+  @media (pointer: coarse) {
+    button {
+      position: relative;
+    }
+    button::after {
+      content: "";
+      position: absolute;
+      inset: clamp(-6px, calc((100% - 44px) / 2), 0px) clamp(-4px, calc((100% - 44px) / 2), 0px);
+    }
+  }
 }
 
 /* Row actions: hidden until hover with a mouse, always visible on touch */

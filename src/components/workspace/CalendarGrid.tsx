@@ -119,7 +119,7 @@ export function CalendarGrid({
               setCursor({ year: now.getFullYear(), month: now.getMonth() });
               setAgendaDate(todayKey);
             }}
-            className="rounded-lg border border-line/[0.08] bg-line/[0.03] px-2.5 py-1 text-[11px] font-medium text-ink-soft hover:bg-line/[0.08] hover:text-ink"
+            className="rounded-lg border border-line/[0.08] bg-line/[0.03] px-2.5 py-1 pointer-coarse:py-2 text-[11px] font-medium text-ink-soft hover:bg-line/[0.08] hover:text-ink"
           >
             Today
           </button>
@@ -138,7 +138,7 @@ export function CalendarGrid({
         {WEEKDAYS.map((day) => (
           <div
             key={day}
-            className="py-2 text-center text-[10px] font-medium tracking-wider text-ink-muted uppercase sm:px-2.5 sm:text-left"
+            className="py-2 text-center text-[11px] font-medium tracking-wider text-ink-muted uppercase sm:px-2.5 sm:text-left"
           >
             {day}
           </div>
@@ -248,7 +248,7 @@ export function CalendarGrid({
             >
               <div className="mb-1 flex items-center justify-between">
                 <span
-                  className={`inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1 font-mono text-[10px] font-medium ${
+                  className={`inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1 font-mono text-[11px] font-medium ${
                     isToday ? "text-on-accent" : "text-ink-soft"
                   }`}
                   style={
@@ -275,7 +275,7 @@ export function CalendarGrid({
                     type="button"
                     onClick={() => onSelectItem(item)}
                     title={item.title}
-                    className="flex w-full items-center gap-1.5 rounded-md border border-line/[0.07] bg-line/[0.04] px-1.5 py-1 text-left text-[10px] text-ink transition-colors hover:border-line/[0.16] hover:bg-line/[0.08]"
+                    className="flex w-full items-center gap-1.5 rounded-md border border-line/[0.07] bg-line/[0.04] px-1.5 py-1 text-left text-[11px] text-ink transition-colors hover:border-line/[0.16] hover:bg-line/[0.08]"
                   >
                     <span
                       className="h-1.5 w-1.5 shrink-0 rounded-full"
@@ -294,7 +294,7 @@ export function CalendarGrid({
                       setExpandedDate(expanded ? null : cell.dateKey)
                     }
                     aria-expanded={expanded}
-                    className="rounded px-1 text-[10px] text-ink-muted hover:text-ink"
+                    className="rounded px-1 text-[11px] text-ink-muted hover:text-ink"
                   >
                     {expanded ? "Show less" : `+${dayItems.length - 3} more`}
                   </button>

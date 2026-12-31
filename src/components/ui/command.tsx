@@ -32,7 +32,7 @@ function Command({
 }
 
 function CommandDialog({
-  title = "Command Palette",
+  title = "Search and commands",
   description = "Search for a command to run...",
   children,
   className,

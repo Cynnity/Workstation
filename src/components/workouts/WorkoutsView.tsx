@@ -1,7 +1,6 @@
 import { inkOf } from "@/lib/utils";
 import { useState } from "react";
 import {
-  Braces,
   Dumbbell,
   Flame,
   History,
@@ -25,6 +24,7 @@ import { ActiveWorkoutPanel } from "./ActiveWorkoutPanel";
 import { EditWorkoutDialog } from "./EditWorkoutDialog";
 import { ExerciseLibrary } from "./ExerciseLibrary";
 import { RanksDashboard } from "./RanksDashboard";
+import { formatDay } from "@/lib/when";
 
 type WorkoutTab = "train" | "library" | "ranks" | "history";
 
@@ -77,7 +77,7 @@ export function WorkoutsView({ tracker }: WorkoutsViewProps) {
           <button
             type="button"
             onClick={() => setTab("ranks")}
-            className="inline-flex items-center gap-1.5 rounded-full border border-line/[0.09] px-2.5 py-1 font-mono text-[11px] font-semibold transition-colors hover:border-line/[0.2]"
+            className="inline-flex items-center gap-1.5 rounded-full border border-line/[0.09] px-2.5 py-1 pointer-coarse:py-2 font-mono text-[11px] font-semibold transition-colors hover:border-line/[0.2]"
             style={{
               backgroundColor: tracker.overallRank.glow,
               color: inkOf(tracker.overallRank.color),
@@ -86,14 +86,6 @@ export function WorkoutsView({ tracker }: WorkoutsViewProps) {
             <Trophy className="h-3 w-3" />
             {tracker.overallRank.label}
           </button>
-
-          <span
-            className="hidden items-center gap-1.5 rounded-full border border-line/[0.08] px-2.5 py-1 font-mono text-[10px] text-ink-soft sm:inline-flex"
-            style={{ backgroundColor: "var(--bg-sidebar)" }}
-          >
-            <Braces className="h-3 w-3" style={{ color: "var(--ws-accent)" }} />
-            data/workouts-pro.json
-          </span>
         </div>
       </div>
 
@@ -215,14 +207,14 @@ export function WorkoutsView({ tracker }: WorkoutsViewProps) {
                         {entry.name}
                       </h3>
                       {entry.prCount > 0 && (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-[#d99b43]/15 px-2 py-0.5 font-mono text-[10px] font-medium text-warn">
+                        <span className="inline-flex items-center gap-1 rounded-full bg-[#d99b43]/15 px-2 py-0.5 font-mono text-[11px] font-medium text-warn">
                           <Flame className="h-3 w-3" />
                           {entry.prCount} PR{entry.prCount === 1 ? "" : "s"}
                         </span>
                       )}
                     </div>
                     <p className="mt-0.5 font-mono text-[11px] text-ink-muted">
-                      {entry.date} ·{" "}
+                      {formatDay(entry.date)} ·{" "}
                       {formatDurationClock(entry.durationSeconds)} ·{" "}
                       {entry.setsCompleted}{" "}
                       {entry.setsCompleted === 1 ? "set" : "sets"} ·{" "}
@@ -254,7 +246,7 @@ export function WorkoutsView({ tracker }: WorkoutsViewProps) {
                   {Object.keys(entry.musclesWorked).map((m) => (
                     <span
                       key={m}
-                      className="rounded-md border border-line/[0.07] bg-line/[0.03] px-2 py-0.5 text-[10px] text-ink-soft"
+                      className="rounded-md border border-line/[0.07] bg-line/[0.03] px-2 py-0.5 text-[11px] text-ink-soft"
                     >
                       {MUSCLE_LABELS[m as MuscleGroupId] ?? m}
                     </span>

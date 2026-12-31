@@ -36,7 +36,7 @@ export function SectionTabs<T extends string>({
             type="button"
             aria-pressed={active}
             onClick={() => onChange(id)}
-            className={`relative inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[12px] font-medium transition-colors ${
+            className={`relative inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[12px] pointer-coarse:py-2 font-medium transition-colors ${
               active ? "text-ink" : "text-ink-soft hover:text-ink"
             }`}
           >

@@ -15,6 +15,18 @@ export interface Release {
  */
 export const RELEASES: Release[] = [
   {
+    version: "1.1.0",
+    date: "2026-12-30",
+    title: "More room on your phone",
+    changes: [
+      ["better", "A slim header on phones, so every section starts near the top of the screen"],
+      ["better", "Bigger buttons, and no more tiny text"],
+      ["better", "Trip stops use the full width on phones; tap one to edit, move or delete it"],
+      ["better", "Logging an expense comes first in Budget on phones"],
+      ["better", "Dates read like “Today” and “Dec 28”, and labels are in plain words"],
+    ],
+  },
+  {
     version: "1.0.0",
     date: "2026-12-30",
     title: "The first numbered version",

@@ -130,7 +130,7 @@ export function ExerciseLibrary({
                 type="text"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder={`Search ${exercises.length} commercial gym exercises…`}
+                placeholder={`Search ${exercises.length} exercises…`}
                 aria-label="Search exercises"
                 className="w-full rounded-lg border border-line/[0.09] bg-canvas py-1.5 pr-3 pl-8 text-[12px] text-ink placeholder:text-ink-muted focus:border-line/[0.2] focus:outline-none"
               />
@@ -232,7 +232,7 @@ export function ExerciseLibrary({
                   type="button"
                   onClick={() => setEquipment(eq)}
                   aria-pressed={active}
-                  className={`rounded-full border px-2.5 py-0.5 text-[11px] font-medium transition-colors ${
+                  className={`rounded-full border px-2.5 py-0.5 pointer-coarse:py-2 text-[11px] font-medium transition-colors ${
                     active
                       ? "border-transparent text-on-accent"
                       : "border-line/[0.08] bg-line/[0.03] text-ink-soft hover:text-ink"
@@ -296,19 +296,19 @@ export function ExerciseLibrary({
                       {ex.name}
                     </span>
                     {ex.isCustom && (
-                      <span className="rounded bg-line/[0.08] px-1.5 py-0.2 text-[9px] text-ink-soft">
+                      <span className="rounded bg-line/[0.08] px-1.5 py-0.2 text-[11px] text-ink-soft">
                         Custom
                       </span>
                     )}
                   </div>
-                  <div className="mt-0.5 truncate text-[10px] text-ink-muted">
+                  <div className="mt-0.5 truncate text-[11px] text-ink-muted">
                     {ex.equipment} ·{" "}
                     {ex.primaryMuscles.map((m) => MUSCLE_LABELS[m]).join(", ")}
                   </div>
                 </div>
 
                 <span
-                  className="shrink-0 rounded-full px-2 py-0.5 font-mono text-[10px] font-medium"
+                  className="shrink-0 rounded-full px-2 py-0.5 font-mono text-[11px] font-medium"
                   style={{
                     backgroundColor: rank.glow,
                     color: inkOf(rank.color),

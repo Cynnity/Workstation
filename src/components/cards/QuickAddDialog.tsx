@@ -345,7 +345,7 @@ function Row({ row, staged }: { row: StagedCard; staged: StagedCards }) {
               >
                 <CardImage card={choice.card} />
                 <span className="mt-1 block truncate text-[11px] text-ink">{choice.card.name}</span>
-                <span className="block truncate text-[10px] text-ink-soft">
+                <span className="block truncate text-[11px] text-ink-soft">
                   {choice.card.setName}
                 </span>
               </button>

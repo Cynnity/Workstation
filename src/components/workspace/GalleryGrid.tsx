@@ -53,7 +53,7 @@ export function GalleryGrid({
                   }}
                   aria-label={`Status: ${item.status}. Change status`}
                   title="Click to cycle status"
-                  className="inline-flex items-center gap-1.5 rounded-full border border-line/[0.09] bg-canvas/65 px-2 py-0.5 text-[10px] font-medium text-ink transition-colors hover:border-line/[0.2]"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-line/[0.09] bg-canvas/65 px-2 py-0.5 text-[11px] font-medium text-ink transition-colors hover:border-line/[0.2]"
                 >
                   <span
                     className="h-1.5 w-1.5 rounded-full"
@@ -61,25 +61,25 @@ export function GalleryGrid({
                   />
                   {item.status}
                 </button>
-                <span className="rounded-md border border-line/[0.07] bg-line/[0.03] px-1.5 py-0.5 text-[10px] text-ink-soft">
+                <span className="rounded-md border border-line/[0.07] bg-line/[0.03] px-1.5 py-0.5 text-[11px] text-ink-soft">
                   {item.tag}
                 </span>
               </div>
 
               <div>
-                <h3 className="text-[14px] font-semibold tracking-tight text-ink">
+                <h2 className="text-[14px] font-semibold tracking-tight text-ink">
                   {/* Click bubbles to the card; the button makes it keyboard-reachable */}
                   <button type="button" className="line-clamp-2 rounded text-left">
                     {item.title || "Untitled"}
                   </button>
-                </h3>
+                </h2>
                 <p className="mt-1 line-clamp-2 text-[12px] leading-relaxed text-ink-soft">
                   {item.excerpt || "Click to write rich Markdown notes with checklists…"}
                 </p>
               </div>
             </div>
 
-            <div className="relative mt-4 flex items-center justify-between gap-2 border-t border-line/[0.07] pt-2.5 text-[10px] text-ink-muted">
+            <div className="relative mt-4 flex items-center justify-between gap-2 border-t border-line/[0.07] pt-2.5 text-[11px] text-ink-muted">
               <span className="inline-flex items-center gap-1 font-mono">
                 <CalendarDays className="h-3 w-3" />
                 <ItemWhen item={item} />

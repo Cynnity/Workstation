@@ -144,7 +144,7 @@ export function CardsView({ collection }: { collection: CardCollection }) {
           tabs={TABS.map((t) => ({
             ...t,
             badge: t.id === "wishlist" && reached > 0 && (
-              <span className="rounded-full bg-[var(--ws-accent)] px-1.5 text-[10px] font-semibold text-on-accent">
+              <span className="rounded-full bg-[var(--ws-accent)] px-1.5 text-[11px] font-semibold text-on-accent">
                 {reached}
                 <span className="sr-only"> at your price</span>
               </span>
@@ -211,7 +211,7 @@ export function CardsView({ collection }: { collection: CardCollection }) {
           >
             <Zap /> Quick add
             {staged.rows.length > 0 && (
-              <span className="rounded-full bg-[var(--ws-accent)] px-1.5 text-[10px] font-semibold text-on-accent">
+              <span className="rounded-full bg-[var(--ws-accent)] px-1.5 text-[11px] font-semibold text-on-accent">
                 {staged.rows.length}
               </span>
             )}

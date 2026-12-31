@@ -84,7 +84,7 @@ export function SpendingTrendCard({
       <div className="mt-6 flex gap-2">
         <div
           aria-hidden="true"
-          className="relative h-32 w-11 shrink-0 font-mono text-[10px] text-ink-muted tabular-nums"
+          className="relative h-32 w-11 shrink-0 font-mono text-[11px] text-ink-muted tabular-nums"
         >
           {[1, 0.5, 0].map((f) => (
             <span
@@ -154,7 +154,7 @@ export function SpendingTrendCard({
                       <span className="block text-[12px] font-semibold text-ink">
                         {formatCurrency(m.total)}
                       </span>
-                      <span className="block text-[10px] text-ink-soft">
+                      <span className="block text-[11px] text-ink-soft">
                         {m.topCategory
                           ? `Most on ${m.topCategory}`
                           : "Nothing logged"}

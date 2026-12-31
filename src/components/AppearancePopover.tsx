@@ -79,7 +79,7 @@ export function AppearancePopover({
 
           {/* Accent Picker */}
           <div className="space-y-2">
-            <div className="text-[10px] font-medium tracking-wider text-ink-muted uppercase">
+            <div className="text-[11px] font-medium tracking-wider text-ink-muted uppercase">
               Accent Color
             </div>
             <div className="flex flex-wrap items-center gap-1.5">
@@ -122,7 +122,7 @@ export function AppearancePopover({
 
           {/* Surface Tone */}
           <div className="space-y-2">
-            <div className="text-[10px] font-medium tracking-wider text-ink-muted uppercase">
+            <div className="text-[11px] font-medium tracking-wider text-ink-muted uppercase">
               Theme
             </div>
             <div className="grid grid-cols-2 gap-1.5">
@@ -153,8 +153,8 @@ export function AppearancePopover({
 
           {/* Layout Density */}
           <div className="space-y-2">
-            <div className="text-[10px] font-medium tracking-wider text-ink-muted uppercase">
-              Bento Density
+            <div className="text-[11px] font-medium tracking-wider text-ink-muted uppercase">
+              Spacing on Home
             </div>
             <div className="grid grid-cols-2 gap-1.5">
               {(["cozy", "compact"] as const).map((item) => {

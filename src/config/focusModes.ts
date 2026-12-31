@@ -5,7 +5,7 @@ export const DEFAULT_FOCUS_MODES: FocusModeConfig[] = [
   {
     id: "default",
     label: "Default",
-    description: "Balanced view across all modules and live feeds",
+    description: "A bit of everything",
     accent: "#d99b43",
     visibleTabs: [...TAB_ORDER],
     layout: [
@@ -28,7 +28,7 @@ export const DEFAULT_FOCUS_MODES: FocusModeConfig[] = [
   {
     id: "school",
     label: "School",
-    description: "Distraction-free coursework, timer & quick capture",
+    description: "Classes, tasks, notes and a timer",
     accent: "#5fa8c9",
     visibleTabs: ["homescreen", "today", "hub", "planner", "journal"],
     layout: [
@@ -45,7 +45,7 @@ export const DEFAULT_FOCUS_MODES: FocusModeConfig[] = [
   {
     id: "chill",
     label: "Chill",
-    description: "Off-hours dashboard for anime, music & winding down",
+    description: "Anime, music and winding down",
     accent: "#a98fd1",
     visibleTabs: ["homescreen", "today", "hub", "workouts", "journal", "japan", "cards", "games"],
     layout: [

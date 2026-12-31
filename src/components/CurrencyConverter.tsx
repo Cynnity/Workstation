@@ -137,7 +137,7 @@ export function CurrencyConverterPopover({
           variant="outline"
           size="icon-sm"
           aria-label="Open currency converter"
-          title="Travel Currency Converter"
+          title="Currency converter"
           className="h-8 w-8 rounded-full border-line/[0.1] bg-canvas/60 text-ink-soft backdrop-blur-md hover:bg-raised hover:text-ink"
         >
           <ArrowLeftRight className="h-3.5 w-3.5" />
@@ -154,9 +154,9 @@ export function CurrencyConverterPopover({
           <div className="flex items-start justify-between gap-2">
             <div>
               <div className="text-[12px] font-semibold tracking-tight text-ink">
-                Currency Exchange
+                Currency converter
               </div>
-              <p className="text-[10px] text-ink-muted">
+              <p className="text-[11px] text-ink-muted">
                 {refreshError
                   ? refreshError
                   : cache.source === "live"
@@ -196,7 +196,7 @@ export function CurrencyConverterPopover({
                   </option>
                 ))}
               </select>
-              <span className="font-mono text-[10px] text-ink-muted">
+              <span className="font-mono text-[11px] text-ink-muted">
                 {fromInfo.symbol}
               </span>
             </div>
@@ -216,7 +216,7 @@ export function CurrencyConverterPopover({
                   key={preset}
                   type="button"
                   onClick={() => setAmount(String(preset))}
-                  className="rounded-md border border-line/[0.08] bg-line/[0.03] px-2 py-0.5 font-mono text-[10px] text-ink-soft transition-colors hover:bg-line/[0.09] hover:text-ink"
+                  className="rounded-md border border-line/[0.08] bg-line/[0.03] px-2 py-0.5 font-mono text-[11px] text-ink-soft transition-colors hover:bg-line/[0.09] hover:text-ink"
                 >
                   {fromInfo.symbol}
                   {preset.toLocaleString()}
@@ -277,7 +277,7 @@ export function CurrencyConverterPopover({
               {toInfo.symbol}
               {formatMoneyCode(converted, to)}
             </div>
-            <div className="mt-1 font-mono text-[10px] text-ink-muted">
+            <div className="mt-1 font-mono text-[11px] text-ink-muted">
               1 {from} ≈ {unitRate.toFixed(unitRate < 0.1 ? 4 : 2)} {to}
             </div>
           </div>

@@ -15,6 +15,7 @@ import {
   type TripExpenseCategory,
 } from "@/types/trip";
 import { CategoryBudgets } from "./CategoryBudgets";
+import { shortDate } from "@/lib/when";
 
 interface TripBudgetPanelProps {
   totalBudgetUsd: number;
@@ -102,7 +103,7 @@ export function TripBudgetPanel({
       >
         <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
           <div>
-            <div className="text-[10px] font-medium tracking-wider text-ink-soft uppercase">
+            <div className="text-[11px] font-medium tracking-wider text-ink-soft uppercase">
               Remaining Japan Budget (1 USD ≈ ¥{jpyPerUsd.toFixed(1)})
             </div>
             <div className="mt-1.5 flex flex-wrap items-baseline gap-3">
@@ -134,7 +135,7 @@ export function TripBudgetPanel({
               className="rounded-xl border border-line/[0.08] px-3 py-2"
               style={{ backgroundColor: "var(--bg-sidebar)" }}
             >
-              <div className="flex items-center justify-between text-[10px] text-ink-muted uppercase">
+              <div className="flex items-center justify-between text-[11px] text-ink-muted uppercase">
                 <span>Cap</span>
                 {!editingBudget && (
                   <button
@@ -197,7 +198,7 @@ export function TripBudgetPanel({
               className="rounded-xl border border-line/[0.08] px-3 py-2"
               style={{ backgroundColor: "var(--bg-sidebar)" }}
             >
-              <div className="text-[10px] text-ink-muted uppercase">Planned</div>
+              <div className="text-[11px] text-ink-muted uppercase">Planned</div>
               <div className="mt-0.5 font-mono text-sm font-semibold text-[color-mix(in_srgb,#d99b43_var(--tint-ink),var(--tint-toward))]">
                 ${Math.round(stats.plannedUsd).toLocaleString()}
               </div>
@@ -207,7 +208,7 @@ export function TripBudgetPanel({
               className="rounded-xl border border-line/[0.08] px-3 py-2"
               style={{ backgroundColor: "var(--bg-sidebar)" }}
             >
-              <div className="text-[10px] text-ink-muted uppercase">Spent</div>
+              <div className="text-[11px] text-ink-muted uppercase">Spent</div>
               <div className="mt-0.5 font-mono text-sm font-semibold text-ink">
                 ${Math.round(stats.spentUsd).toLocaleString()}
               </div>
@@ -229,7 +230,7 @@ export function TripBudgetPanel({
             className="h-full bg-[#d99b43]/55"
           />
         </div>
-        <div className="mt-2 flex flex-wrap gap-4 text-[10px] text-ink-muted">
+        <div className="mt-2 flex flex-wrap gap-4 text-[11px] text-ink-muted">
           <span className="inline-flex items-center gap-1.5">
             <span
               className="h-2 w-2 rounded-full"
@@ -351,9 +352,9 @@ export function TripBudgetPanel({
                       <div className="truncate text-[13px] font-medium text-ink">
                         {exp.title}
                       </div>
-                      <div className="text-[10px] text-ink-muted">
+                      <div className="text-[11px] text-ink-muted">
                         {exp.category}
-                        {exp.date && ` · ${exp.date}`}
+                        {exp.date && ` · ${shortDate(exp.date)}`}
                       </div>
                     </div>
                   </div>
@@ -362,7 +363,7 @@ export function TripBudgetPanel({
                       <div className="text-[12px] font-semibold text-ink">
                         ¥{Math.round(expenseYen(exp, jpyPerUsd)).toLocaleString()}
                       </div>
-                      <div className="text-[10px] text-ink-muted">
+                      <div className="text-[11px] text-ink-muted">
                         ${(expenseYen(exp, jpyPerUsd) / jpyPerUsd).toFixed(2)}
                       </div>
                     </div>

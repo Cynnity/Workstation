@@ -8,7 +8,7 @@ import type { RepeatRule, WorkspaceItem } from "@/types/records";
 const FIELD =
   "w-full rounded-md border border-line/[0.08] bg-canvas px-2 py-1 text-[11px] text-ink focus:border-line/[0.2] focus:outline-none disabled:opacity-50";
 const LABEL =
-  "text-[10px] font-medium tracking-wider text-ink-muted uppercase";
+  "text-[11px] font-medium tracking-wider text-ink-muted uppercase";
 
 interface PlannerFieldsProps {
   item: WorkspaceItem;
