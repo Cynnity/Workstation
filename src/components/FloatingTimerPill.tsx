@@ -1,4 +1,4 @@
-import { AnimatePresence, motion } from "motion/react";
+import { FloatingPill } from "@/components/FloatingPill";
 import { Pause, Play, RotateCcw, Timer } from "lucide-react";
 
 interface FloatingTimerPillProps {
@@ -21,70 +21,63 @@ export function FloatingTimerPill({
   onFocusHome,
 }: FloatingTimerPillProps) {
   return (
-    <AnimatePresence>
-      {visible && (
-        <motion.div
-          initial={{ opacity: 0, y: 18, scale: 0.94 }}
-          animate={{ opacity: 1, y: 0, scale: 1 }}
-          exit={{ opacity: 0, y: 18, scale: 0.94 }}
-          transition={{ type: "spring", stiffness: 420, damping: 30 }}
-          className="overflow-hidden rounded-full border border-line/[0.12] bg-popover/92 shadow-[0_14px_38px_rgb(0_0_0/calc(0.55*var(--shadow-k)))] backdrop-blur-md"
+    <FloatingPill
+      visible={visible}
+      label="Focus timer"
+    >
+      <div className="flex items-center gap-2 px-2.5 py-1.5">
+        <button
+          type="button"
+          onClick={onFocusHome}
+          title="Jump to Homescreen"
+          className="flex items-center gap-2 text-left"
         >
-          <div className="flex items-center gap-2 px-2.5 py-1.5">
-            <button
-              type="button"
-              onClick={onFocusHome}
-              title="Jump to Homescreen"
-              className="flex items-center gap-2 text-left"
-            >
-              <span
-                className="flex h-6 w-6 items-center justify-center rounded-full"
-                style={{ backgroundColor: "var(--ws-accent-soft)" }}
-              >
-                <Timer
-                  className="h-3.5 w-3.5"
-                  style={{ color: "var(--ws-accent)" }}
-                />
-              </span>
-              <span className="font-mono text-[13px] font-semibold tracking-tight text-ink">
-                {formatted}
-              </span>
-            </button>
-
-            <div className="h-4 w-px bg-line/[0.1]" />
-
-            <button
-              type="button"
-              onClick={onToggle}
-              aria-label={running ? "Pause timer" : "Resume timer"}
-              className="flex h-8 w-8 items-center justify-center rounded-full bg-line/[0.06] text-ink transition-colors hover:bg-line/[0.14]"
-            >
-              {running ? (
-                <Pause className="h-3 w-3" />
-              ) : (
-                <Play className="h-3 w-3 translate-x-[0.5px]" />
-              )}
-            </button>
-            <button
-              type="button"
-              onClick={onReset}
-              aria-label="Reset timer"
-              className="flex h-8 w-8 items-center justify-center rounded-full text-ink-soft transition-colors hover:bg-line/[0.08] hover:text-ink"
-            >
-              <RotateCcw className="h-3 w-3" />
-            </button>
-          </div>
-          <div className="h-[2px] w-full bg-line/[0.06]">
-            <div
-              className="h-full transition-all duration-500"
-              style={{
-                width: `${Math.round(progress * 100)}%`,
-                backgroundColor: "var(--ws-accent)",
-              }}
+          <span
+            className="flex h-6 w-6 items-center justify-center rounded-full"
+            style={{ backgroundColor: "var(--ws-accent-soft)" }}
+          >
+            <Timer
+              className="h-3.5 w-3.5"
+              style={{ color: "var(--ws-accent)" }}
             />
-          </div>
-        </motion.div>
-      )}
-    </AnimatePresence>
+          </span>
+          <span className="font-mono text-[13px] font-semibold tracking-tight text-ink">
+            {formatted}
+          </span>
+        </button>
+
+        <div className="h-4 w-px bg-line/[0.1]" />
+
+        <button
+          type="button"
+          onClick={onToggle}
+          aria-label={running ? "Pause timer" : "Resume timer"}
+          className="flex h-8 w-8 items-center justify-center rounded-full bg-line/[0.06] text-ink transition-colors hover:bg-line/[0.14]"
+        >
+          {running ? (
+            <Pause className="h-3 w-3" />
+          ) : (
+            <Play className="h-3 w-3 translate-x-[0.5px]" />
+          )}
+        </button>
+        <button
+          type="button"
+          onClick={onReset}
+          aria-label="Reset timer"
+          className="flex h-8 w-8 items-center justify-center rounded-full text-ink-soft transition-colors hover:bg-line/[0.08] hover:text-ink"
+        >
+          <RotateCcw className="h-3 w-3" />
+        </button>
+      </div>
+      <div className="h-[2px] w-full bg-line/[0.06]">
+        <div
+          className="h-full transition-all duration-500"
+          style={{
+            width: `${Math.round(progress * 100)}%`,
+            backgroundColor: "var(--ws-accent)",
+          }}
+        />
+      </div>
+    </FloatingPill>
   );
 }

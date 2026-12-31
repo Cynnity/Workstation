@@ -1,22 +1,24 @@
+import {
+  BookOpen,
+  CalendarDays,
+  Compass,
+  Dumbbell,
+  GalleryVerticalEnd,
+  Gamepad2,
+  LayoutGrid,
+  MapPin,
+  Sun,
+  Wallet,
+} from "lucide-react";
 import type { TabDefinition, TabId } from "../types/workstation";
 
-export const TAB_ORDER: TabId[] = [
-  "homescreen",
-  "today",
-  "hub",
-  "planner",
-  "budget",
-  "workouts",
-  "journal",
-  "japan",
-  "cards",
-  "games",
-];
-
+/** Everything about a tab except its page, which is in App.tsx. The sidebar shows them in this order. */
 export const TABS: Record<TabId, TabDefinition> = {
   homescreen: {
     id: "homescreen",
     label: "Homescreen",
+    shortLabel: "Home",
+    icon: LayoutGrid,
     subtitle: "Command deck, live feeds & focus layouts",
     accent: "#d99b43",
     bannerStyle:
@@ -26,6 +28,7 @@ export const TABS: Record<TabId, TabDefinition> = {
   today: {
     id: "today",
     label: "Today",
+    icon: Sun,
     subtitle: "Tasks, money, training & what's next",
     accent: "#e59a6f",
     bannerStyle:
@@ -35,6 +38,8 @@ export const TABS: Record<TabId, TabDefinition> = {
   hub: {
     id: "hub",
     label: "My Hub",
+    shortLabel: "Hub",
+    icon: Compass,
     subtitle: "Your links, college and wish list",
     accent: "#5bb5ad",
     bannerStyle:
@@ -44,6 +49,8 @@ export const TABS: Record<TabId, TabDefinition> = {
   planner: {
     id: "planner",
     label: "Planner",
+    shortLabel: "Plan",
+    icon: CalendarDays,
     subtitle: "Calendar grid, tasks & structured schedule",
     accent: "#5fa8c9",
     bannerStyle:
@@ -53,6 +60,7 @@ export const TABS: Record<TabId, TabDefinition> = {
   budget: {
     id: "budget",
     label: "Budget",
+    icon: Wallet,
     subtitle: "Safe to spend, recurring bills & daily pace",
     accent: "#62b587",
     bannerStyle:
@@ -62,6 +70,8 @@ export const TABS: Record<TabId, TabDefinition> = {
   workouts: {
     id: "workouts",
     label: "Workouts",
+    shortLabel: "Gym",
+    icon: Dumbbell,
     subtitle: "Training splits, sets & recovery streaks",
     accent: "#d4735a",
     bannerStyle:
@@ -71,6 +81,7 @@ export const TABS: Record<TabId, TabDefinition> = {
   journal: {
     id: "journal",
     label: "Journal",
+    icon: BookOpen,
     subtitle: "Daily notes, gallery views & TipTap entries",
     accent: "#a98fd1",
     bannerStyle:
@@ -80,6 +91,8 @@ export const TABS: Record<TabId, TabDefinition> = {
   japan: {
     id: "japan",
     label: "Japan Trip",
+    shortLabel: "Japan",
+    icon: MapPin,
     subtitle: "Live map, day plan, packing and ¥ budget",
     accent: "#e07a8f",
     bannerStyle:
@@ -89,6 +102,7 @@ export const TABS: Record<TabId, TabDefinition> = {
   cards: {
     id: "cards",
     label: "Cards",
+    icon: GalleryVerticalEnd,
     subtitle: "Your collection, with daily prices",
     accent: "#8f9be0",
     bannerStyle:
@@ -98,6 +112,7 @@ export const TABS: Record<TabId, TabDefinition> = {
   games: {
     id: "games",
     label: "Games",
+    icon: Gamepad2,
     subtitle: "Your rank, matches and game library",
     accent: "#c98bd6",
     bannerStyle:
@@ -105,3 +120,10 @@ export const TABS: Record<TabId, TabDefinition> = {
     bannerTexture: "lines",
   },
 };
+
+export const TAB_ORDER = Object.keys(TABS) as TabId[];
+
+/** The bottom bar has room for five; the first of these that the Focus Mode shows get them. */
+export const BOTTOM_BAR_ORDER: TabId[] = [
+  ...new Set<TabId>(["homescreen", "today", "hub", "budget", "workouts", "japan", ...TAB_ORDER]),
+];

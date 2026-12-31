@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { ExternalLink, Star } from "lucide-react";
-import { ACCENT_BUTTON } from "@/components/hub/parts";
-import { FIELD, LABEL } from "@/components/trip/formStyles";
+import { FIELD, LABEL } from "@/components/formStyles";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { getTodayDateKey } from "@/config/widgets";
@@ -35,7 +34,7 @@ export function GameDialog({ games, game, onClose }: { games: Games; game: Game;
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="grid-cols-1 border-line/[0.1] bg-sidebar text-ink sm:max-w-md">
+      <DialogContent className="sm:max-w-md">
         <DialogHeader className="flex-row items-end gap-4 text-left">
           <GameCover game={game} className="w-20 shrink-0" />
           <div className="min-w-0">
@@ -99,7 +98,7 @@ export function GameDialog({ games, game, onClose }: { games: Games; game: Game;
           </div>
           <div className="flex justify-between gap-2">
             <Button type="button" variant="destructive" onClick={() => { games.remove(game.id); onClose(); }}>Delete</Button>
-            <Button type="submit" disabled={badTime} className={ACCENT_BUTTON}>Save</Button>
+            <Button variant="accent" type="submit" disabled={badTime}>Save</Button>
           </div>
         </form>
       </DialogContent>

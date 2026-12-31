@@ -1,3 +1,5 @@
+import type { LucideIcon } from "lucide-react";
+
 export type TabId =
   | "homescreen"
   | "today"
@@ -76,6 +78,9 @@ export interface FocusModeConfig {
 export interface TabDefinition {
   id: TabId;
   label: string;
+  /** For the bottom bar on phones, when the full name is too long */
+  shortLabel?: string;
+  icon: LucideIcon;
   subtitle: string;
   /** Default CSS accent color (hex) when not overridden by a Focus Mode */
   accent: string;

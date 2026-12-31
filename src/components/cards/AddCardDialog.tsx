@@ -3,7 +3,7 @@ import { Loader2, Search } from "lucide-react";
 import { CardForm } from "@/components/cards/CardForm";
 import { CardImage } from "@/components/cards/CardImage";
 import { useToast } from "@/components/ToastProvider";
-import { FIELD } from "@/components/trip/formStyles";
+import { FIELD } from "@/components/formStyles";
 import {
   Dialog,
   DialogContent,
@@ -100,7 +100,7 @@ export function AddCardDialog({ open, wish, onOpenChange, onAdd }: AddCardDialog
       }}
     >
       <DialogContent
-        className="flex h-[90dvh] max-h-[720px] flex-col overflow-hidden border-line/[0.1] bg-sidebar text-ink sm:max-w-2xl"
+        className="flex h-[90dvh] max-h-[720px] flex-col overflow-hidden sm:max-w-2xl"
         onOpenAutoFocus={(e) => {
           e.preventDefault();
           searchRef.current?.focus();

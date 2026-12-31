@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Calculator } from "lucide-react";
-import { FIELD, LABEL } from "@/components/trip/formStyles";
+import { FIELD, LABEL } from "@/components/formStyles";
 import { neededOnFinal } from "@/lib/hub";
 import { Panel } from "./parts";
 

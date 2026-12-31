@@ -8,7 +8,7 @@ import { plain } from "@/lib/cards";
 import { groupLinks, hostOf } from "@/lib/hub";
 import type { HubLink } from "@/types/hub";
 import { LinkDialog } from "./LinkDialog";
-import { ACCENT_BUTTON, ICON_BUTTON, LinkTile, Panel, QUIET_BUTTON } from "./parts";
+import { ICON_BUTTON, LinkTile, Panel, QUIET_BUTTON } from "./parts";
 
 const CARD =
   "flex min-h-14 w-full min-w-0 items-center gap-3 rounded-xl border border-line/[0.08] bg-line/[0.025] p-2 text-left transition-[border-color,background-color,scale] hover:border-line/[0.2] hover:bg-line/[0.05] active:scale-[0.98]";
@@ -88,7 +88,7 @@ export function LinksSection({ hub }: { hub: Hub }) {
           title="Your sites, one tap away"
           hint="Start with Canvas, your college email and the pages you open every day."
         >
-          <Button onClick={() => setDialog(null)} className={ACCENT_BUTTON}>
+          <Button variant="accent" onClick={() => setDialog(null)}>
             Add a link
           </Button>
         </EmptyState>

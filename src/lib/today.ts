@@ -1,4 +1,5 @@
 import { getTodayDateKey } from "@/config/widgets";
+import { topCategoryId } from "@/lib/budget";
 import { schoolClock } from "@/lib/dueTime";
 import { formatClock, shiftDateKey } from "@/lib/when";
 import type { ExpenseEntry, RecurringBill } from "@/types/budget";
@@ -169,21 +170,12 @@ export function getWeekRecap(
   const expenses = data.expenses.filter((e) => inWeek(e.date));
   const history = data.history.filter((h) => inWeek(h.date));
 
-  const byCategory = new Map<string, number>();
-  for (const e of expenses) {
-    byCategory.set(
-      e.categoryId,
-      (byCategory.get(e.categoryId) ?? 0) + e.amount,
-    );
-  }
-  const top = [...byCategory].sort((a, b) => b[1] - a[1])[0];
-
   return {
     tasksDone: tasks.filter(isDone).length,
     tasksLeft: tasks.filter((t) => !isDone(t)).length,
     spent: sum(expenses),
     spentBefore: sum(data.expenses.filter((e) => inWeekBefore(e.date))),
-    topCategoryId: top?.[0] ?? null,
+    topCategoryId: topCategoryId(expenses),
     workouts: history.length,
     personalRecords: history.reduce((s, h) => s + h.prCount, 0),
     journalEntries: data.journal.filter((j) => inWeek(j.date)).length,

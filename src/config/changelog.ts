@@ -1,0 +1,69 @@
+export type ChangeKind = "new" | "better" | "fixed";
+
+export interface Release {
+  /** Only updates from 1.0.0 on have a number */
+  version?: string;
+  date: string;
+  title: string;
+  changes: [ChangeKind, string][];
+}
+
+/**
+ * What changed, newest first. To release an update, add an entry at the top and
+ * put the same number in package.json; the app takes its version from here.
+ * This file is public, so nothing personal belongs in it.
+ */
+export const RELEASES: Release[] = [
+  {
+    version: "1.0.0",
+    date: "2026-12-30",
+    title: "The first numbered version",
+    changes: [
+      ["new", "What’s new: a list of what changed in every update, and a version number"],
+      ["new", "Trip tickets: keep screenshots of QR codes, or a ticket link, on any booking"],
+      ["new", "Edit a subscription’s name, price, due day and category"],
+      ["better", "On phones, the X of a pop-up is at the bottom, in reach of your thumb"],
+      ["better", "Buttons, pop-ups and section switchers look the same everywhere"],
+      ["fixed", "The bottom bar sits lower in the iPhone Home Screen app"],
+      ["fixed", "Pop-ups stay above the keyboard on phones"],
+    ],
+  },
+  {
+    date: "2026-12-28",
+    title: "Trip budget",
+    changes: [
+      ["new", "Split the trip budget into categories"],
+      ["new", "Trip files can include what you already paid"],
+    ],
+  },
+  {
+    date: "2026-12-27",
+    title: "Trip details and reminders",
+    changes: [
+      ["new", "Last train countdown"],
+      ["new", "Trains, buses and events in bookings"],
+      ["new", "Add trip to-dos and school deadlines to your phone’s calendar, with alerts"],
+      ["better", "School deadlines follow the time zone you’re in"],
+      ["better", "Importing a trip again updates it without making copies"],
+    ],
+  },
+  {
+    date: "2026-12-26",
+    title: "Where it all started",
+    changes: [
+      ["new", "Today: tasks, money, training and a weekly recap in one place"],
+      ["new", "My Hub: links, classes, Canvas due dates, a wish list and guest Wi-Fi codes"],
+      ["new", "A public page to share with a link"],
+      ["new", "Cards: Pokémon, Riftbound and Magic, with daily prices"],
+      ["new", "Games: Deadlock rank and matches, your library and sale prices"],
+      ["new", "Japan travel mode, Japanese address cards and a map that works offline"],
+      ["new", "Habits, countdowns, savings goals and your year in review"],
+      ["new", "Follow anime and control Spotify from any section"],
+      ["new", "Quick add and search from anywhere"],
+      ["new", "Light theme and more accent colors"],
+      ["better", "Syncs both ways through Dropbox, and works offline"],
+    ],
+  },
+];
+
+export const APP_VERSION = RELEASES[0].version!;

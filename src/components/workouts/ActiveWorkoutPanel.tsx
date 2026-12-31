@@ -211,11 +211,7 @@ export function ActiveWorkoutPanel({
               with timer &amp; PR tracking.
             </p>
           </div>
-          <Button
-            onClick={onStartEmpty}
-            className="gap-1.5 border-transparent text-on-accent hover:opacity-90"
-            style={{ backgroundColor: "var(--ws-accent)" }}
-          >
+          <Button variant="accent" onClick={onStartEmpty}>
             <Plus className="h-4 w-4" />
             Start Empty Workout
           </Button>
@@ -309,7 +305,7 @@ export function ActiveWorkoutPanel({
 
         {/* Finish summary dialog */}
         <Dialog open={!!summary} onOpenChange={(o) => !o && setSummary(null)}>
-          <DialogContent className="border-line/[0.1] bg-sidebar text-ink sm:max-w-md">
+          <DialogContent className="sm:max-w-md">
             <DialogHeader>
               <DialogTitle className="flex items-center gap-2 text-lg">
                 <Trophy
@@ -361,11 +357,7 @@ export function ActiveWorkoutPanel({
                 </div>
               </div>
             )}
-            <Button
-              onClick={() => setSummary(null)}
-              className="mt-2 w-full border-transparent text-on-accent"
-              style={{ backgroundColor: "var(--ws-accent)" }}
-            >
+            <Button variant="accent" onClick={() => setSummary(null)} className="mt-2 w-full">
               Done
             </Button>
           </DialogContent>
@@ -528,12 +520,7 @@ export function ActiveWorkoutPanel({
               )}
             </Button>
 
-            <Button
-              size="sm"
-              onClick={() => void handleFinish()}
-              className="gap-1.5 border-transparent text-on-accent hover:opacity-90"
-              style={{ backgroundColor: "var(--ws-accent)" }}
-            >
+            <Button variant="accent" size="sm" onClick={() => void handleFinish()}>
               <Square className="h-3 w-3 fill-current" />
               Finish
             </Button>
@@ -843,7 +830,7 @@ export function ActiveWorkoutPanel({
 
       {/* Add Exercise Picker Modal */}
       <Dialog open={pickerOpen} onOpenChange={setPickerOpen}>
-        <DialogContent className="border-line/[0.1] bg-sidebar text-ink sm:max-w-lg">
+        <DialogContent className="sm:max-w-lg">
           <DialogHeader>
             <DialogTitle>Add Exercise</DialogTitle>
             <DialogDescription className="text-ink-soft">

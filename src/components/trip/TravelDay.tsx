@@ -28,7 +28,7 @@ import { ticketsOn } from "@/lib/tickets";
 import { TicketButtons } from "./TripBookings";
 import { formatClock, formatDay } from "@/lib/when";
 import { ALL_EXPENSE_CATEGORIES, mapQuery, type TripExpenseCategory } from "@/types/trip";
-import { FIELD } from "./formStyles";
+import { FIELD } from "@/components/formStyles";
 import { LastTrainBanner, LastTrainRow } from "./LastTrain";
 import { TripNotes } from "./TripNotes";
 import {

@@ -3,6 +3,7 @@ import { useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { CalendarClock, Pencil, Plus, Trash2, X } from "lucide-react";
 import { EmptyState } from "@/components/EmptyState";
+import { LABEL } from "@/components/formStyles";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { formatCurrency, formatDueDay } from "@/lib/budget";
@@ -12,7 +13,6 @@ type BillInput = Omit<RecurringBill, "id" | "active">;
 
 const FIELD =
   "w-full min-w-0 rounded-lg border border-line/[0.09] bg-card px-2.5 py-2 text-[13px] text-ink placeholder:text-ink-muted focus:border-line/[0.2] focus:outline-none";
-const LABEL = "mb-1 block text-[11px] font-medium text-ink-soft";
 
 interface BillFormProps {
   /** The bill being changed; empty for a new one */
@@ -117,11 +117,7 @@ function BillForm({ bill, categories, onSave, onCancel, onDelete }: BillFormProp
           <Button type="button" variant="ghost" onClick={onCancel} className="h-9">
             Cancel
           </Button>
-          <Button
-            type="submit"
-            className="h-9 border-transparent text-on-accent"
-            style={{ backgroundColor: "var(--ws-accent)" }}
-          >
+          <Button variant="accent" type="submit" className="h-9">
             {bill ? "Save" : "Add bill"}
           </Button>
         </div>

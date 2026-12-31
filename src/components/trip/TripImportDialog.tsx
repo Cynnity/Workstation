@@ -106,7 +106,7 @@ export function TripImportDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="grid-cols-1 border-line/[0.1] bg-sidebar text-ink sm:max-w-xl">
+      <DialogContent className="sm:max-w-xl">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-lg">
             <Sparkles
@@ -274,11 +274,10 @@ export function TripImportDialog({
             </div>
 
             <Button
+              variant="accent"
               type="button"
               onClick={handleConfirmImport}
               disabled={!preview || preview.days.length === 0}
-              className="gap-1.5 border-transparent text-on-accent hover:opacity-90"
-              style={{ backgroundColor: "var(--ws-accent)" }}
             >
               Import{" "}
               {preview?.totalStops

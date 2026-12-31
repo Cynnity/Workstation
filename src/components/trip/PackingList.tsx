@@ -4,7 +4,7 @@ import { EmptyState } from "@/components/EmptyState";
 import { Button } from "@/components/ui/button";
 import { starterPacking } from "@/lib/travel";
 import type { TripPackingItem } from "@/types/trip";
-import { FIELD } from "./formStyles";
+import { FIELD } from "@/components/formStyles";
 
 interface PackingListProps {
   items: TripPackingItem[];
@@ -34,10 +34,7 @@ export function PackingList({
           title="No packing list yet"
           hint="Start with the usual things for Japan, then add and remove what you like."
         >
-          <Button
-            onClick={() => onAdd(starterPacking())}
-            className="border-transparent bg-[var(--ws-accent)] text-on-accent hover:bg-[var(--ws-accent)] hover:opacity-90"
-          >
+          <Button variant="accent" onClick={() => onAdd(starterPacking())}>
             Use the starter list
           </Button>
         </EmptyState>

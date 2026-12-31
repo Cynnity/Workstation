@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { badgeLabel, badgeStep } from "@/lib/deadlock";
+import { shortDate } from "@/lib/when";
 import type { Match } from "@/types/games";
 
 /** Rank after each ranked match, oldest first. */
@@ -17,7 +18,7 @@ export function RankChart({ matches, ranks }: { matches: Match[]; ranks: Record<
   const shown = points[index];
   const line = points.map((p) => `${p.x},${p.y}`).join(" ");
   const label = (m: Match) =>
-    `${badgeLabel(m.badge, ranks)}, ${new Date(m.start).toLocaleDateString(undefined, { month: "short", day: "numeric" })}`;
+    `${badgeLabel(m.badge, ranks)}, ${shortDate(m.start)}`;
   const ends = [
     { badge: matches[steps.indexOf(Math.max(...steps))].badge, top: ((0.6) / (high - low)) * 100 },
     { badge: matches[steps.indexOf(Math.min(...steps))].badge, top: (1 - 0.6 / (high - low)) * 100 },

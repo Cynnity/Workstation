@@ -28,6 +28,30 @@ export function formatDay(dateKey: string, today = getTodayDateKey()): string {
   });
 }
 
+/** "Jan 15", or "Thu, Jan 15" with the weekday. Takes a date or a moment. */
+export function shortDate(day: string | number, weekday = false): string {
+  const date = new Date(typeof day === "number" ? day : `${day}T12:00:00`);
+  if (Number.isNaN(date.getTime())) return String(day);
+  return date.toLocaleDateString(undefined, {
+    ...(weekday && { weekday: "short" }),
+    month: "short",
+    day: "numeric",
+  });
+}
+
+/** "Jan 15, 2027, 6:00 PM" */
+export function dateAndTime(at: number | string): string {
+  return new Date(at).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
+}
+
+/** Monday first, numbered like Date.getDay(): Sunday is 0. */
+export const WEEK = [1, 2, 3, 4, 5, 6, 0];
+
+export function weekdayName(day: number, style: "short" | "long" = "short"): string {
+  // January 3, 2027 is a Sunday
+  return new Date(2027, 0, 3 + day).toLocaleDateString(undefined, { weekday: style });
+}
+
 /** "18:00" in the reader's own clock format */
 export function formatClock(time: string): string {
   return new Date(`2000-01-01T${time}:00`).toLocaleTimeString(undefined, {

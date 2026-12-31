@@ -62,7 +62,7 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
         <DialogContent
           role="alertdialog"
           showCloseButton={false}
-          className="border-line/[0.1] bg-sidebar text-ink sm:max-w-sm"
+          className="sm:max-w-sm"
         >
           <DialogHeader>
             <DialogTitle>{options?.title}</DialogTitle>

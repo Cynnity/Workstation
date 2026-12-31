@@ -83,17 +83,10 @@ export function BentoGrid({
           </AnimatePresence>
 
           <Button
-            variant={customizing ? "default" : "outline"}
+            variant={customizing ? "accent" : "outline"}
             size="sm"
             onClick={onToggleCustomize}
-            className={
-              customizing
-                ? "gap-1.5 border-transparent text-on-accent hover:opacity-90"
-                : "gap-1.5 border-line/[0.1] bg-line/[0.04] text-ink hover:bg-line/[0.09]"
-            }
-            style={
-              customizing ? { backgroundColor: "var(--ws-accent)" } : undefined
-            }
+            className={customizing ? "" : "border-line/[0.1] bg-line/[0.04] text-ink hover:bg-line/[0.09]"}
           >
             <SlidersHorizontal className="h-3.5 w-3.5" />
             {customizing ? "Done" : "Customize"}

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Hourglass, X } from "lucide-react";
 import { EmptyState } from "@/components/EmptyState";
-import { FIELD, LABEL } from "@/components/trip/formStyles";
+import { FIELD, LABEL } from "@/components/formStyles";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -56,7 +56,7 @@ export function CountdownDialog({
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="grid-cols-1 border-line/[0.1] bg-sidebar text-ink sm:max-w-md">
+      <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle className="text-lg">Countdowns</DialogTitle>
           <DialogDescription className="text-ink-soft">
@@ -103,9 +103,9 @@ export function CountdownDialog({
               Every year
             </label>
             <Button
+              variant="accent"
               type="submit"
               disabled={!title.trim() || !date || (!yearly && date < today)}
-              className="border-transparent bg-[var(--ws-accent)] text-on-accent hover:bg-[var(--ws-accent)] hover:opacity-90"
             >
               Add
             </Button>

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { NotebookPen, Pencil } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { FIELD } from "./formStyles";
+import { FIELD } from "@/components/formStyles";
 
 /** Rules and ideas for the trip: headings, with "- " lines below them. */
 export function TripNotes({ notes, onSave }: { notes: string; onSave: (notes: string) => void }) {
@@ -73,7 +73,7 @@ export function TripNotes({ notes, onSave }: { notes: string; onSave: (notes: st
             <Button type="button" variant="ghost" onClick={() => setDraft(null)}>
               Cancel
             </Button>
-            <Button type="submit" className="border-transparent bg-[var(--ws-accent)] text-on-accent hover:opacity-90">
+            <Button variant="accent" type="submit">
               Save
             </Button>
           </div>

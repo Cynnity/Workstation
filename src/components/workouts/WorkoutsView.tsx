@@ -1,6 +1,5 @@
 import { inkOf } from "@/lib/utils";
 import { useState } from "react";
-import { motion } from "motion/react";
 import {
   Braces,
   Dumbbell,
@@ -11,6 +10,8 @@ import {
   Trash2,
   Trophy,
 } from "lucide-react";
+import { SectionPage } from "@/components/SectionPage";
+import { SectionTabs, type SectionTab } from "@/components/SectionTabs";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/EmptyState";
 import { useConfirm } from "@/components/ConfirmDialog";
@@ -31,11 +32,7 @@ interface WorkoutsViewProps {
   tracker: ReturnType<typeof useWorkoutTracker>;
 }
 
-const TABS: {
-  id: WorkoutTab;
-  label: string;
-  icon: React.ComponentType<{ className?: string }>;
-}[] = [
+const TABS: SectionTab<WorkoutTab>[] = [
   { id: "train", label: "Train", icon: Dumbbell },
   { id: "library", label: "Library", icon: Library },
   { id: "ranks", label: "Ranks", icon: Trophy },
@@ -60,52 +57,20 @@ export function WorkoutsView({ tracker }: WorkoutsViewProps) {
   const totalPrs = state.history.reduce((s, h) => s + h.prCount, 0);
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 10 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
-      className="space-y-4"
-    >
+    <SectionPage>
       {/* Top Sub-Navigation Bar */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div
-          className="inline-flex items-center gap-0.5 rounded-full border border-line/[0.08] p-1"
-          style={{ backgroundColor: "var(--bg-sidebar)" }}
-          role="group"
-          aria-label="Workout sections"
-        >
-          {TABS.map((t) => {
-            const active = tab === t.id;
-            const Icon = t.icon;
-            return (
-              <button
-                key={t.id}
-                type="button"
-                aria-pressed={active}
-                onClick={() => setTab(t.id)}
-                className={`relative inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[12px] font-medium transition-colors ${
-                  active ? "text-ink" : "text-ink-soft hover:text-ink"
-                }`}
-              >
-                {active && (
-                  <motion.span
-                    layoutId="workouts-subtab-pill"
-                    transition={{ type: "spring", stiffness: 420, damping: 32 }}
-                    className="absolute inset-0 rounded-full border border-line/[0.1] bg-line/[0.08]"
-                  />
-                )}
-                <Icon className="relative z-10 h-3.5 w-3.5" />
-                <span className="relative z-10">{t.label}</span>
-                {t.id === "train" && state.activeSession && (
-                  <span
-                    className="relative z-10 h-1.5 w-1.5 animate-pulse rounded-full"
-                    style={{ backgroundColor: "var(--ws-accent)" }}
-                  />
-                )}
-              </button>
-            );
-          })}
-        </div>
+        <SectionTabs
+          label="Workout sections"
+          tabs={TABS.map((t) => ({
+            ...t,
+            badge: t.id === "train" && state.activeSession && (
+              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[var(--ws-accent)]" />
+            ),
+          }))}
+          value={tab}
+          onChange={setTab}
+        />
 
         <div className="flex items-center gap-2">
           {/* Quick Overall Rank chip */}
@@ -306,6 +271,6 @@ export function WorkoutsView({ tracker }: WorkoutsViewProps) {
           />
         </div>
       )}
-    </motion.div>
+    </SectionPage>
   );
 }

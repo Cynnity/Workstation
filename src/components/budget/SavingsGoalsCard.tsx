@@ -2,7 +2,7 @@ import { useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { PiggyBank, Plus, Trash2, X } from "lucide-react";
 import { EmptyState } from "@/components/EmptyState";
-import { FIELD, LABEL } from "@/components/trip/formStyles";
+import { FIELD, LABEL } from "@/components/formStyles";
 import { Button } from "@/components/ui/button";
 import { useTodayKey } from "@/hooks/useNow";
 import { formatCurrency, savingPerMonth } from "@/lib/budget";
@@ -207,11 +207,7 @@ export function SavingsGoalsCard({ goals, onAdd, onSave, onDelete }: SavingsGoal
                   />
                 </div>
               </div>
-              <Button
-                type="submit"
-                size="sm"
-                className="border-transparent bg-[var(--ws-accent)] text-on-accent hover:bg-[var(--ws-accent)] hover:opacity-90"
-              >
+              <Button variant="accent" type="submit" size="sm">
                 Save goal
               </Button>
             </div>

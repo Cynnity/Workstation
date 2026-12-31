@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Pencil, Plus, QrCode, Wifi } from "lucide-react";
-import { FIELD, LABEL } from "@/components/trip/formStyles";
+import { FIELD, LABEL } from "@/components/formStyles";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -12,7 +12,7 @@ import {
 import type { Hub } from "@/hooks/useHub";
 import { wifiCode } from "@/lib/me";
 import type { WifiNetwork } from "@/types/hub";
-import { ACCENT_BUTTON, ICON_BUTTON, Panel, QUIET_BUTTON } from "./parts";
+import { ICON_BUTTON, Panel, QUIET_BUTTON } from "./parts";
 import { QrDialog } from "./QrDialog";
 
 function WifiDialog({ hub, network, onClose }: { hub: Hub; network: WifiNetwork | null; onClose: () => void }) {
@@ -31,7 +31,7 @@ function WifiDialog({ hub, network, onClose }: { hub: Hub; network: WifiNetwork 
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="grid-cols-1 border-line/[0.1] bg-sidebar text-ink sm:max-w-md">
+      <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle className="text-lg">{network ? "Edit Wi-Fi" : "Add Wi-Fi"}</DialogTitle>
           <DialogDescription className="text-ink-soft">
@@ -72,7 +72,7 @@ function WifiDialog({ hub, network, onClose }: { hub: Hub; network: WifiNetwork 
             ) : (
               <span />
             )}
-            <Button type="submit" disabled={!name || short} className={ACCENT_BUTTON}>Save</Button>
+            <Button variant="accent" type="submit" disabled={!name || short}>Save</Button>
           </div>
         </form>
       </DialogContent>

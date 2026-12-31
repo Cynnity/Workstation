@@ -1,3 +1,5 @@
+import { APP_VERSION } from "@/config/changelog";
+import { dateAndTime } from "@/lib/when";
 import { useEffect, useRef, useState } from "react";
 import {
   Cloud,
@@ -43,6 +45,7 @@ interface SyncSettingsDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onWeatherCityChanged?: () => void;
+  onOpenWhatsNew: () => void;
 }
 
 /** Rust commands reject with a plain string rather than an Error */
@@ -55,6 +58,7 @@ export function SyncSettingsDialog({
   open,
   onOpenChange,
   onWeatherCityChanged,
+  onOpenWhatsNew,
 }: SyncSettingsDialogProps) {
   const [appKey, setAppKey] = useState("");
   const [connected, setConnected] = useState(false);
@@ -200,7 +204,7 @@ export function SyncSettingsDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="border-line/[0.1] bg-sidebar text-ink sm:max-w-lg">
+      <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-lg">
             <Database
@@ -212,7 +216,7 @@ export function SyncSettingsDialog({
           <DialogDescription className="text-ink-soft">
             {sync.message}
             {sync.lastSyncAt &&
-              ` Last synced ${new Date(sync.lastSyncAt).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}.`}
+              ` Last synced ${dateAndTime(sync.lastSyncAt)}.`}
           </DialogDescription>
         </DialogHeader>
 
@@ -348,11 +352,10 @@ export function SyncSettingsDialog({
                   className="min-w-0 flex-1 rounded-lg border border-line/[0.1] bg-canvas px-2.5 py-1.5 font-mono text-[11px] text-ink outline-none"
                 />
                 <Button
+                  variant="accent"
                   type="button"
                   size="sm"
                   onClick={() => void handleDropboxConnect()}
-                  className="border-transparent text-on-accent"
-                  style={{ backgroundColor: "var(--ws-accent)" }}
                 >
                   Connect
                 </Button>
@@ -360,12 +363,11 @@ export function SyncSettingsDialog({
             ) : (
               <div className="flex flex-wrap items-center gap-2">
                 <Button
+                  variant="accent"
                   type="button"
                   size="sm"
                   disabled={sync.phase === "syncing"}
                   onClick={() => void handleSyncNow()}
-                  className="gap-1.5 border-transparent text-on-accent"
-                  style={{ backgroundColor: "var(--ws-accent)" }}
                 >
                   <RefreshCw
                     className={`h-3.5 w-3.5 ${sync.phase === "syncing" ? "animate-spin" : ""}`}
@@ -433,19 +435,23 @@ export function SyncSettingsDialog({
 
           <div className="flex items-center justify-between gap-3 border-t border-line/[0.08] pt-3">
             <span className="text-ink-soft">
-              {__VERSION_DATE__
-                ? `Version from ${new Date(__VERSION_DATE__).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}`
-                : "Workstation"}
+              Version {APP_VERSION}
+              {__VERSION_DATE__ && ` · ${dateAndTime(__VERSION_DATE__)}`}
             </span>
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              onClick={() => void handleCheckUpdate()}
-              className="border-line/[0.12] bg-line/[0.04]"
-            >
-              Check for updates
-            </Button>
+            <div className="flex shrink-0 gap-1.5">
+              <Button type="button" size="sm" variant="ghost" onClick={onOpenWhatsNew}>
+                What’s new
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() => void handleCheckUpdate()}
+                className="border-line/[0.12] bg-line/[0.04]"
+              >
+                Check for updates
+              </Button>
+            </div>
           </div>
 
           {statusMsg && (

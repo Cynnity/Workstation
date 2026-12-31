@@ -48,6 +48,7 @@ import { useHub } from "@/hooks/useHub";
 import { useMusic } from "@/hooks/useMusic";
 import { useQuickAdd } from "@/hooks/useQuickAdd";
 import { useReminders } from "@/hooks/useReminders";
+import { useWhatsNew } from "@/hooks/useWhatsNew";
 import { useWorkoutTracker } from "@/hooks/useWorkoutTracker";
 import { useWorkstationState } from "@/hooks/useWorkstationState";
 import { AppearancePopover } from "@/components/AppearancePopover";
@@ -110,6 +111,9 @@ const CountdownDialog = lazy(() =>
   loadCountdownDialog().then((m) => ({ default: m.CountdownDialog })),
 );
 const loadTodayView = () => import("@/components/today/TodayView");
+const WhatsNewDialog = lazy(() =>
+  import("@/components/WhatsNewDialog").then((m) => ({ default: m.WhatsNewDialog })),
+);
 const TodayView = lazy(() =>
   loadTodayView().then((m) => ({ default: m.TodayView })),
 );
@@ -461,6 +465,7 @@ function Workstation() {
   }, []);
 
   useTheme(surface, hydrated);
+  const whatsNew = useWhatsNew(dataReady);
 
   // Fetch the other sections while idle, so switching doesn't show a skeleton
   useEffect(() => {
@@ -513,6 +518,7 @@ function Workstation() {
         onCloseMobile={() => setMobileMenuOpen(false)}
         onOpenCommand={() => setCommandOpen(true)}
         onOpenSync={() => setSyncOpen(true)}
+        onOpenWhatsNew={whatsNew.openIt}
       />
 
       <main
@@ -835,6 +841,7 @@ function Workstation() {
         onResetLayout={() => void handleResetLayout()}
         onOpenCurrency={openCurrency}
         onOpenSync={() => setSyncOpen(true)}
+        onOpenWhatsNew={whatsNew.openIt}
         onOpenQuickExpense={() => setQuickExpenseOpen(true)}
         onQuickAdd={quickAdd.add}
         expenseCategoryOf={quickAdd.categoryOf}
@@ -850,6 +857,7 @@ function Workstation() {
       />
 
       <Suspense fallback={null}>
+        {whatsNew.open && <WhatsNewDialog onClose={whatsNew.close} />}
         {recapOpen && (
           <YearRecap
             data={{
@@ -894,6 +902,10 @@ function Workstation() {
         open={syncOpen}
         onOpenChange={setSyncOpen}
         onWeatherCityChanged={reloadLiveFeeds}
+        onOpenWhatsNew={() => {
+          setSyncOpen(false);
+          whatsNew.openIt();
+        }}
       />
     </div>
   );

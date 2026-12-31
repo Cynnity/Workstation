@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { FIELD, LABEL } from "@/components/trip/formStyles";
+import { FIELD, LABEL } from "@/components/formStyles";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -11,7 +11,6 @@ import {
 import type { Hub } from "@/hooks/useHub";
 import { normalizeUrl } from "@/lib/hub";
 import type { Wish } from "@/types/hub";
-import { ACCENT_BUTTON } from "./parts";
 
 export const WANT: Record<Wish["want"], string> = { 1: "Someday", 2: "Want it", 3: "Want it most" };
 
@@ -43,7 +42,7 @@ export function WishDialog({ hub, wish, onClose }: { hub: Hub; wish: Wish | null
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="grid-cols-1 border-line/[0.1] bg-sidebar text-ink sm:max-w-md">
+      <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle className="text-lg">{wish ? "Edit wish" : "Add a wish"}</DialogTitle>
           <DialogDescription className="text-ink-soft">With a price, you can save up for it in Budget.</DialogDescription>
@@ -87,7 +86,7 @@ export function WishDialog({ hub, wish, onClose }: { hub: Hub; wish: Wish | null
             ) : (
               <span />
             )}
-            <Button type="submit" disabled={!title.trim() || badPrice || badUrl} className={ACCENT_BUTTON}>
+            <Button variant="accent" type="submit" disabled={!title.trim() || badPrice || badUrl}>
               {wish ? "Save" : "Add"}
             </Button>
           </div>

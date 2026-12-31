@@ -3,8 +3,6 @@ import { motion } from "motion/react";
 import type { LucideIcon } from "lucide-react";
 import { tileColor } from "@/lib/hub";
 
-export const ACCENT_BUTTON =
-  "border-transparent bg-[var(--ws-accent)] text-on-accent hover:bg-[var(--ws-accent)] hover:opacity-90";
 export const QUIET_BUTTON = "border-line/[0.12] bg-line/[0.04] text-ink";
 export const ICON_BUTTON =
   "flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-ink-soft hover:bg-line/[0.06] hover:text-ink disabled:opacity-30";

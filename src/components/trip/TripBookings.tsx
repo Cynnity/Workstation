@@ -37,8 +37,8 @@ import {
   ticketLink,
   type TicketImage,
 } from "@/lib/tickets";
-import { formatClock } from "@/lib/when";
-import { FIELD, LABEL } from "./formStyles";
+import { formatClock, shortDate } from "@/lib/when";
+import { FIELD, LABEL } from "@/components/formStyles";
 import { JapaneseFields } from "./JapaneseFields";
 import { TicketPicker } from "./TicketPicker";
 
@@ -64,13 +64,6 @@ const EMPTY: Omit<TripBooking, "id"> = {
   date: "",
   time: "",
 };
-
-function formatDay(date: string): string {
-  const parsed = new Date(`${date}T00:00:00`);
-  return Number.isNaN(parsed.getTime())
-    ? date
-    : parsed.toLocaleDateString(undefined, { month: "short", day: "numeric" });
-}
 
 type Draft = Omit<TripBooking, "id"> & { id?: string };
 
@@ -176,8 +169,8 @@ export function TripBookings({ bookings, onSave, onDelete, onShowTicket }: TripB
           {shown.map((booking) => {
             const Icon = ICONS[booking.type] ?? Ticket;
             const when = [
-              booking.date && formatDay(booking.date),
-              booking.endDate && `– ${formatDay(booking.endDate)}`,
+              booking.date && shortDate(booking.date),
+              booking.endDate && `– ${shortDate(booking.endDate)}`,
               booking.time && `· ${formatClock(booking.time)}`,
             ]
               .filter(Boolean)
@@ -277,7 +270,7 @@ export function TripBookings({ bookings, onSave, onDelete, onShowTicket }: TripB
       )}
 
       <Dialog open={draft !== null} onOpenChange={(o) => !o && setDraft(null)}>
-        <DialogContent className="max-h-[90dvh] overflow-y-auto border-line/[0.1] bg-sidebar text-ink sm:max-w-md">
+        <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-md">
           <DialogHeader>
             <DialogTitle>{draft?.id ? "Edit booking" : "Add booking"}</DialogTitle>
             <DialogDescription className="text-ink-soft">
@@ -520,11 +513,7 @@ function BookingForm({
         <Button type="button" variant="ghost" onClick={onCancel}>
           Cancel
         </Button>
-        <Button
-          type="submit"
-          className="border-transparent text-on-accent"
-          style={{ backgroundColor: "var(--ws-accent)" }}
-        >
+        <Button variant="accent" type="submit">
           Save booking
         </Button>
       </div>

@@ -285,12 +285,12 @@ export function CurrencyConverterPopover({
           {/* Log straight to Budget (USD) */}
           {onLogExpenseToBudget && (
             <Button
+              variant="accent"
               type="button"
               size="sm"
               onClick={handleLogToBudget}
               disabled={usdEquivalent <= 0}
-              className="w-full gap-1.5 border-transparent text-on-accent hover:opacity-90"
-              style={{ backgroundColor: "var(--ws-accent)" }}
+              className="w-full"
             >
               {logged ? (
                 <>

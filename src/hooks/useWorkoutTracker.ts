@@ -18,6 +18,7 @@ import {
 import { makeId } from "@/lib/id";
 import { removeById } from "@/lib/removeById";
 import {
+  editSets,
   editWorkout,
   summarizeExercises,
   type WorkoutEdit,
@@ -398,53 +399,27 @@ export function useWorkoutTracker(onWorkoutCompleted?: () => void) {
 
   const addSet = useCallback(
     (instanceId: string) => {
-      persist((prev) => {
-        if (!prev.activeSession) return prev;
-        return {
-          ...prev,
-          activeSession: {
-            ...prev.activeSession,
-            exercises: prev.activeSession.exercises.map((ex) => {
-              if (ex.id !== instanceId) return ex;
-              const last = ex.sets[ex.sets.length - 1];
-              return {
-                ...ex,
-                sets: [
-                  ...ex.sets,
-                  {
-                    id: makeId("set"),
-                    weight: last?.weight ?? (prev.unit === "kg" ? 20 : 45),
-                    reps: last?.reps ?? 8,
-                    completed: false,
-                  },
-                ],
-              };
-            }),
-          },
-        };
-      });
+      persist((prev) =>
+        editSets(prev, instanceId, (sets) => {
+          const last = sets[sets.length - 1];
+          return [
+            ...sets,
+            {
+              id: makeId("set"),
+              weight: last?.weight ?? (prev.unit === "kg" ? 20 : 45),
+              reps: last?.reps ?? 8,
+              completed: false,
+            },
+          ];
+        }),
+      );
     },
     [persist],
   );
 
   const removeSet = useCallback(
     (instanceId: string, setId: string) => {
-      persist((prev) => {
-        if (!prev.activeSession) return prev;
-        return {
-          ...prev,
-          activeSession: {
-            ...prev.activeSession,
-            exercises: prev.activeSession.exercises.map((ex) => {
-              if (ex.id !== instanceId) return ex;
-              return {
-                ...ex,
-                sets: ex.sets.filter((s) => s.id !== setId),
-              };
-            }),
-          },
-        };
-      });
+      persist((prev) => editSets(prev, instanceId, (sets) => sets.filter((s) => s.id !== setId)));
     },
     [persist],
   );
@@ -455,24 +430,11 @@ export function useWorkoutTracker(onWorkoutCompleted?: () => void) {
       setId: string,
       patch: Partial<Pick<WorkoutSet, "weight" | "reps">>,
     ) => {
-      persist((prev) => {
-        if (!prev.activeSession) return prev;
-        return {
-          ...prev,
-          activeSession: {
-            ...prev.activeSession,
-            exercises: prev.activeSession.exercises.map((ex) => {
-              if (ex.id !== instanceId) return ex;
-              return {
-                ...ex,
-                sets: ex.sets.map((s) =>
-                  s.id === setId ? { ...s, ...patch } : s,
-                ),
-              };
-            }),
-          },
-        };
-      });
+      persist((prev) =>
+        editSets(prev, instanceId, (sets) =>
+          sets.map((s) => (s.id === setId ? { ...s, ...patch } : s)),
+        ),
+      );
     },
     [persist],
   );
@@ -484,42 +446,21 @@ export function useWorkoutTracker(onWorkoutCompleted?: () => void) {
         ?.sets.find((s) => s.id === setId)?.completed;
       if (startRest && wasCompleted === false) setRestSecondsLeft(90);
 
-      persist((prev) => {
-        if (!prev.activeSession) return prev;
-        return {
-          ...prev,
-          activeSession: {
-            ...prev.activeSession,
-            exercises: prev.activeSession.exercises.map((ex) => {
-              if (ex.id !== instanceId) return ex;
-              const def = exerciseMap.get(ex.exerciseId);
-              const prevBest = prev.best1RmLb[ex.exerciseId] ?? 0;
-
-              return {
-                ...ex,
-                sets: ex.sets.map((s) => {
-                  if (s.id !== setId) return s;
-                  const nextDone = !s.completed;
-                  let isPr = false;
-                  if (nextDone && def) {
-                    const e1 = estimate1RmLb(
-                      s.weight,
-                      s.reps,
-                      prev.unit,
-                      def,
-                      prev.bodyweightLb,
-                    );
-                    if (e1 > prevBest && e1 > 0) {
-                      isPr = true;
-                    }
-                  }
-                  return { ...s, completed: nextDone, isPr };
-                }),
-              };
-            }),
-          },
-        };
-      });
+      persist((prev) =>
+        editSets(prev, instanceId, (sets, ex) => {
+          const def = exerciseMap.get(ex.exerciseId);
+          const best = prev.best1RmLb[ex.exerciseId] ?? 0;
+          return sets.map((s) => {
+            if (s.id !== setId) return s;
+            const completed = !s.completed;
+            const isPr =
+              completed &&
+              def !== undefined &&
+              estimate1RmLb(s.weight, s.reps, prev.unit, def, prev.bodyweightLb) > best;
+            return { ...s, completed, isPr };
+          });
+        }),
+      );
     },
     [exerciseMap, persist, setRestSecondsLeft, state.activeSession],
   );

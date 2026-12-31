@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { convertWeight } from "./ranks";
-import { editWorkout, lastSetsOf, strengthHistory } from "./workoutStats";
+import { editSets, editWorkout, lastSetsOf, strengthHistory } from "./workoutStats";
 import type {
   CompletedWorkout,
   ExerciseDef,
@@ -121,4 +121,27 @@ it("converts lb to kg and back without drift", () => {
   for (const lb of [2.5, 45, 132.5, 225, 315]) {
     expect(convertWeight(convertWeight(lb, "lb", "kg"), "kg", "lb")).toBe(lb);
   }
+});
+
+describe("editing sets in the running workout", () => {
+  const set = (id: string) => ({ id, weight: 100, reps: 5, completed: false });
+  const state = {
+    activeSession: {
+      exercises: [
+        { id: "a", exerciseId: "bench", sets: [set("1"), set("2")] },
+        { id: "b", exerciseId: "bench", sets: [set("3")] },
+      ],
+    },
+  } as unknown as WorkoutStoreState;
+
+  it("changes only the exercise asked for", () => {
+    const next = editSets(state, "a", (sets) => sets.filter((s) => s.id !== "1"));
+    expect(next.activeSession?.exercises.map((e) => e.sets.map((s) => s.id))).toEqual([["2"], ["3"]]);
+    expect(state.activeSession?.exercises[0].sets).toHaveLength(2);
+  });
+
+  it("does nothing without a workout", () => {
+    const idle = { ...state, activeSession: null };
+    expect(editSets(idle, "a", () => [])).toBe(idle);
+  });
 });

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useReducedMotion } from "motion/react";
 import { Dices } from "lucide-react";
-import { ACCENT_BUTTON, QUIET_BUTTON } from "@/components/hub/parts";
+import { QUIET_BUTTON } from "@/components/hub/parts";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import type { Game } from "@/types/games";
@@ -32,7 +32,7 @@ export function PickDialog({ choices, onPlay, onClose }: { choices: Game[]; onPl
   const done = left === 0;
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="grid-cols-1 border-line/[0.1] bg-sidebar text-center text-ink sm:max-w-xs">
+      <DialogContent className="text-center sm:max-w-xs">
         <DialogHeader>
           <DialogTitle className="text-center text-lg">What should I play?</DialogTitle>
           <DialogDescription className="text-center text-ink-soft">One from the games you want to play.</DialogDescription>
@@ -43,7 +43,7 @@ export function PickDialog({ choices, onPlay, onClose }: { choices: Game[]; onPl
           <Button variant="outline" size="lg" className={QUIET_BUTTON} disabled={!done || choices.length === 1} onClick={again}>
             <Dices /> Again
           </Button>
-          <Button size="lg" className={ACCENT_BUTTON} disabled={!done} onClick={() => onPlay(game)}>Play it</Button>
+          <Button variant="accent" size="lg" disabled={!done} onClick={() => onPlay(game)}>Play it</Button>
         </div>
       </DialogContent>
     </Dialog>

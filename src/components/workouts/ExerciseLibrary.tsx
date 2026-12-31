@@ -213,12 +213,7 @@ export function ExerciseLibrary({
                     </select>
                   </div>
                   <div className="flex justify-end">
-                    <Button
-                      type="submit"
-                      size="xs"
-                      className="border-transparent text-on-accent"
-                      style={{ backgroundColor: "var(--ws-accent)" }}
-                    >
+                    <Button variant="accent" type="submit" size="xs">
                       Save exercise
                     </Button>
                   </div>
@@ -389,10 +384,10 @@ export function ExerciseLibrary({
 
               {hasActiveSession && (
                 <Button
+                  variant="accent"
                   size="sm"
                   onClick={() => onAddToActiveSession(selected.id)}
-                  className="w-full gap-1.5 border-transparent text-on-accent"
-                  style={{ backgroundColor: "var(--ws-accent)" }}
+                  className="w-full"
                 >
                   <Plus className="h-3.5 w-3.5" />
                   Add to Active Workout

@@ -3,7 +3,7 @@ import { ExternalLink, X } from "lucide-react";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { onFileChange } from "@/lib/sync/fileEvents";
 import { loadTickets, ticketLink, type TicketImage } from "@/lib/tickets";
-import { formatClock } from "@/lib/when";
+import { formatClock, shortDate } from "@/lib/when";
 import type { TripBooking } from "@/types/trip";
 
 /** The screen going dark in a queue is the last thing anyone needs. */
@@ -49,8 +49,7 @@ export function TicketDialog({ booking, onClose }: { booking: TripBooking; onClo
   }, [ids]);
 
   const when = [
-    booking.date &&
-      new Date(`${booking.date}T00:00:00`).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" }),
+    booking.date && shortDate(booking.date, true),
     booking.time && formatClock(booking.time),
     booking.seat,
   ].filter(Boolean).join(" · ");

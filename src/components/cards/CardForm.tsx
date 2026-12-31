@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { FIELD, LABEL } from "@/components/trip/formStyles";
+import { FIELD, LABEL } from "@/components/formStyles";
 import { Button } from "@/components/ui/button";
 import { formatCurrency } from "@/lib/budget";
 import { finishLabel } from "@/lib/cards";
@@ -186,10 +186,7 @@ export function CardForm({
         <Button type="button" variant="ghost" onClick={onCancel}>
           {cancelLabel}
         </Button>
-        <Button
-          type="submit"
-          className="bg-[var(--ws-accent)] text-on-accent hover:brightness-110"
-        >
+        <Button variant="accent" type="submit">
           {submitLabel(wish)}
         </Button>
       </div>

@@ -1,6 +1,5 @@
 import { AnimatedNumber } from "@/components/AnimatedNumber";
 import { useMemo, useRef, useState } from "react";
-import { motion } from "motion/react";
 import {
   Download,
   GalleryVerticalEnd,
@@ -19,7 +18,9 @@ import { QuickAddDialog } from "@/components/cards/QuickAddDialog";
 import { ValuePanel } from "@/components/cards/ValuePanel";
 import { EmptyState } from "@/components/EmptyState";
 import { useToast } from "@/components/ToastProvider";
-import { FIELD } from "@/components/trip/formStyles";
+import { FIELD } from "@/components/formStyles";
+import { SectionPage } from "@/components/SectionPage";
+import { SectionTabs, type SectionTab } from "@/components/SectionTabs";
 import { Button } from "@/components/ui/button";
 import { getTodayDateKey } from "@/config/widgets";
 import type { CardCollection } from "@/hooks/useCardCollection";
@@ -44,11 +45,11 @@ import type { CardGame, CardItem } from "@/types/cards";
 
 type CardsTab = "collection" | "wishlist" | "value";
 
-const TABS = [
+const TABS: SectionTab<CardsTab>[] = [
   { id: "collection", label: "Collection", icon: GalleryVerticalEnd },
   { id: "wishlist", label: "Wishlist", icon: Heart },
   { id: "value", label: "Value", icon: LineChart },
-] as const;
+];
 
 const SORTS: { id: CardSort; label: string }[] = [
   { id: "value", label: "Highest price" },
@@ -136,50 +137,25 @@ export function CardsView({ collection }: { collection: CardCollection }) {
       : null;
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 10 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
-      className="space-y-4"
-    >
+    <SectionPage>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div
-          className="inline-flex items-center gap-0.5 rounded-full border border-line/[0.08] p-1"
-          style={{ backgroundColor: "var(--bg-sidebar)" }}
-          role="group"
-          aria-label="Card sections"
-        >
-          {TABS.map(({ id, label, icon: Icon }) => (
-            <button
-              key={id}
-              type="button"
-              aria-pressed={tab === id}
-              onClick={() => {
-                setTab(id);
-                setShown(PAGE);
-              }}
-              className={`relative inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[12px] font-medium transition-colors ${
-                tab === id ? "text-ink" : "text-ink-soft hover:text-ink"
-              }`}
-            >
-              {tab === id && (
-                <motion.span
-                  layoutId="cards-subtab-pill"
-                  transition={{ type: "spring", stiffness: 420, damping: 32 }}
-                  className="absolute inset-0 rounded-full border border-line/[0.1] bg-line/[0.08]"
-                />
-              )}
-              <Icon className="relative z-10 h-3.5 w-3.5" />
-              <span className="relative z-10">{label}</span>
-              {id === "wishlist" && reached > 0 && (
-                <span className="relative z-10 rounded-full bg-[var(--ws-accent)] px-1.5 text-[10px] font-semibold text-on-accent">
-                  {reached}
-                  <span className="sr-only"> at your price</span>
-                </span>
-              )}
-            </button>
-          ))}
-        </div>
+        <SectionTabs
+          label="Card sections"
+          tabs={TABS.map((t) => ({
+            ...t,
+            badge: t.id === "wishlist" && reached > 0 && (
+              <span className="rounded-full bg-[var(--ws-accent)] px-1.5 text-[10px] font-semibold text-on-accent">
+                {reached}
+                <span className="sr-only"> at your price</span>
+              </span>
+            ),
+          }))}
+          value={tab}
+          onChange={(id) => {
+            setTab(id);
+            setShown(PAGE);
+          }}
+        />
         <div className="flex flex-wrap items-center gap-1.5">
           <Button
             variant="ghost"
@@ -240,10 +216,7 @@ export function CardsView({ collection }: { collection: CardCollection }) {
               </span>
             )}
           </Button>
-          <Button
-            className="gap-1.5 bg-[var(--ws-accent)] text-on-accent hover:brightness-110"
-            onClick={() => setAdding(true)}
-          >
+          <Button variant="accent" onClick={() => setAdding(true)}>
             <Plus /> Add card
           </Button>
         </div>
@@ -431,6 +404,6 @@ export function CardsView({ collection }: { collection: CardCollection }) {
         collection={collection}
         onClose={() => setOpenId(null)}
       />
-    </motion.div>
+    </SectionPage>
   );
 }

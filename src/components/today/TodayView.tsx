@@ -522,11 +522,7 @@ export function TodayView({
                     Next up · {suggestion.exerciseIds.length} exercises
                   </p>
                 </div>
-                <Button
-                  size="sm"
-                  onClick={() => onStartWorkout(suggestion)}
-                  className="gap-1.5 border-transparent bg-[var(--ws-accent)] text-on-accent hover:bg-[var(--ws-accent)] hover:opacity-90"
-                >
+                <Button variant="accent" size="sm" onClick={() => onStartWorkout(suggestion)}>
                   <Play className="h-3.5 w-3.5" />
                   Start
                 </Button>

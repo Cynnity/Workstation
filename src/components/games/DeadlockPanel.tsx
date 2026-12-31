@@ -1,9 +1,10 @@
 import { useMemo, useState } from "react";
 import { Crosshair, ExternalLink, RefreshCw, Settings2 } from "lucide-react";
 import { AnimatedNumber } from "@/components/AnimatedNumber";
-import { ACCENT_BUTTON, ICON_BUTTON, Panel, QUIET_BUTTON } from "@/components/hub/parts";
+import { ICON_BUTTON, Panel, QUIET_BUTTON } from "@/components/hub/parts";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { shortDate, dateAndTime } from "@/lib/when";
 import type { Games } from "@/hooks/useGames";
 import { useNow } from "@/hooks/useNow";
 import {
@@ -91,7 +92,7 @@ export function DeadlockPanel({ games }: { games: Games }) {
           <p className="max-w-md text-[13px] leading-relaxed text-ink-soft">
             Your rank, win rate, best heroes and every match, from the same open data Statlocker uses.
           </p>
-          <Button size="lg" className={ACCENT_BUTTON} onClick={() => setConnecting(true)}>Connect</Button>
+          <Button variant="accent" size="lg" onClick={() => setConnecting(true)}>Connect</Button>
         </div>
         {dialog}
       </Panel>
@@ -141,7 +142,7 @@ export function DeadlockPanel({ games }: { games: Games }) {
       {error && (
         <p role="status" className="mt-3 rounded-lg bg-line/[0.04] px-3 py-2 text-[12.5px] text-ink-soft">
           {error}
-          {data && ` Showing what was saved ${new Date(data.fetchedAt).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}.`}
+          {data && ` Showing what was saved ${dateAndTime(data.fetchedAt)}.`}
         </p>
       )}
 
@@ -210,7 +211,7 @@ export function DeadlockPanel({ games }: { games: Games }) {
                         <div className="min-w-0 flex-1">
                           <div className="truncate text-[13px] font-medium text-ink">{heroName(m.hero)}</div>
                           <div className="truncate text-[12px] text-ink-soft">
-                            {new Date(m.start).toLocaleDateString(undefined, { month: "short", day: "numeric" })} · {Math.round(m.seconds / 60)} min{m.ranked && " · Ranked"}
+                            {shortDate(m.start)} · {Math.round(m.seconds / 60)} min{m.ranked && " · Ranked"}
                           </div>
                         </div>
                         <div className="shrink-0 text-right tabular-nums">

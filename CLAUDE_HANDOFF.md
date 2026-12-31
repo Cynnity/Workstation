@@ -57,7 +57,7 @@ npm.cmd run tauri build  # Build standalone .exe / .msi installer
    - The order of `SHAPES` and `BACKDROPS` and the picture codes made by `artCode` belong to the same format. `MePreview.tsx` shows the real page in a frame while editing.
    - A crash in one section is caught by `SectionBoundary.tsx`; the rest of the app keeps working.
    - **Guest Wi-Fi**: stored in `data/hub.json` and shown as a QR code only inside the app. Never add it to `toPage`.
-   - **Updates** (`src/lib/appUpdate.ts`): the service worker takes over by itself, then a toast offers Reload. The version shown under Sync is the date of the last commit, so the daily price build isn't announced as a new version.
+   - **Updates** (`src/lib/appUpdate.ts`): the service worker takes over by itself, then a toast offers Reload. The version number comes from `src/config/changelog.ts`; the date next to it under Sync is that of the last commit, so the daily price build isn't announced as a new version. The first launch of a new version offers What's new once (`useWhatsNew.ts`).
    - **Canvas** (`src/lib/canvasImport.ts`): the user picks the `.ics` file of their Canvas calendar feed, because Canvas doesn't let other sites fetch it. Tasks get an id from the event's UID, so importing again updates dates and never duplicates.
 
 2. **Budget (Rocket Money–style)** (`src/components/budget/`, `src/hooks/useBudgetState.ts`, `src/lib/budget.ts`)
@@ -120,6 +120,34 @@ npm.cmd run tauri build  # Build standalone .exe / .msi installer
 
 ## Known Polish Opportunities (Great Areas for Review)
 1. **Custom Focus Mode Creator** (UI to create/edit/delete Focus Modes, pick tabs & custom accent).
+
+---
+
+## Where to Change Things
+
+Each of these is defined once and used everywhere. Change it there, not in the screens.
+
+| To change | Edit |
+|---|---|
+| A tab's name, icon, colors or order | `src/config/tabs.ts` (its page is in `App.tsx`) |
+| Which tabs the phone's bottom bar shows | `BOTTOM_BAR_ORDER` in `src/config/tabs.ts` |
+| Theme colors | the `--bg-*`, `--text-*` and accent variables at the top of `src/index.css`; shadcn's names point to them |
+| The main (accent) button | `variant="accent"` in `src/components/ui/button.tsx` |
+| How pop-ups look | `DialogContent` in `src/components/ui/dialog.tsx`; on phones also `[data-sheet]` in `src/index.css` |
+| Text fields and their labels | `FIELD` and `LABEL` in `src/components/formStyles.ts` |
+| The pill switcher in a section | `src/components/SectionTabs.tsx` |
+| How a section appears | `src/components/SectionPage.tsx` |
+| Floating pills (timer, workout, music) | `src/components/FloatingPill.tsx` |
+| The expense form | `src/components/budget/ExpenseForm.tsx` |
+| Picking days of the week | `src/components/WeekdayPicker.tsx` |
+| How dates and times read | `src/lib/when.ts` |
+| Space for the iPhone home indicator | `--home-line` in `src/index.css`; never `env(safe-area-inset-bottom)` directly |
+| Version and What's new | `src/config/changelog.ts` and `package.json` |
+
+`src/config/consistency.test.ts` fails if accent buttons or pop-ups are styled by hand again.
+
+### Releasing an update
+Add an entry at the top of `RELEASES` in `src/config/changelog.ts`, in plain words for the person using the app, and set the same version in `package.json` (`npm.cmd version 1.1.0 --no-git-tag-version`). A test checks that they match. Fixes raise the last number, features the middle one. The repository is public, so leave personal details out.
 
 ---
 

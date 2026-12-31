@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Languages } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { lookupJapanesePlace } from "@/lib/liveApis";
-import { FIELD, LABEL } from "./formStyles";
+import { FIELD, LABEL } from "@/components/formStyles";
 
 interface JapaneseText {
   nameJa?: string;

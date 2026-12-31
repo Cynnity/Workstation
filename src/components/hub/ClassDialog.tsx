@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { FIELD, LABEL } from "@/components/trip/formStyles";
+import { FIELD, LABEL } from "@/components/formStyles";
+import { WeekdayPicker } from "@/components/WeekdayPicker";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -11,13 +12,6 @@ import {
 import type { Hub } from "@/hooks/useHub";
 import { normalizeUrl } from "@/lib/hub";
 import type { HubClass } from "@/types/hub";
-import { ACCENT_BUTTON } from "./parts";
-
-/** Monday first; Sunday is 0 */
-const WEEK = [1, 2, 3, 4, 5, 6, 0];
-const dayName = (day: number, style: "short" | "long") =>
-  // January 3, 2027 is a Sunday
-  new Date(2027, 0, 3 + day).toLocaleDateString(undefined, { weekday: style });
 
 export function ClassDialog({
   hub,
@@ -57,7 +51,7 @@ export function ClassDialog({
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="grid-cols-1 border-line/[0.1] bg-sidebar text-ink sm:max-w-md">
+      <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle className="text-lg">{item ? "Edit class" : "Add a class"}</DialogTitle>
           <DialogDescription className="text-ink-soft">
@@ -69,28 +63,7 @@ export function ClassDialog({
             <label htmlFor="class-name" className={LABEL}>Class</label>
             <input id="class-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="BIO 101" maxLength={60} className={FIELD} />
           </div>
-          <fieldset>
-            <legend className={LABEL}>Days</legend>
-            <div className="grid grid-cols-7 gap-1">
-              {WEEK.map((day) => {
-                const on = days.includes(day);
-                return (
-                  <button
-                    key={day}
-                    type="button"
-                    aria-pressed={on}
-                    aria-label={dayName(day, "long")}
-                    onClick={() => setDays(on ? days.filter((d) => d !== day) : [...days, day])}
-                    className={`h-10 rounded-lg text-[12px] font-medium ${
-                      on ? "bg-[var(--ws-accent)] text-on-accent" : "bg-line/[0.05] text-ink-soft hover:text-ink"
-                    }`}
-                  >
-                    {dayName(day, "short")}
-                  </button>
-                );
-              })}
-            </div>
-          </fieldset>
+          <WeekdayPicker value={days} onChange={setDays} />
           {days.length > 0 && (
             <div className="grid grid-cols-2 gap-2">
               <div>
@@ -123,7 +96,7 @@ export function ClassDialog({
             ) : (
               <span />
             )}
-            <Button type="submit" disabled={!name.trim() || badTimes || badUrl} className={ACCENT_BUTTON}>
+            <Button variant="accent" type="submit" disabled={!name.trim() || badTimes || badUrl}>
               {item ? "Save" : "Add"}
             </Button>
           </div>

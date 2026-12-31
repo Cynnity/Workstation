@@ -4,17 +4,14 @@ import { Button } from "@/components/ui/button";
 import type { Hub } from "@/hooks/useHub";
 import { useNow } from "@/hooks/useNow";
 import { classesOn } from "@/lib/hub";
-import { formatClock } from "@/lib/when";
+import { formatClock, WEEK, weekdayName } from "@/lib/when";
 import type { HubClass } from "@/types/hub";
 import { ClassDialog } from "./ClassDialog";
 import { ClassRow } from "./ClassRow";
 import { Panel, QUIET_BUTTON } from "./parts";
 
 const daysText = (days: number[]) =>
-  [1, 2, 3, 4, 5, 6, 0]
-    .filter((d) => days.includes(d))
-    .map((d) => new Date(2027, 0, 3 + d).toLocaleDateString(undefined, { weekday: "short" }))
-    .join(", ");
+  WEEK.filter((d) => days.includes(d)).map((d) => weekdayName(d)).join(", ");
 
 export function ClassesSection({ hub }: { hub: Hub }) {
   const now = useNow(30_000);

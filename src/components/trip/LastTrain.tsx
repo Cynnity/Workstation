@@ -11,7 +11,7 @@ import {
 import { directionsUrl } from "@/lib/travel";
 import { formatClock } from "@/lib/when";
 import type { LastTrain, TripDay } from "@/types/trip";
-import { FIELD, LABEL } from "./formStyles";
+import { FIELD, LABEL } from "@/components/formStyles";
 
 /** Below this, the walk to the platform starts to matter */
 const HURRY_MINUTES = 45;
@@ -130,7 +130,7 @@ export function LastTrainRow({ day, onSave }: LastTrainRowProps) {
       </button>
 
       <Dialog open={draft !== null} onOpenChange={(open) => !open && setDraft(null)}>
-        <DialogContent className="border-line/[0.1] bg-sidebar text-ink sm:max-w-sm">
+        <DialogContent className="sm:max-w-sm">
           <DialogHeader>
             <DialogTitle>Last train home</DialogTitle>
             <DialogDescription className="text-ink-soft">
@@ -197,11 +197,7 @@ export function LastTrainRow({ day, onSave }: LastTrainRowProps) {
                 <Button type="button" variant="ghost" onClick={() => setDraft(null)}>
                   Cancel
                 </Button>
-                <Button
-                  type="submit"
-                  className="border-transparent text-on-accent"
-                  style={{ backgroundColor: "var(--ws-accent)" }}
-                >
+                <Button variant="accent" type="submit">
                   Save
                 </Button>
               </div>

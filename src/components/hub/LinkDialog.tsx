@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Plus } from "lucide-react";
-import { FIELD, LABEL } from "@/components/trip/formStyles";
+import { FIELD, LABEL } from "@/components/formStyles";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -12,7 +12,6 @@ import {
 import type { Hub } from "@/hooks/useHub";
 import { hostOf, normalizeUrl, SUGGESTED_LINKS } from "@/lib/hub";
 import type { HubLink } from "@/types/hub";
-import { ACCENT_BUTTON } from "./parts";
 
 export function LinkDialog({
   hub,
@@ -48,7 +47,7 @@ export function LinkDialog({
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="grid-cols-1 border-line/[0.1] bg-sidebar text-ink sm:max-w-md">
+      <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle className="text-lg">{link ? "Edit link" : "Add a link"}</DialogTitle>
           <DialogDescription className="text-ink-soft">
@@ -118,7 +117,7 @@ export function LinkDialog({
             ) : (
               <span />
             )}
-            <Button type="submit" disabled={!address} className={ACCENT_BUTTON}>
+            <Button variant="accent" type="submit" disabled={!address}>
               {link ? "Save" : "Add"}
             </Button>
           </div>

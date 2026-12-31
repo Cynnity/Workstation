@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
 import { getTodayDateKey } from "@/config/widgets";
 import { useTodayKey } from "@/hooks/useNow";
+import { shortDate } from "@/lib/when";
 import type { ModuleSchema, WorkspaceItem } from "@/types/records";
 
 interface CalendarGridProps {
@@ -12,14 +13,6 @@ interface CalendarGridProps {
 }
 
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-
-function formatDay(dateKey: string): string {
-  return new Date(`${dateKey}T00:00:00`).toLocaleDateString(undefined, {
-    weekday: "short",
-    month: "short",
-    day: "numeric",
-  });
-}
 
 export function CalendarGrid({
   items,
@@ -165,7 +158,7 @@ export function CalendarGrid({
                 type="button"
                 onClick={() => setAgendaDate(cell.dateKey)}
                 aria-pressed={picked}
-                aria-label={`${formatDay(cell.dateKey)}, ${dayItems.length} ${
+                aria-label={`${shortDate(cell.dateKey, true)}, ${dayItems.length} ${
                   dayItems.length === 1 ? "entry" : "entries"
                 }`}
                 className={`flex h-11 flex-col items-center justify-center gap-1 rounded-lg ${
@@ -199,7 +192,7 @@ export function CalendarGrid({
         <div className="space-y-1.5 border-t border-line/[0.07] p-3">
           <div className="flex items-center justify-between gap-2">
             <h4 className="text-[12px] font-medium text-ink">
-              {formatDay(agendaDate)}
+              {shortDate(agendaDate, true)}
             </h4>
             <button
               type="button"

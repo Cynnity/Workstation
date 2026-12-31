@@ -44,7 +44,7 @@ export function QrDialog({
 }) {
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="grid-cols-1 border-line/[0.1] bg-sidebar text-ink sm:max-w-sm">
+      <DialogContent className="sm:max-w-sm">
         <DialogHeader>
           <DialogTitle className="pr-6 text-lg break-words">{title}</DialogTitle>
           <DialogDescription className="text-ink-soft">{hint}</DialogDescription>

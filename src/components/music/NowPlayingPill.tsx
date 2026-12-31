@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { X } from "lucide-react";
-import { AnimatePresence, motion } from "motion/react";
+import { FloatingPill } from "@/components/FloatingPill";
 import { usePlayback } from "@/hooks/usePlayback";
 import { Cover, PlayerControls, Progress } from "./PlayerParts";
 
@@ -17,16 +17,13 @@ export function NowPlayingPill({
   const { playback, error, command } = usePlayback(on);
 
   return (
-    <AnimatePresence>
-      {on && playback && (
-        <motion.section
-          aria-label="Now playing"
-          initial={{ opacity: 0, y: 18, scale: 0.94 }}
-          animate={{ opacity: 1, y: 0, scale: 1 }}
-          exit={{ opacity: 0, y: 18, scale: 0.94 }}
-          transition={{ type: "spring", stiffness: 420, damping: 30 }}
-          className="w-[min(20rem,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-line/[0.12] bg-popover/92 shadow-[0_14px_38px_rgb(0_0_0/calc(0.55*var(--shadow-k)))] backdrop-blur-md"
-        >
+    <FloatingPill
+      visible={on && playback !== null}
+      label="Now playing"
+      className="w-[min(20rem,calc(100vw-2rem))] rounded-2xl border-line/[0.12]"
+    >
+      {playback && (
+        <>
           <div className="flex items-center gap-1 p-1.5">
             <button
               type="button"
@@ -56,8 +53,8 @@ export function NowPlayingPill({
             </button>
           </div>
           <Progress playback={playback} className="h-[2px]" />
-        </motion.section>
+        </>
       )}
-    </AnimatePresence>
+    </FloatingPill>
   );
 }

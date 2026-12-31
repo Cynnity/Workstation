@@ -311,11 +311,7 @@ export function TripBudgetPanel({
               className="rounded-lg border border-line/[0.09] bg-canvas px-2 py-2 font-mono text-[12px] text-ink"
             />
           </div>
-          <Button
-            type="submit"
-            className="w-full gap-1.5 border-transparent text-on-accent"
-            style={{ backgroundColor: "var(--ws-accent)" }}
-          >
+          <Button variant="accent" type="submit" className="w-full">
             <Plus className="h-4 w-4" />
             Add Expense
             {Number.parseFloat(amountJpy) > 0

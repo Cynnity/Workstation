@@ -22,6 +22,8 @@ import {
   Wallet,
 } from "lucide-react";
 import { useConfirm } from "@/components/ConfirmDialog";
+import { SectionPage } from "@/components/SectionPage";
+import { SectionTabs, type SectionTab } from "@/components/SectionTabs";
 import { Button } from "@/components/ui/button";
 import { useNow } from "@/hooks/useNow";
 import type { DueItem } from "@/lib/canvasImport";
@@ -61,11 +63,18 @@ interface JapanTripViewProps {
   onImportTasks: (tasks: DueItem[]) => () => void;
 }
 
+type TripTab = "travel" | "itinerary" | "packing" | "budget";
+
+const TRIP_TABS: SectionTab<TripTab>[] = [
+  { id: "travel", label: "Day", icon: Navigation },
+  { id: "itinerary", label: "Plan", icon: MapIcon },
+  { id: "packing", label: "Packing", icon: Luggage },
+  { id: "budget", label: "Budget", icon: Wallet },
+];
+
 export function JapanTripView({ trip, tasks, onImportTasks }: JapanTripViewProps) {
   const { state, stats } = trip;
-  const [subTab, setSubTab] = useState<
-    "travel" | "itinerary" | "packing" | "budget"
-  >(() =>
+  const [subTab, setSubTab] = useState<TripTab>(() =>
     getCurrentTripStatus(state.days)?.phase === "during"
       ? "travel"
       : "itinerary",
@@ -185,58 +194,11 @@ export function JapanTripView({ trip, tasks, onImportTasks }: JapanTripViewProps
   }
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 10 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
-      className="space-y-4"
-    >
+    <SectionPage>
       {/* Top Bar: Sub-tabs + Trip Summary + Gemini .txt Import */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
-          <div
-            className="inline-flex items-center gap-0.5 rounded-full border border-line/[0.08] p-1"
-            style={{ backgroundColor: "var(--bg-sidebar)" }}
-            role="group"
-            aria-label="Japan Trip sections"
-          >
-            {(
-              [
-                { id: "travel", label: "Day", icon: Navigation },
-                { id: "itinerary", label: "Plan", icon: MapIcon },
-                { id: "packing", label: "Packing", icon: Luggage },
-                { id: "budget", label: "Budget", icon: Wallet },
-              ] as const
-            ).map((item) => {
-              const active = subTab === item.id;
-              const Icon = item.icon;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  aria-pressed={active}
-                  onClick={() => setSubTab(item.id)}
-                  className={`relative inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[12px] font-medium transition-colors ${
-                    active ? "text-ink" : "text-ink-soft hover:text-ink"
-                  }`}
-                >
-                  {active && (
-                    <motion.span
-                      layoutId="japan-subtab-pill"
-                      transition={{
-                        type: "spring",
-                        stiffness: 420,
-                        damping: 32,
-                      }}
-                      className="absolute inset-0 rounded-full border border-line/[0.1] bg-line/[0.08]"
-                    />
-                  )}
-                  <Icon className="relative z-10 h-3.5 w-3.5" />
-                  <span className="relative z-10">{item.label}</span>
-                </button>
-              );
-            })}
-          </div>
+          <SectionTabs label="Japan Trip sections" tabs={TRIP_TABS} value={subTab} onChange={setSubTab} />
 
           <span
             className="hidden items-center gap-1.5 rounded-full border border-line/[0.08] px-2.5 py-1 font-mono text-[10px] text-ink-soft sm:inline-flex"
@@ -291,12 +253,7 @@ export function JapanTripView({ trip, tasks, onImportTasks }: JapanTripViewProps
           </button>
 
           {subTab === "itinerary" && (
-            <Button
-              size="sm"
-              onClick={() => setImportOpen(true)}
-              className="h-8 gap-1.5 border-transparent text-on-accent hover:opacity-90"
-              style={{ backgroundColor: "var(--ws-accent)" }}
-            >
+            <Button variant="accent" size="sm" onClick={() => setImportOpen(true)} className="h-8">
               <FileUp className="h-3.5 w-3.5" />
               Import
             </Button>
@@ -422,12 +379,7 @@ export function JapanTripView({ trip, tasks, onImportTasks }: JapanTripViewProps
                       aria-label="Date (optional)"
                       className="rounded-lg border border-line/[0.09] bg-canvas px-2 py-1.5 font-mono text-[11px] text-ink outline-none"
                     />
-                    <Button
-                      type="submit"
-                      size="xs"
-                      className="border-transparent text-on-accent"
-                      style={{ backgroundColor: "var(--ws-accent)" }}
-                    >
+                    <Button variant="accent" type="submit" size="xs">
                       Add Day
                     </Button>
                   </div>
@@ -604,13 +556,7 @@ export function JapanTripView({ trip, tasks, onImportTasks }: JapanTripViewProps
                               >
                                 Cancel
                               </Button>
-                              <Button
-                                type="submit"
-                                size="xs"
-                                disabled={geocoding}
-                                className="border-transparent text-on-accent"
-                                style={{ backgroundColor: "var(--ws-accent)" }}
-                              >
+                              <Button variant="accent" type="submit" size="xs" disabled={geocoding}>
                                 {geocoding ? "Pinning GPS…" : "Add Stop"}
                               </Button>
                             </div>
@@ -851,6 +797,6 @@ export function JapanTripView({ trip, tasks, onImportTasks }: JapanTripViewProps
           })
         }
       />
-    </motion.div>
+    </SectionPage>
   );
 }

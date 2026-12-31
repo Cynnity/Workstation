@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Check, Loader2, Plus, Search } from "lucide-react";
-import { FIELD } from "@/components/trip/formStyles";
+import { FIELD } from "@/components/formStyles";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { QUIET_BUTTON } from "@/components/hub/parts";
@@ -43,7 +43,7 @@ export function AddGameDialog({ games, start, onClose }: { games: Games; start: 
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="grid-cols-1 border-line/[0.1] bg-sidebar text-ink sm:max-w-lg">
+      <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle className="text-lg">Add games</DialogTitle>
           <DialogDescription className="text-ink-soft">Covers and prices are for PC. Anything else can be added by name.</DialogDescription>

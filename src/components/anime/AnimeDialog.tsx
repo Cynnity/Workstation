@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Bell, Loader2, Minus, Plus, Search, Star, Tv } from "lucide-react";
 import { EmptyState } from "@/components/EmptyState";
-import { FIELD } from "@/components/trip/formStyles";
+import { FIELD } from "@/components/formStyles";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -79,7 +79,7 @@ export function AnimeDialog({
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="grid-cols-1 border-line/[0.1] bg-sidebar text-ink sm:max-w-lg">
+      <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle className="text-lg">My shows</DialogTitle>
           <DialogDescription className="text-ink-soft">

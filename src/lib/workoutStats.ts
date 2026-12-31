@@ -12,6 +12,25 @@ type ExerciseMap = Map<string, ExerciseDef>;
 
 const round1 = (value: number) => Math.round(value * 10) / 10;
 
+/** Changes the sets of one exercise in the running workout. */
+export function editSets(
+  state: WorkoutStoreState,
+  instanceId: string,
+  change: (sets: WorkoutSet[], exercise: WorkoutExerciseInstance) => WorkoutSet[],
+): WorkoutStoreState {
+  const session = state.activeSession;
+  if (!session) return state;
+  return {
+    ...state,
+    activeSession: {
+      ...session,
+      exercises: session.exercises.map((ex) =>
+        ex.id === instanceId ? { ...ex, sets: change(ex.sets, ex) } : ex,
+      ),
+    },
+  };
+}
+
 export function summarizeExercises(
   exercises: WorkoutExerciseInstance[],
   exerciseMap: ExerciseMap,

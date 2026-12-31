@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { Loader2, Search } from "lucide-react";
-import { ACCENT_BUTTON } from "@/components/hub/parts";
-import { FIELD } from "@/components/trip/formStyles";
+import { FIELD } from "@/components/formStyles";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { DeadlockError, findPlayers, type FoundPlayer } from "@/lib/deadlock";
@@ -38,7 +37,7 @@ export function ConnectDialog({
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="grid-cols-1 border-line/[0.1] bg-sidebar text-ink sm:max-w-md">
+      <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle className="text-lg">Connect Deadlock</DialogTitle>
           <DialogDescription className="text-ink-soft">
@@ -57,7 +56,7 @@ export function ConnectDialog({
             spellCheck={false}
             className={FIELD}
           />
-          <Button type="submit" size="lg" disabled={!text.trim() || busy} className={ACCENT_BUTTON}>
+          <Button variant="accent" type="submit" size="lg" disabled={!text.trim() || busy}>
             {busy ? <Loader2 className="animate-spin" /> : <Search />} Find
           </Button>
         </form>

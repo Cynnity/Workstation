@@ -17,7 +17,7 @@ import {
   type TripDay,
   type TripStop,
 } from "@/types/trip";
-import { FIELD, LABEL } from "./formStyles";
+import { FIELD, LABEL } from "@/components/formStyles";
 import { JapaneseFields } from "./JapaneseFields";
 
 interface StopEditorDialogProps {
@@ -40,7 +40,7 @@ export function StopEditorDialog({
 }: StopEditorDialogProps) {
   return (
     <Dialog open={target !== null} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-h-[90dvh] overflow-y-auto border-line/[0.1] bg-sidebar text-ink sm:max-w-md">
+      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Edit stop</DialogTitle>
           <DialogDescription className="text-ink-soft">
@@ -244,11 +244,7 @@ function StopForm({
         <Button type="button" variant="ghost" onClick={onCancel}>
           Cancel
         </Button>
-        <Button
-          type="submit"
-          className="border-transparent text-on-accent"
-          style={{ backgroundColor: "var(--ws-accent)" }}
-        >
+        <Button variant="accent" type="submit">
           Save stop
         </Button>
       </div>

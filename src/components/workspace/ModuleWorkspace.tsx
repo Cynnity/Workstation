@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from "react";
-import { motion } from "motion/react";
 import {
   Braces,
   CalendarDays,
@@ -8,6 +7,8 @@ import {
   Search,
   Table2,
 } from "lucide-react";
+import { SectionPage } from "@/components/SectionPage";
+import { SectionTabs, type SectionTab } from "@/components/SectionTabs";
 import { Button } from "@/components/ui/button";
 import { MODULE_SCHEMAS } from "@/lib/workspaceSeed";
 import type {
@@ -38,11 +39,7 @@ interface ModuleWorkspaceProps {
   onSaveNote: (item: WorkspaceItem, markdown: string, plainText: string) => Promise<void>;
 }
 
-const VIEWS: {
-  id: WorkspaceViewMode;
-  label: string;
-  icon: React.ComponentType<{ className?: string }>;
-}[] = [
+const VIEWS: SectionTab<WorkspaceViewMode>[] = [
   { id: "calendar", label: "Calendar", icon: CalendarDays },
   { id: "gallery", label: "Gallery", icon: LayoutGrid },
   { id: "table", label: "Table", icon: Table2 },
@@ -100,54 +97,12 @@ export function ModuleWorkspace({
   }
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 10 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
-      className="space-y-4"
-    >
+    <SectionPage>
       {/* Toolbar: View Switcher + Search + New + JSON pill */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
           {/* Calendar | Gallery | Table pill switcher */}
-          <div
-            className="inline-flex items-center gap-0.5 rounded-full border border-line/[0.08] p-1"
-            style={{ backgroundColor: "var(--bg-sidebar)" }}
-            role="group"
-            aria-label="Workspace view mode"
-          >
-            {VIEWS.map((v) => {
-              const active = view === v.id;
-              const Icon = v.icon;
-              return (
-                <button
-                  key={v.id}
-                  type="button"
-                  aria-pressed={active}
-                  onClick={() => setView(v.id)}
-                  className={`relative inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[12px] font-medium transition-colors ${
-                    active
-                      ? "text-ink"
-                      : "text-ink-soft hover:text-ink"
-                  }`}
-                >
-                  {active && (
-                    <motion.span
-                      layoutId={`workspace-view-${collection}`}
-                      transition={{
-                        type: "spring",
-                        stiffness: 420,
-                        damping: 32,
-                      }}
-                      className="absolute inset-0 rounded-full border border-line/[0.1] bg-line/[0.08]"
-                    />
-                  )}
-                  <Icon className="relative z-10 h-3.5 w-3.5" />
-                  <span className="relative z-10">{v.label}</span>
-                </button>
-              );
-            })}
-          </div>
+          <SectionTabs label={`${schema.label} views`} tabs={VIEWS} value={view} onChange={setView} />
 
           <span
             className="hidden items-center gap-1.5 rounded-full border border-line/[0.08] px-2.5 py-1 font-mono text-[10px] text-ink-soft sm:inline-flex"
@@ -173,12 +128,7 @@ export function ModuleWorkspace({
               className="h-8 w-full rounded-lg border border-line/[0.09] bg-line/[0.03] pr-2.5 pl-8 text-[12px] text-ink placeholder:text-ink-muted focus:border-line/[0.2] focus:outline-none sm:w-44"
             />
           </div>
-          <Button
-            size="sm"
-            onClick={() => handleCreate()}
-            className="h-8 gap-1.5 border-transparent text-on-accent hover:opacity-90"
-            style={{ backgroundColor: "var(--ws-accent)" }}
-          >
+          <Button variant="accent" size="sm" onClick={() => handleCreate()} className="h-8">
             <Plus className="h-3.5 w-3.5" />
             New {schema.singular}
           </Button>
@@ -262,6 +212,6 @@ export function ModuleWorkspace({
         onDeleteItem={onDeleteItem}
         onSaveNote={onSaveNote}
       />
-    </motion.div>
+    </SectionPage>
   );
 }

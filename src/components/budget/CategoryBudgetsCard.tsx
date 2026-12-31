@@ -142,12 +142,7 @@ export function CategoryBudgetsCard({
                     />
                   ))}
                 </div>
-                <Button
-                  type="submit"
-                  size="xs"
-                  className="border-transparent text-on-accent"
-                  style={{ backgroundColor: "var(--ws-accent)" }}
-                >
+                <Button variant="accent" type="submit" size="xs">
                   Save category
                 </Button>
               </div>

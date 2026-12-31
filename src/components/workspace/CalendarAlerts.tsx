@@ -84,7 +84,7 @@ export function CalendarAlerts({ open, onOpenChange, tasks, description, fileNam
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="grid-cols-1 border-line/[0.1] bg-sidebar text-ink sm:max-w-md">
+      <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Add to-dos to your calendar</DialogTitle>
           <DialogDescription className="text-ink-soft">
@@ -131,9 +131,9 @@ export function CalendarAlerts({ open, onOpenChange, tasks, description, fileNam
             </Button>
           )}
           <Button
+            variant="accent"
             disabled={left.length === 0}
-            className="h-10 border-transparent text-on-accent"
-            style={{ backgroundColor: "var(--ws-accent)" }}
+            className="h-10"
             onClick={() => void add(left, fileName)}
           >
             {left.length === 0

@@ -1,3 +1,4 @@
+import { TAB_ORDER } from "./tabs";
 import type { FocusModeConfig } from "../types/workstation";
 
 export const DEFAULT_FOCUS_MODES: FocusModeConfig[] = [
@@ -6,7 +7,7 @@ export const DEFAULT_FOCUS_MODES: FocusModeConfig[] = [
     label: "Default",
     description: "Balanced view across all modules and live feeds",
     accent: "#d99b43",
-    visibleTabs: ["homescreen", "today", "hub", "planner", "budget", "workouts", "journal", "japan", "cards", "games"],
+    visibleTabs: [...TAB_ORDER],
     layout: [
       { id: "default-links", type: "links", size: "2x1" },
       { id: "def-budget", type: "budget-snapshot", size: "2x1" },

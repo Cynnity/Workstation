@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Eye, Pencil, Plus } from "lucide-react";
-import { FIELD, LABEL } from "@/components/trip/formStyles";
+import { FIELD, LABEL } from "@/components/formStyles";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -18,7 +18,7 @@ import { ICON_PATHS } from "@/me/icons";
 import type { DeadlockPlayer } from "@/types/games";
 import type { MeProfile } from "@/types/hub";
 import { MePreview } from "./MePreview";
-import { ACCENT_BUTTON, QUIET_BUTTON } from "./parts";
+import { QUIET_BUTTON } from "./parts";
 
 const HEADING = "text-[13.5px] font-semibold text-ink";
 const PLACES = ["First", "Second", "Third"];
@@ -85,7 +85,7 @@ export function MeDialog({
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="grid-cols-1 border-line/[0.1] bg-sidebar text-ink sm:max-w-lg lg:max-w-4xl">
+      <DialogContent className="sm:max-w-lg lg:max-w-4xl">
         <DialogHeader>
           <DialogTitle className="text-lg">My page</DialogTitle>
           <DialogDescription className="text-ink-soft">
@@ -242,7 +242,7 @@ export function MeDialog({
               ) : (
                 <span />
               )}
-              <Button type="submit" disabled={!me.name.trim()} className={ACCENT_BUTTON}>Save</Button>
+              <Button variant="accent" type="submit" disabled={!me.name.trim()}>Save</Button>
             </div>
           </form>
           <MePreview page={page} className={`mx-auto h-[62dvh] w-full max-w-80 lg:h-[68dvh] ${preview ? "" : "max-lg:hidden"}`} />

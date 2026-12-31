@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Check, Music2, Plus, X } from "lucide-react";
-import { FIELD, LABEL } from "@/components/trip/formStyles";
+import { FIELD, LABEL } from "@/components/formStyles";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -96,7 +96,7 @@ export function MusicDialog({ music, onClose }: { music: Music; onClose: () => v
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="grid-cols-1 border-line/[0.1] bg-sidebar text-ink sm:max-w-lg">
+      <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle className="text-lg">Spotify</DialogTitle>
           <DialogDescription className="text-ink-soft">
@@ -119,9 +119,10 @@ export function MusicDialog({ music, onClose }: { music: Music; onClose: () => v
               className={FIELD}
             />
             <Button
+              variant="accent"
               type="submit"
               disabled={busy || !link.trim()}
-              className="shrink-0 border-transparent bg-[var(--ws-accent)] text-on-accent hover:bg-[var(--ws-accent)] hover:opacity-90"
+              className="shrink-0"
             >
               Add
             </Button>

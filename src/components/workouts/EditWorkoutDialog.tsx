@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Plus, Trash2, X } from "lucide-react";
 import { NumberInput } from "@/components/NumberInput";
+import { LABEL } from "@/components/formStyles";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -19,7 +20,6 @@ import type {
 
 const FIELD =
   "w-full min-w-0 rounded-md border border-line/[0.09] bg-canvas px-2.5 py-1.5 text-[13px] text-ink focus:border-line/[0.25] focus:outline-none";
-const LABEL = "mb-1 block text-[11px] font-medium text-ink-soft";
 
 interface EditWorkoutDialogProps {
   workout: CompletedWorkout | null;
@@ -36,7 +36,7 @@ export function EditWorkoutDialog({
 }: EditWorkoutDialogProps) {
   return (
     <Dialog open={workout !== null} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-h-[90dvh] overflow-y-auto border-line/[0.1] bg-sidebar text-ink sm:max-w-md">
+      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Edit workout</DialogTitle>
           <DialogDescription className="text-ink-soft">
@@ -235,11 +235,7 @@ function WorkoutForm({
         <Button type="button" variant="ghost" onClick={onCancel}>
           Cancel
         </Button>
-        <Button
-          type="submit"
-          className="border-transparent text-on-accent"
-          style={{ backgroundColor: "var(--ws-accent)" }}
-        >
+        <Button variant="accent" type="submit">
           Save workout
         </Button>
       </div>

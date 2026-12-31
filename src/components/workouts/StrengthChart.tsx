@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { fromLb } from "@/lib/ranks";
+import { shortDate } from "@/lib/when";
 import type { StrengthPoint } from "@/lib/workoutStats";
 import type { UnitSystem } from "@/types/workouts";
 
@@ -9,13 +10,6 @@ interface StrengthChartProps {
 }
 
 const DAY_MS = 86_400_000;
-
-function formatDay(date: string): string {
-  return new Date(`${date}T00:00:00`).toLocaleDateString(undefined, {
-    month: "short",
-    day: "numeric",
-  });
-}
 
 /** Evenly spaced round values that enclose the data. */
 function niceTicks(min: number, max: number): number[] {
@@ -74,9 +68,9 @@ export function StrengthChart({ points, unit }: StrengthChartProps) {
     setActiveIndex(nearest);
   }
 
-  const summary = `Estimated 1RM from ${dots[0].value} ${unit} on ${formatDay(
+  const summary = `Estimated 1RM from ${dots[0].value} ${unit} on ${shortDate(
     dots[0].date,
-  )} to ${dots[last].value} ${unit} on ${formatDay(dots[last].date)}`;
+  )} to ${dots[last].value} ${unit} on ${shortDate(dots[last].date)}`;
 
   return (
     <figure className="space-y-2">
@@ -104,7 +98,7 @@ export function StrengthChart({ points, unit }: StrengthChartProps) {
           aria-valuemin={1}
           aria-valuemax={dots.length}
           aria-valuenow={(activeIndex ?? last) + 1}
-          aria-valuetext={`${(active ?? dots[last]).value} ${unit}, ${formatDay(
+          aria-valuetext={`${(active ?? dots[last]).value} ${unit}, ${shortDate(
             (active ?? dots[last]).date,
           )}`}
           onPointerMove={snapTo}
@@ -198,7 +192,7 @@ export function StrengthChart({ points, unit }: StrengthChartProps) {
                 {active.value} {unit}
               </div>
               <div className="text-[10px] text-ink-soft">
-                {formatDay(active.date)}
+                {shortDate(active.date)}
               </div>
             </div>
           )}
@@ -206,8 +200,8 @@ export function StrengthChart({ points, unit }: StrengthChartProps) {
       </div>
 
       <div className="mr-10 ml-9 flex justify-between text-[10px] text-ink-muted">
-        <span>{formatDay(dots[0].date)}</span>
-        <span>{formatDay(dots[last].date)}</span>
+        <span>{shortDate(dots[0].date)}</span>
+        <span>{shortDate(dots[last].date)}</span>
       </div>
 
       <details className="text-[11px] text-ink-soft">

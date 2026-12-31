@@ -9,6 +9,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { dateAndTime } from "@/lib/when";
 import type { CardCollection } from "@/hooks/useCardCollection";
 import { formatCurrency } from "@/lib/budget";
 import { finishLabel, priceKey } from "@/lib/cards";
@@ -36,7 +37,7 @@ export function CardDialog({ item, collection, onClose }: CardDialogProps) {
     <Dialog open={item !== null} onOpenChange={(open) => !open && onClose()}>
       {item && (
         <DialogContent
-          className="border-line/[0.1] bg-sidebar text-ink sm:max-w-2xl"
+          className="sm:max-w-2xl"
           onOpenAutoFocus={(e) => e.preventDefault()}
         >
           <DialogHeader className="pr-8">
@@ -65,10 +66,7 @@ export function CardDialog({ item, collection, onClose }: CardDialogProps) {
                   ? "No price yet."
                   : Object.keys(usd).length === 0
                     ? "Nobody publishes a market price for this card right now."
-                    : `Checked ${new Date(entry.at).toLocaleString(undefined, {
-                        dateStyle: "medium",
-                        timeStyle: "short",
-                      })}.${entry.approx ? " Converted from the European price." : ""}`}
+                    : `Checked ${dateAndTime(entry.at)}.${entry.approx ? " Converted from the European price." : ""}`}
               </p>
               <a
                 href={listingUrl(item)}

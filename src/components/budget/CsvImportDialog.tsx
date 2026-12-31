@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { FileUp } from "lucide-react";
+import { LABEL } from "@/components/formStyles";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -27,7 +28,6 @@ import type { BudgetCategory, ExpenseEntry } from "@/types/budget";
 
 const FIELD =
   "w-full min-w-0 rounded-lg border border-line/[0.09] bg-canvas px-2 py-1.5 text-[12px] text-ink outline-none focus:border-line/[0.25]";
-const LABEL = "mb-1 block text-[11px] font-medium text-ink-soft";
 const MAX_FILE_BYTES = 5 * 1024 * 1024;
 
 type NewExpense = Pick<
@@ -160,7 +160,7 @@ export function CsvImportDialog({
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className="flex max-h-[90dvh] flex-col border-line/[0.1] bg-sidebar text-ink sm:max-w-xl">
+      <DialogContent className="flex max-h-[90dvh] flex-col sm:max-w-xl">
         <DialogHeader>
           <DialogTitle>Import bank CSV</DialogTitle>
           <DialogDescription className="text-ink-soft">
@@ -303,6 +303,7 @@ export function CsvImportDialog({
             </ul>
 
             <Button
+              variant="accent"
               disabled={selected.length === 0}
               onClick={() => {
                 onImport(
@@ -321,8 +322,7 @@ export function CsvImportDialog({
                 );
                 handleOpenChange(false);
               }}
-              className="w-full shrink-0 border-transparent text-on-accent"
-              style={{ backgroundColor: "var(--ws-accent)" }}
+              className="w-full shrink-0"
             >
               Import {selected.length}{" "}
               {selected.length === 1 ? "expense" : "expenses"} (

@@ -26,6 +26,7 @@ import {
   CommandSeparator,
   CommandShortcut,
 } from "@/components/ui/command";
+import { APP_VERSION } from "@/config/changelog";
 import { TAB_ORDER, TABS } from "@/config/tabs";
 import { ACCENT_PRESETS, WIDGET_LIST } from "@/config/widgets";
 import type {
@@ -66,6 +67,7 @@ interface CommandPaletteProps {
   onResetLayout: () => void;
   onOpenCurrency: () => void;
   onOpenSync: () => void;
+  onOpenWhatsNew: () => void;
   onOpenQuickExpense: () => void;
   onQuickAdd: (entry: QuickEntry) => void;
   expenseCategoryOf: (merchant: string) => string;
@@ -101,6 +103,7 @@ export function CommandPalette({
   onResetLayout,
   onOpenCurrency,
   onOpenSync,
+  onOpenWhatsNew,
   onOpenQuickExpense,
   onQuickAdd,
   expenseCategoryOf,
@@ -165,6 +168,10 @@ export function CommandPalette({
           <CommandItem onSelect={() => run(onOpenSync)}>
             <Database className="h-4 w-4" />
             <span>Open Sync, APIs &amp; Backup Hub</span>
+          </CommandItem>
+          <CommandItem onSelect={() => run(onOpenWhatsNew)}>
+            <Sparkles className="h-4 w-4 text-ink-soft" />
+            <span>What’s new in {APP_VERSION}</span>
           </CommandItem>
           <CommandItem onSelect={() => run(onOpenCurrency)}>
             <ArrowLeftRight className="h-4 w-4 text-[var(--ws-accent)]" />

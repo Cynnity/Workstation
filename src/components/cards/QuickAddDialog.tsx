@@ -3,7 +3,7 @@ import { Loader2, Upload, X } from "lucide-react";
 import { CardImage } from "@/components/cards/CardImage";
 import { useConfirm } from "@/components/ConfirmDialog";
 import { useToast } from "@/components/ToastProvider";
-import { FIELD, LABEL } from "@/components/trip/formStyles";
+import { FIELD, LABEL } from "@/components/formStyles";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -123,7 +123,7 @@ export function QuickAddDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        className="flex h-[90dvh] max-h-[760px] flex-col gap-3 overflow-hidden border-line/[0.1] bg-sidebar text-ink sm:max-w-2xl"
+        className="flex h-[90dvh] max-h-[760px] flex-col gap-3 overflow-hidden sm:max-w-2xl"
         onOpenAutoFocus={(e) => {
           e.preventDefault();
           entryRef.current?.focus();
@@ -251,11 +251,7 @@ export function QuickAddDialog({
             <Button variant="ghost" onClick={() => void clear()}>
               Clear list
             </Button>
-            <Button
-              disabled={ready.length === 0}
-              onClick={addReady}
-              className="bg-[var(--ws-accent)] text-on-accent hover:brightness-110"
-            >
+            <Button variant="accent" disabled={ready.length === 0} onClick={addReady}>
               Add {readyCount} {readyCount === 1 ? "card" : "cards"}
               {total > 0 && ` · ${formatCurrency(total, true)}`}
             </Button>

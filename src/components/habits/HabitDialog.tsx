@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Trash2 } from "lucide-react";
-import { FIELD, LABEL } from "@/components/trip/formStyles";
+import { FIELD, LABEL } from "@/components/formStyles";
+import { WeekdayPicker } from "@/components/WeekdayPicker";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -12,14 +13,10 @@ import {
 import { useTodayKey } from "@/hooks/useNow";
 import type { Habits } from "@/hooks/useHabits";
 import { habitRate, habitStreak, isPlanned } from "@/lib/life";
-import { formatDay, shiftDateKey } from "@/lib/when";
+import { formatDay, shiftDateKey, WEEK } from "@/lib/when";
 import type { Habit } from "@/types/life";
 
-const WEEK = [1, 2, 3, 4, 5, 6, 0];
 const WEEKS_SHOWN = 12;
-// 2023-01-01 was a Sunday
-const dayName = (weekday: number, style: "narrow" | "long") =>
-  new Date(2023, 0, 1 + weekday).toLocaleDateString(undefined, { weekday: style });
 
 export function HabitDialog({
   habits,
@@ -53,7 +50,7 @@ export function HabitDialog({
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="grid-cols-1 border-line/[0.1] bg-sidebar text-ink sm:max-w-md">
+      <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle className="text-lg">{habit ? habit.name : "New habit"}</DialogTitle>
           <DialogDescription className="text-ink-soft">
@@ -110,32 +107,7 @@ export function HabitDialog({
               className={FIELD}
             />
           </div>
-          <fieldset>
-            <legend className={LABEL}>Days</legend>
-            <div className="grid grid-cols-7 gap-1">
-              {WEEK.map((day) => {
-                const on = weekdays.includes(day);
-                return (
-                  <button
-                    key={day}
-                    type="button"
-                    aria-pressed={on}
-                    aria-label={dayName(day, "long")}
-                    onClick={() =>
-                      setWeekdays(on ? weekdays.filter((d) => d !== day) : [...weekdays, day])
-                    }
-                    className={`h-10 rounded-lg text-[13px] font-medium transition-colors ${
-                      on
-                        ? "bg-[var(--ws-accent)] text-on-accent"
-                        : "bg-line/[0.06] text-ink-soft hover:text-ink"
-                    }`}
-                  >
-                    {dayName(day, "narrow")}
-                  </button>
-                );
-              })}
-            </div>
-          </fieldset>
+          <WeekdayPicker value={weekdays} onChange={setWeekdays} />
           <div className="flex items-center justify-between gap-2">
             {habit ? (
               <Button
@@ -153,11 +125,7 @@ export function HabitDialog({
             ) : (
               <span />
             )}
-            <Button
-              type="submit"
-              disabled={!name.trim() || weekdays.length === 0}
-              className="border-transparent bg-[var(--ws-accent)] text-on-accent hover:bg-[var(--ws-accent)] hover:opacity-90"
-            >
+            <Button variant="accent" type="submit" disabled={!name.trim() || weekdays.length === 0}>
               {habit ? "Save" : "Add habit"}
             </Button>
           </div>

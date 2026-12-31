@@ -4,6 +4,7 @@ import type {
   CategoryBreakdown,
   MonthKey,
   SavingsGoal,
+  ExpenseEntry,
 } from "@/types/budget";
 
 export function toMonthKey(date = new Date()): MonthKey {
@@ -232,6 +233,13 @@ export interface MonthTotal {
   topCategory: string | null;
 }
 
+/** Where most of the money went, or null without expenses. */
+export function topCategoryId(expenses: Pick<ExpenseEntry, "categoryId" | "amount">[]): string | null {
+  const totals = new Map<string, number>();
+  for (const e of expenses) totals.set(e.categoryId, (totals.get(e.categoryId) ?? 0) + e.amount);
+  return [...totals].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
+}
+
 /** Logged expenses for each of the `count` months up to and including `last`. */
 export function getMonthTotals(
   state: Pick<BudgetState, "expenses" | "categories">,
@@ -240,22 +248,13 @@ export function getMonthTotals(
 ): MonthTotal[] {
   return Array.from({ length: count }, (_, i) => {
     const monthKey = shiftMonthKey(last, i - count + 1);
-    const byCategory = new Map<string, number>();
-    let total = 0;
-    for (const e of state.expenses) {
-      if (e.monthKey !== monthKey) continue;
-      total += e.amount;
-      byCategory.set(
-        e.categoryId,
-        (byCategory.get(e.categoryId) ?? 0) + e.amount,
-      );
-    }
-    const top = [...byCategory].sort((a, b) => b[1] - a[1])[0];
+    const expenses = state.expenses.filter((e) => e.monthKey === monthKey);
+    const top = topCategoryId(expenses);
     return {
       monthKey,
-      total,
+      total: expenses.reduce((sum, e) => sum + e.amount, 0),
       topCategory: top
-        ? (state.categories.find((c) => c.id === top[0])?.name ?? "Other")
+        ? (state.categories.find((c) => c.id === top)?.name ?? "Other")
         : null,
     };
   });

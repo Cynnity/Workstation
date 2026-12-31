@@ -9,6 +9,7 @@ import {
   Sparkles,
   X,
 } from "lucide-react";
+import { APP_VERSION } from "@/config/changelog";
 import { TAB_ORDER, TABS } from "@/config/tabs";
 import { useFocusTrap } from "@/hooks/useFocusTrap";
 import { COMMAND_KEY_LABEL } from "@/lib/platform";
@@ -39,6 +40,7 @@ interface SidebarProps {
   onCloseMobile: () => void;
   onOpenCommand: () => void;
   onOpenSync: () => void;
+  onOpenWhatsNew: () => void;
 }
 
 const SPRING = {
@@ -58,6 +60,7 @@ function SidebarInner({
   onCloseMobile,
   onOpenCommand,
   onOpenSync,
+  onOpenWhatsNew,
 }: {
   activeTab: TabId;
   activeFocusMode: FocusModeConfig;
@@ -68,6 +71,7 @@ function SidebarInner({
   onCloseMobile: () => void;
   onOpenCommand: () => void;
   onOpenSync: () => void;
+  onOpenWhatsNew: () => void;
 }) {
   const visibleTabs = TAB_ORDER.filter((id) =>
     activeFocusMode.visibleTabs.includes(id),
@@ -344,6 +348,18 @@ function SidebarInner({
             </p>
           </button>
         )}
+        <button
+          type="button"
+          onClick={() => {
+            onOpenWhatsNew();
+            if (isMobile) onCloseMobile();
+          }}
+          title="What’s new"
+          aria-label={`Version ${APP_VERSION}, what’s new`}
+          className="mt-1.5 flex min-h-8 w-full items-center justify-center gap-1.5 rounded-lg text-[11px] text-ink-muted transition-colors hover:bg-line/[0.06] hover:text-ink"
+        >
+          {compact ? APP_VERSION : `Version ${APP_VERSION} · What’s new`}
+        </button>
       </div>
     </div>
   );
@@ -359,6 +375,7 @@ export function Sidebar({
   onCloseMobile,
   onOpenCommand,
   onOpenSync,
+  onOpenWhatsNew,
 }: SidebarProps) {
   const drawerRef = useRef<HTMLElement | null>(null);
   useFocusTrap(drawerRef, mobileOpen);
@@ -391,6 +408,7 @@ export function Sidebar({
           onCloseMobile={onCloseMobile}
           onOpenCommand={onOpenCommand}
           onOpenSync={onOpenSync}
+          onOpenWhatsNew={onOpenWhatsNew}
         />
       </motion.aside>
 
@@ -431,6 +449,7 @@ export function Sidebar({
                 onCloseMobile={onCloseMobile}
                 onOpenCommand={onOpenCommand}
                 onOpenSync={onOpenSync}
+                onOpenWhatsNew={onOpenWhatsNew}
               />
             </motion.aside>
           </div>
