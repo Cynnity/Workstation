@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { getTodayDateKey } from "@/config/widgets";
 import { useTodayKey } from "@/hooks/useNow";
 import { useUndo } from "@/components/ToastProvider";
@@ -15,6 +15,7 @@ import {
   getOverallRank,
   toLb,
 } from "@/lib/ranks";
+import { elapsedAt } from "@/lib/clock";
 import { makeId } from "@/lib/id";
 import { removeById } from "@/lib/removeById";
 import {
@@ -150,32 +151,12 @@ export function useWorkoutTracker(onWorkoutCompleted?: () => void) {
         stored.version === 1 && Array.isArray(stored.templates),
     });
   const undo = useUndo();
-  const [tickNow, setTickNow] = useState(() => Date.now());
   /** Wall-clock end of the current rest, so it stays right in the background */
   const [restEndsAt, setRestEndsAt] = useState<number | null>(null);
-  const restSecondsLeft = restEndsAt
-    ? Math.max(0, Math.ceil((restEndsAt - tickNow) / 1000))
-    : 0;
 
   const setRestSecondsLeft = useCallback((seconds: number) => {
-    const now = Date.now();
-    setTickNow(now);
-    setRestEndsAt(seconds > 0 ? now + seconds * 1000 : null);
+    setRestEndsAt(seconds > 0 ? Date.now() + seconds * 1000 : null);
   }, []);
-
-  // Tick every second while active session is running OR rest timer active
-  const needsTick =
-    state.activeSession?.runningSince != null || restSecondsLeft > 0;
-  useEffect(() => {
-    if (!needsTick) return;
-    const tick = () => setTickNow(Date.now());
-    const id = window.setInterval(tick, 1000);
-    document.addEventListener("visibilitychange", tick);
-    return () => {
-      window.clearInterval(id);
-      document.removeEventListener("visibilitychange", tick);
-    };
-  }, [needsTick]);
 
   const allExercises = useMemo(
     () => [...COMMERCIAL_EXERCISES, ...state.customExercises],
@@ -194,15 +175,6 @@ export function useWorkoutTracker(onWorkoutCompleted?: () => void) {
   );
 
   const overallRank = useMemo(() => getOverallRank(muscleRanks), [muscleRanks]);
-
-  // Live computed workout duration in seconds
-  const liveElapsedSeconds = useMemo(() => {
-    const s = state.activeSession;
-    if (!s) return 0;
-    if (s.runningSince == null) return s.elapsedSeconds;
-    const delta = Math.max(0, Math.floor((tickNow - s.runningSince) / 1000));
-    return s.elapsedSeconds + delta;
-  }, [state.activeSession, tickNow]);
 
   const isTimerRunning = state.activeSession?.runningSince != null;
 
@@ -262,7 +234,6 @@ export function useWorkoutTracker(onWorkoutCompleted?: () => void) {
         exercises: instances,
       };
       persist((prev) => ({ ...prev, activeSession: session }));
-      setTickNow(now);
     },
     [getDefaultWeightForExercise, state.unit, persist],
   );
@@ -281,7 +252,6 @@ export function useWorkoutTracker(onWorkoutCompleted?: () => void) {
           exercises: [],
         },
       }));
-      setTickNow(now);
     },
     [persist],
   );
@@ -321,7 +291,6 @@ export function useWorkoutTracker(onWorkoutCompleted?: () => void) {
         },
       };
     });
-    setTickNow(now);
   }, [persist]);
 
   const setTimerSeconds = useCallback(
@@ -340,16 +309,16 @@ export function useWorkoutTracker(onWorkoutCompleted?: () => void) {
           },
         };
       });
-      setTickNow(now);
     },
     [persist],
   );
 
   const adjustTimerSeconds = useCallback(
     (delta: number) => {
-      setTimerSeconds(liveElapsedSeconds + delta);
+      const s = state.activeSession;
+      if (s) setTimerSeconds(elapsedAt(s) + delta);
     },
-    [liveElapsedSeconds, setTimerSeconds],
+    [state.activeSession, setTimerSeconds],
   );
 
   const addExerciseToSession = useCallback(
@@ -468,7 +437,7 @@ export function useWorkoutTracker(onWorkoutCompleted?: () => void) {
   const finishWorkout = useCallback((): CompletedWorkout | null => {
     const s = state.activeSession;
     if (!s) return null;
-    const duration = liveElapsedSeconds;
+    const duration = elapsedAt(s);
     const nextBest = { ...state.best1RmLb };
     let prCount = 0;
 
@@ -521,7 +490,6 @@ export function useWorkoutTracker(onWorkoutCompleted?: () => void) {
     return completed;
   }, [
     state,
-    liveElapsedSeconds,
     exerciseMap,
     persist,
     onWorkoutCompleted,
@@ -674,9 +642,8 @@ export function useWorkoutTracker(onWorkoutCompleted?: () => void) {
     exerciseMap,
     muscleRanks,
     overallRank,
-    liveElapsedSeconds,
     isTimerRunning,
-    restSecondsLeft,
+    restEndsAt,
     setRestSecondsLeft,
     startTemplate,
     startEmptyWorkout,

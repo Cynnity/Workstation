@@ -157,6 +157,7 @@ Add an entry at the top of `RELEASES` in `src/config/changelog.ts`, in plain wor
 - **App icon:** the source is `public/favicon.svg`. Regenerate the desktop icons with `npx tauri icon public/favicon.svg`; the PWA and maskable PNGs are in `public/`.
 - **Empty lists** use `EmptyState` (`src/components/EmptyState.tsx`).
 - **Deleting one item** happens at once with an Undo message: `useUndo()` (`src/components/ToastProvider.tsx`) with `removeById()`. **Bigger deletions** ask first through `useConfirm()`.
+- **Running clocks** redraw only the small component that shows the time (`useTicking`, `WorkoutClock`, `useFocusClock`). Never keep a ticking value in a hook that `App.tsx` calls: every section would redraw each second.
 - **Saved state** goes through `usePersistedState`, which also merges changes from a sync or another window. New fields in saved files must be optional, because older files lack them.
 - **Editable numbers** in the workout logger use `NumberInput`, which allows an empty field while typing.
 - **Row actions** use the `reveal-on-hover` utility, so they stay visible on touch screens.

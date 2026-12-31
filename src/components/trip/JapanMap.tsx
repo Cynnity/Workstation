@@ -82,6 +82,9 @@ function createPopup(
   return root;
 }
 
+/** On its own, so an unreachable map server isn't mistaken for an outdated app */
+const loadVectorLayer = () => import("./vectorBaseLayer");
+
 export function JapanMap({
   days,
   selectedDayId,
@@ -122,7 +125,7 @@ export function JapanMap({
     // The vector map can be saved for offline use. OpenStreetMap's own image
     // tiles can't, but they work on devices without WebGL.
     let cancelled = false;
-    import("./vectorBaseLayer")
+    loadVectorLayer()
       .then((m) => m.createVectorBaseLayer())
       .then((layer) => {
         if (cancelled) return;

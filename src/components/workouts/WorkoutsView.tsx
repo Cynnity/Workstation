@@ -24,6 +24,7 @@ import { ActiveWorkoutPanel } from "./ActiveWorkoutPanel";
 import { EditWorkoutDialog } from "./EditWorkoutDialog";
 import { ExerciseLibrary } from "./ExerciseLibrary";
 import { RanksDashboard } from "./RanksDashboard";
+import { WorkoutClock } from "./WorkoutClock";
 import { formatDay } from "@/lib/when";
 
 type WorkoutTab = "train" | "library" | "ranks" | "history";
@@ -110,7 +111,7 @@ export function WorkoutsView({ tracker }: WorkoutsViewProps) {
             className="font-mono text-[13px] font-semibold"
             style={{ color: "var(--ws-accent)" }}
           >
-            {formatDurationClock(tracker.liveElapsedSeconds)} · Resume
+            <WorkoutClock session={state.activeSession} /> · Resume
           </span>
         </button>
       )}
@@ -126,9 +127,8 @@ export function WorkoutsView({ tracker }: WorkoutsViewProps) {
           best1RmLb={state.best1RmLb}
           bodyweightLb={state.bodyweightLb}
           unit={state.unit}
-          elapsedSeconds={tracker.liveElapsedSeconds}
           isTimerRunning={tracker.isTimerRunning}
-          restSecondsLeft={tracker.restSecondsLeft}
+          restEndsAt={tracker.restEndsAt}
           onSetRestSeconds={tracker.setRestSecondsLeft}
           onStartTemplate={tracker.startTemplate}
           onStartEmpty={() => tracker.startEmptyWorkout()}

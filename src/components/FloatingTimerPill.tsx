@@ -1,25 +1,20 @@
 import { FloatingPill } from "@/components/FloatingPill";
+import { useFocusClock, type FocusTimer } from "@/hooks/useFocusTimer";
 import { Pause, Play, RotateCcw, Timer } from "lucide-react";
 
 interface FloatingTimerPillProps {
   visible: boolean;
-  formatted: string;
-  running: boolean;
-  progress: number;
-  onToggle: () => void;
-  onReset: () => void;
+  timer: FocusTimer;
   onFocusHome: () => void;
 }
 
 export function FloatingTimerPill({
   visible,
-  formatted,
-  running,
-  progress,
-  onToggle,
-  onReset,
+  timer,
   onFocusHome,
 }: FloatingTimerPillProps) {
+  const { running, toggle, reset } = timer;
+  const { formatted, progress } = useFocusClock(timer);
   return (
     <FloatingPill
       visible={visible}
@@ -50,7 +45,7 @@ export function FloatingTimerPill({
 
         <button
           type="button"
-          onClick={onToggle}
+          onClick={toggle}
           aria-label={running ? "Pause timer" : "Resume timer"}
           className="flex h-8 w-8 items-center justify-center rounded-full bg-line/[0.06] text-ink transition-colors hover:bg-line/[0.14]"
         >
@@ -62,7 +57,7 @@ export function FloatingTimerPill({
         </button>
         <button
           type="button"
-          onClick={onReset}
+          onClick={reset}
           aria-label="Reset timer"
           className="flex h-8 w-8 items-center justify-center rounded-full text-ink-soft transition-colors hover:bg-line/[0.08] hover:text-ink"
         >

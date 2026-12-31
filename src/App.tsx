@@ -789,21 +789,15 @@ function Workstation() {
       <div className="pointer-events-none fixed right-4 bottom-[calc(4.5rem+var(--home-line))] z-30 flex flex-col items-end gap-2 *:pointer-events-auto md:right-5 md:bottom-5">
         <FloatingWorkoutPill
           visible={showFloatingWorkout}
-          name={workouts.state.activeSession?.name ?? "Workout"}
-          elapsedSeconds={workouts.liveElapsedSeconds}
-          running={workouts.isTimerRunning}
-          restSecondsLeft={workouts.restSecondsLeft}
+          session={workouts.state.activeSession}
+          restEndsAt={workouts.restEndsAt}
           onTogglePause={workouts.togglePauseTimer}
           onOpenWorkouts={() => handleSelectTab("workouts")}
         />
 
         <FloatingTimerPill
           visible={showFloatingTimer}
-          formatted={timer.formatted}
-          running={timer.running}
-          progress={timer.progress}
-          onToggle={timer.toggle}
-          onReset={timer.reset}
+          timer={timer}
           onFocusHome={() => handleSelectTab("homescreen")}
         />
 

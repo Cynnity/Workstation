@@ -44,7 +44,7 @@ import type { Countdown, Habit } from "@/types/life";
 import { SpotifyWidget } from "@/components/music/SpotifyWidget";
 import type { Music } from "@/hooks/useMusic";
 import type { AnimeShows } from "@/hooks/useAnimeShows";
-import { TIMER_PRESETS } from "@/hooks/useFocusTimer";
+import { TIMER_PRESETS, useFocusClock, type FocusTimer } from "@/hooks/useFocusTimer";
 import { formatCurrency } from "@/lib/budget";
 import type { AnimeAiringItem, WeatherData } from "@/lib/liveApis";
 import type { BudgetMonthMetrics } from "@/types/budget";
@@ -59,16 +59,7 @@ import type {
 import { formatDay } from "@/lib/when";
 
 export interface LiveWidgetContext {
-  timer: {
-    presetMinutes: number;
-    formatted: string;
-    progress: number;
-    running: boolean;
-    isDirty: boolean;
-    toggle: () => void;
-    reset: () => void;
-    selectPreset: (minutes: number) => void;
-  };
+  timer: FocusTimer;
   activityMap: Record<string, number>;
   onCheckIn: () => void;
   dailyReflection: string;
@@ -331,6 +322,102 @@ function QuickCaptureBody({ onSave }: { onSave: (text: string) => void }) {
   );
 }
 
+function FocusTimerWidget({
+  size,
+  timer,
+  focusSound,
+}: Pick<LiveWidgetContext, "timer" | "focusSound"> & { size: WidgetSize }) {
+  const { formatted, progress } = useFocusClock(timer);
+  return (
+    <div className="mt-auto flex flex-col gap-2.5">
+      {size === "2x1" && (
+        <div className="flex items-center gap-1">
+          {TIMER_PRESETS.map((preset) => {
+            const active = timer.presetMinutes === preset.minutes;
+            return (
+              <button
+                key={preset.minutes}
+                type="button"
+                onClick={() => timer.selectPreset(preset.minutes)}
+                aria-pressed={active}
+                className={`rounded-md border px-2 py-0.5 font-mono text-[11px] transition-colors ${
+                  active
+                    ? "border-transparent text-on-accent"
+                    : "border-line/[0.08] bg-line/[0.03] text-ink-soft hover:text-ink"
+                }`}
+                style={
+                  active
+                    ? { backgroundColor: "var(--ws-accent)" }
+                    : undefined
+                }
+              >
+                {preset.label}
+              </button>
+            );
+          })}
+        </div>
+      )}
+      <div className="flex items-end justify-between gap-2">
+        <span className="font-mono text-3xl font-semibold tracking-tight text-ink">
+          {formatted}
+        </span>
+        <div className="flex items-center gap-1.5">
+          <FocusSoundButton
+            sound={focusSound.sound}
+            onChoose={focusSound.choose}
+          />
+          {timer.isDirty && (
+            <button
+              type="button"
+              onClick={timer.reset}
+              aria-label="Reset focus timer"
+              title="Reset"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-line/[0.08] bg-line/[0.03] text-ink-soft transition-colors hover:bg-line/[0.09] hover:text-ink"
+            >
+              <RotateCcw className="h-3 w-3" />
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={timer.toggle}
+            aria-label={timer.running ? "Pause timer" : "Start timer"}
+            title={timer.running ? "Pause" : "Start focus session"}
+            className="inline-flex h-8 w-8 items-center justify-center rounded-full border transition-all active:scale-95"
+            style={
+              timer.running
+                ? {
+                    backgroundColor: "var(--ws-accent)",
+                    color: "var(--on-accent)",
+                    borderColor: "transparent",
+                  }
+                : {
+                    backgroundColor: "rgb(var(--line-rgb) / 0.06)",
+                    color: "var(--text-primary)",
+                    borderColor: "rgb(var(--line-rgb) / 0.12)",
+                  }
+            }
+          >
+            {timer.running ? (
+              <Pause className="h-3.5 w-3.5" />
+            ) : (
+              <Play className="h-3.5 w-3.5 translate-x-[0.5px]" />
+            )}
+          </button>
+        </div>
+      </div>
+      <div className="h-1 w-full overflow-hidden rounded-full bg-line/[0.07]">
+        <div
+          className="h-full rounded-full transition-all duration-500"
+          style={{
+            width: `${Math.max(timer.running || timer.isDirty ? progress * 100 : 0, timer.isDirty ? 4 : 0)}%`,
+            backgroundColor: "var(--ws-accent)",
+          }}
+        />
+      </div>
+    </div>
+  );
+}
+
 function WidgetPreviewBody({
   type,
   size,
@@ -342,94 +429,7 @@ function WidgetPreviewBody({
 }) {
   switch (type) {
     case "focus-timer":
-      return (
-        <div className="mt-auto flex flex-col gap-2.5">
-          {size === "2x1" && (
-            <div className="flex items-center gap-1">
-              {TIMER_PRESETS.map((preset) => {
-                const active = live.timer.presetMinutes === preset.minutes;
-                return (
-                  <button
-                    key={preset.minutes}
-                    type="button"
-                    onClick={() => live.timer.selectPreset(preset.minutes)}
-                    aria-pressed={active}
-                    className={`rounded-md border px-2 py-0.5 font-mono text-[11px] transition-colors ${
-                      active
-                        ? "border-transparent text-on-accent"
-                        : "border-line/[0.08] bg-line/[0.03] text-ink-soft hover:text-ink"
-                    }`}
-                    style={
-                      active
-                        ? { backgroundColor: "var(--ws-accent)" }
-                        : undefined
-                    }
-                  >
-                    {preset.label}
-                  </button>
-                );
-              })}
-            </div>
-          )}
-          <div className="flex items-end justify-between gap-2">
-            <span className="font-mono text-3xl font-semibold tracking-tight text-ink">
-              {live.timer.formatted}
-            </span>
-            <div className="flex items-center gap-1.5">
-              <FocusSoundButton
-                sound={live.focusSound.sound}
-                onChoose={live.focusSound.choose}
-              />
-              {live.timer.isDirty && (
-                <button
-                  type="button"
-                  onClick={live.timer.reset}
-                  aria-label="Reset focus timer"
-                  title="Reset"
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-line/[0.08] bg-line/[0.03] text-ink-soft transition-colors hover:bg-line/[0.09] hover:text-ink"
-                >
-                  <RotateCcw className="h-3 w-3" />
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={live.timer.toggle}
-                aria-label={live.timer.running ? "Pause timer" : "Start timer"}
-                title={live.timer.running ? "Pause" : "Start focus session"}
-                className="inline-flex h-8 w-8 items-center justify-center rounded-full border transition-all active:scale-95"
-                style={
-                  live.timer.running
-                    ? {
-                        backgroundColor: "var(--ws-accent)",
-                        color: "var(--on-accent)",
-                        borderColor: "transparent",
-                      }
-                    : {
-                        backgroundColor: "rgb(var(--line-rgb) / 0.06)",
-                        color: "var(--text-primary)",
-                        borderColor: "rgb(var(--line-rgb) / 0.12)",
-                      }
-                }
-              >
-                {live.timer.running ? (
-                  <Pause className="h-3.5 w-3.5" />
-                ) : (
-                  <Play className="h-3.5 w-3.5 translate-x-[0.5px]" />
-                )}
-              </button>
-            </div>
-          </div>
-          <div className="h-1 w-full overflow-hidden rounded-full bg-line/[0.07]">
-            <div
-              className="h-full rounded-full transition-all duration-500"
-              style={{
-                width: `${Math.max(live.timer.running || live.timer.isDirty ? live.timer.progress * 100 : 0, live.timer.isDirty ? 4 : 0)}%`,
-                backgroundColor: "var(--ws-accent)",
-              }}
-            />
-          </div>
-        </div>
-      );
+      return <FocusTimerWidget size={size} timer={live.timer} focusSound={live.focusSound} />;
 
     case "streak-heatmap": {
       const todayKey = getTodayDateKey();

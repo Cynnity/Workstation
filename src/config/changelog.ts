@@ -15,6 +15,15 @@ export interface Release {
  */
 export const RELEASES: Release[] = [
   {
+    version: "1.1.1",
+    date: "2026-12-31",
+    title: "Easier on your battery",
+    changes: [
+      ["better", "A running workout, rest or focus timer uses far less battery"],
+      ["fixed", "Opening the trip no longer restarts the app when the map can’t load"],
+    ],
+  },
+  {
     version: "1.1.0",
     date: "2026-12-30",
     title: "More room on your phone",

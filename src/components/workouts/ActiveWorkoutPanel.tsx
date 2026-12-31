@@ -31,6 +31,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { elapsedAt } from "@/lib/clock";
 import { MUSCLE_LABELS } from "@/lib/exercises";
 import { formatDurationClock } from "@/hooks/useWorkoutTracker";
 import { getExerciseRank } from "@/lib/ranks";
@@ -46,6 +47,7 @@ import type {
 } from "@/types/workouts";
 import { MuscleMap } from "./MuscleMap";
 import { PlateCalculatorDialog } from "./PlateCalculatorDialog";
+import { useRestLeft, WorkoutClock } from "./WorkoutClock";
 
 interface ActiveWorkoutPanelProps {
   session: ActiveWorkoutSession | null;
@@ -56,9 +58,8 @@ interface ActiveWorkoutPanelProps {
   best1RmLb: Record<string, number>;
   bodyweightLb: number;
   unit: UnitSystem;
-  elapsedSeconds: number;
   isTimerRunning: boolean;
-  restSecondsLeft: number;
+  restEndsAt: number | null;
   onSetRestSeconds: (s: number) => void;
   onStartTemplate: (template: WorkoutTemplate) => void;
   onStartEmpty: () => void;
@@ -91,9 +92,8 @@ export function ActiveWorkoutPanel({
   best1RmLb,
   bodyweightLb,
   unit,
-  elapsedSeconds,
   isTimerRunning,
-  restSecondsLeft,
+  restEndsAt,
   onSetRestSeconds,
   onStartTemplate,
   onStartEmpty,
@@ -156,7 +156,8 @@ export function ActiveWorkoutPanel({
   }, [allExercises, pickerQuery]);
 
   function openTimeEditor() {
-    setTimeDraft(String(Math.floor(elapsedSeconds / 60)));
+    if (!session) return;
+    setTimeDraft(String(Math.floor(elapsedAt(session) / 60)));
     setEditingTime(true);
   }
 
@@ -473,7 +474,7 @@ export function ActiveWorkoutPanel({
                   title="Click to edit workout duration (minutes)"
                   className="group inline-flex items-center gap-1.5 font-mono text-lg font-semibold text-ink hover:text-[var(--ws-accent)]"
                 >
-                  <span>{formatDurationClock(elapsedSeconds)}</span>
+                  <span><WorkoutClock session={session} /></span>
                   <Pencil className="h-3 w-3 reveal-on-hover transition-opacity" />
                 </button>
               )}
@@ -561,56 +562,7 @@ export function ActiveWorkoutPanel({
           </div>
         </div>
 
-        {/* Rest timer pill */}
-        <AnimatePresence>
-          {restSecondsLeft > 0 && (
-            <motion.div
-              initial={{ opacity: 0, height: 0 }}
-              animate={{ opacity: 1, height: "auto" }}
-              exit={{ opacity: 0, height: 0 }}
-              className="overflow-hidden"
-            >
-              <div
-                className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line/[0.08] px-3 py-2 text-[12px]"
-                style={{ backgroundColor: "var(--bg-sidebar)" }}
-              >
-                <div className="flex items-center gap-2">
-                  <Timer
-                    className="h-3.5 w-3.5"
-                    style={{ color: "var(--ws-accent)" }}
-                  />
-                  <span className="text-ink-soft">Rest timer</span>
-                  <span
-                    className="font-mono font-semibold"
-                    style={{ color: "var(--ws-accent)" }}
-                  >
-                    {formatDurationClock(restSecondsLeft)}
-                  </span>
-                </div>
-                <div className="flex items-center gap-1">
-                  {[60, 90, 120].map((sec) => (
-                    <button
-                      key={sec}
-                      type="button"
-                      onClick={() => onSetRestSeconds(sec)}
-                      className="rounded-md border border-line/[0.08] bg-line/[0.04] px-2 py-0.5 font-mono text-[11px] text-ink-soft hover:text-ink"
-                    >
-                      {sec}s
-                    </button>
-                  ))}
-                  <button
-                    type="button"
-                    onClick={() => onSetRestSeconds(0)}
-                    className="ml-1 rounded p-1 text-ink-muted hover:text-ink"
-                    aria-label="Dismiss rest timer"
-                  >
-                    <X className="h-3 w-3" />
-                  </button>
-                </div>
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
+        <RestTimer endsAt={restEndsAt} onSet={onSetRestSeconds} />
       </section>
 
       {/* Main Layout: Exercises (left) + Live Muscle Heatmap (right) */}
@@ -895,5 +847,61 @@ export function ActiveWorkoutPanel({
         }}
       />
     </div>
+  );
+}
+
+/** Counts down on its own, so the exercises below it don't redraw every second. */
+function RestTimer({ endsAt, onSet }: { endsAt: number | null; onSet: (seconds: number) => void }) {
+  const left = useRestLeft(endsAt);
+  return (
+    <AnimatePresence>
+      {left > 0 && (
+        <motion.div
+          initial={{ opacity: 0, height: 0 }}
+          animate={{ opacity: 1, height: "auto" }}
+          exit={{ opacity: 0, height: 0 }}
+          className="overflow-hidden"
+        >
+          <div
+            className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line/[0.08] px-3 py-2 text-[12px]"
+            style={{ backgroundColor: "var(--bg-sidebar)" }}
+          >
+            <div className="flex items-center gap-2">
+              <Timer
+                className="h-3.5 w-3.5"
+                style={{ color: "var(--ws-accent)" }}
+              />
+              <span className="text-ink-soft">Rest timer</span>
+              <span
+                className="font-mono font-semibold"
+                style={{ color: "var(--ws-accent)" }}
+              >
+                {formatDurationClock(left)}
+              </span>
+            </div>
+            <div className="flex items-center gap-1">
+              {[60, 90, 120].map((sec) => (
+                <button
+                  key={sec}
+                  type="button"
+                  onClick={() => onSet(sec)}
+                  className="rounded-md border border-line/[0.08] bg-line/[0.04] px-2 py-0.5 font-mono text-[11px] text-ink-soft hover:text-ink"
+                >
+                  {sec}s
+                </button>
+              ))}
+              <button
+                type="button"
+                onClick={() => onSet(0)}
+                className="ml-1 rounded p-1 text-ink-muted hover:text-ink"
+                aria-label="Dismiss rest timer"
+              >
+                <X className="h-3 w-3" />
+              </button>
+            </div>
+          </div>
+        </motion.div>
+      )}
+    </AnimatePresence>
   );
 }

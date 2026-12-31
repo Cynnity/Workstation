@@ -42,3 +42,12 @@ describe("shared looks", () => {
     expect(files.filter(([, code]) => words.test(shown(code))).map(([file]) => file)).toEqual([]);
   });
 });
+
+describe("loading code later", () => {
+  // Vite treats a call chained onto import() as part of the download, so when that
+  // call fails the app thinks it's outdated and reloads itself
+  it("doesn't run the loaded code in the same chain as import()", () => {
+    const chained = /\bimport\([^)]*\)\s*\.then\(\s*\(?(\w+)\)?\s*=>\s*\1\.\w+\(/;
+    expect(files.filter(([, code]) => chained.test(code)).map(([file]) => file)).toEqual([]);
+  });
+});

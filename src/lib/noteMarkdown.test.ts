@@ -1,18 +1,29 @@
 // @vitest-environment happy-dom
-import { Editor } from "@tiptap/core";
-import { describe, expect, it } from "vitest";
+import { Editor, type EditorOptions } from "@tiptap/core";
+import { afterEach, describe, expect, it } from "vitest";
 import { isLegacyHtml } from "./legacyNotes";
 import { htmlToMarkdown, noteExtensions } from "./noteMarkdown";
 import { plainTextToMarkdown } from "./plainText";
 
+const editors: Editor[] = [];
+
+function open(options: Partial<EditorOptions>): Editor {
+  const editor = new Editor({ extensions: noteExtensions, ...options });
+  editors.push(editor);
+  return editor;
+}
+
+// An editor left open still looks at the page after the tests, which fails now and then
+afterEach(() => editors.splice(0).forEach((editor) => editor.destroy()));
+
 function load(markdown: string): Editor {
-  const editor = new Editor({ extensions: noteExtensions });
+  const editor = open({});
   editor.commands.setContent(markdown, { contentType: "markdown" });
   return editor;
 }
 
 function normalized(html: string): string {
-  const editor = new Editor({ extensions: noteExtensions, content: html });
+  const editor = open({ content: html });
   return withoutTrailingLine(editor.getHTML());
 }
 

@@ -1,26 +1,27 @@
 import { FloatingPill } from "@/components/FloatingPill";
 import { Dumbbell, Pause, Play, Timer } from "lucide-react";
+import { useRestLeft, WorkoutClock } from "@/components/workouts/WorkoutClock";
 import { formatDurationClock } from "@/hooks/useWorkoutTracker";
+import type { ActiveWorkoutSession } from "@/types/workouts";
 
 interface FloatingWorkoutPillProps {
   visible: boolean;
-  name: string;
-  elapsedSeconds: number;
-  running: boolean;
-  restSecondsLeft: number;
+  session: ActiveWorkoutSession | null;
+  restEndsAt: number | null;
   onTogglePause: () => void;
   onOpenWorkouts: () => void;
 }
 
 export function FloatingWorkoutPill({
   visible,
-  name,
-  elapsedSeconds,
-  running,
-  restSecondsLeft,
+  session,
+  restEndsAt,
   onTogglePause,
   onOpenWorkouts,
 }: FloatingWorkoutPillProps) {
+  const restSecondsLeft = useRestLeft(restEndsAt);
+  const name = session?.name ?? "Workout";
+  const running = session?.runningSince != null;
   return (
     <FloatingPill
       visible={visible}
@@ -41,7 +42,7 @@ export function FloatingWorkoutPill({
             {name}
           </span>
           <span className="font-mono text-[12px] font-semibold text-[color-mix(in_srgb,#d4735a_var(--tint-ink),var(--tint-toward))]">
-            {formatDurationClock(elapsedSeconds)}
+            {session && <WorkoutClock session={session} />}
           </span>
         </button>
 

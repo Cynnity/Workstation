@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useTicking } from "@/hooks/useTicking";
+import { secondsUntil } from "@/lib/clock";
 
 export const TIMER_PRESETS = [
   { label: "25m", minutes: 25 },
@@ -13,12 +15,9 @@ export function formatTime(totalSeconds: number): string {
   return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
 }
 
-function secondsUntil(timestamp: number): number {
-  return Math.max(0, Math.ceil((timestamp - Date.now()) / 1000));
-}
-
 export function useFocusTimer(onComplete?: () => void) {
   const [presetMinutes, setPresetMinutes] = useState<number>(25);
+  /** Where the timer stands while it is paused */
   const [secondsLeft, setSecondsLeft] = useState<number>(25 * 60);
   /** Wall-clock deadline while running, so throttled background tabs stay accurate */
   const [endsAt, setEndsAt] = useState<number | null>(null);
@@ -34,11 +33,7 @@ export function useFocusTimer(onComplete?: () => void) {
     let finished = false;
     const tick = () => {
       if (finished) return;
-      const left = secondsUntil(endsAt);
-      if (left > 0) {
-        setSecondsLeft(left);
-        return;
-      }
+      if (secondsUntil(endsAt) > 0) return;
       finished = true;
       setEndsAt(null);
       setSecondsLeft(presetMinutes * 60);
@@ -73,19 +68,29 @@ export function useFocusTimer(onComplete?: () => void) {
   }, []);
 
   const totalSeconds = presetMinutes * 60;
-  const progress = Math.min(1, Math.max(0, 1 - secondsLeft / totalSeconds));
-  const isDirty = secondsLeft < totalSeconds;
+  const isDirty = running || secondsLeft < totalSeconds;
 
   return {
     presetMinutes,
     secondsLeft,
     totalSeconds,
-    progress,
+    endsAt,
     running,
     isDirty,
-    formatted: formatTime(secondsLeft),
     toggle,
     reset,
     selectPreset,
+  };
+}
+
+export type FocusTimer = ReturnType<typeof useFocusTimer>;
+
+/** The time to show. Redraws only the component that calls it, every second. */
+export function useFocusClock({ endsAt, secondsLeft, totalSeconds }: FocusTimer) {
+  useTicking(endsAt !== null);
+  const left = endsAt === null ? secondsLeft : secondsUntil(endsAt);
+  return {
+    formatted: formatTime(left),
+    progress: Math.min(1, Math.max(0, 1 - left / totalSeconds)),
   };
 }
