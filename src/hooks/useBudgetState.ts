@@ -6,6 +6,7 @@ import {
   getMonthMetrics,
   shiftMonthKey,
   toMonthKey,
+  withShiftIncome,
 } from "@/lib/budget";
 import { getTodayDateKey } from "@/config/widgets";
 import { useToast } from "@/components/ToastProvider";
@@ -69,6 +70,11 @@ export function useBudgetState(onLogActivity?: () => void) {
       }));
     },
     [persist, selectedMonth],
+  );
+
+  const takeShiftIncome = useCallback(
+    (monthKey: MonthKey, amount: number) => persist((prev) => withShiftIncome(prev, monthKey, amount)),
+    [persist],
   );
 
   const addExpense = useCallback(
@@ -309,6 +315,7 @@ export function useBudgetState(onLogActivity?: () => void) {
     nextMonth,
     goToCurrentMonth,
     setMonthIncome,
+    takeShiftIncome,
     addExpense,
     importExpenses,
     selectMonth: setSelectedMonth,

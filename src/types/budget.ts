@@ -42,6 +42,8 @@ export interface BudgetState {
   version: 1;
   defaultIncome: number;
   monthlyIncomeByMonth: Record<string, number>;
+  /** The ones that were taken over from the shifts, to tell them from typed ones */
+  incomeFromShifts?: Record<string, number>;
   categories: BudgetCategory[];
   recurringBills: RecurringBill[];
   expenses: ExpenseEntry[];

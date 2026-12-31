@@ -74,6 +74,22 @@ export function getPredictedIncome(
   return latest ? state.monthlyIncomeByMonth[latest] : state.defaultIncome;
 }
 
+/** Where a month's own income came from. A number typed over the shifts' one counts as typed. */
+export function incomeSource(state: BudgetState, monthKey: string): "none" | "typed" | "shifts" {
+  const income = state.monthlyIncomeByMonth[monthKey];
+  if (income === undefined) return "none";
+  return state.incomeFromShifts?.[monthKey] === income ? "shifts" : "typed";
+}
+
+/** Takes a month's income over from the shifts. */
+export function withShiftIncome(state: BudgetState, monthKey: string, amount: number): BudgetState {
+  return {
+    ...state,
+    monthlyIncomeByMonth: { ...state.monthlyIncomeByMonth, [monthKey]: amount },
+    incomeFromShifts: { ...state.incomeFromShifts, [monthKey]: amount },
+  };
+}
+
 export function getMonthMetrics(
   state: BudgetState,
   monthKey: MonthKey,

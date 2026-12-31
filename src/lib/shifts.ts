@@ -1,0 +1,279 @@
+import type {
+  AddedShift,
+  ExtraTime,
+  ShiftException,
+  ShiftHours,
+  ShiftRule,
+  ShiftsState,
+  TimeOff,
+} from "@/types/shifts";
+import { daysBetween, shiftDateKey, shortDate, weekdayName } from "./when";
+
+export const emptyShifts = (): ShiftsState => ({
+  version: 1,
+  updatedAt: 0,
+  rules: [],
+  exceptions: [],
+  added: [],
+  timeOff: [],
+  extraTime: [],
+  rates: [],
+  paychecks: [],
+});
+
+const weekdayOf = (date: string) => new Date(`${date}T12:00:00`).getDay();
+
+/** Every day from one date to another, both included. */
+export function shiftDates(from: string, to: string): string[] {
+  return Array.from({ length: Math.max(0, daysBetween(from, to) + 1) }, (_, i) => shiftDateKey(from, i));
+}
+
+/** The first day on or after `date` with this weekday. */
+const firstOn = (date: string, weekday: number) => shiftDateKey(date, (weekday - weekdayOf(date) + 7) % 7);
+
+function fallsOn(rule: ShiftRule, date: string): boolean {
+  if (date < rule.from || (rule.until && date > rule.until)) return false;
+  if (weekdayOf(date) !== rule.weekday) return false;
+  if (rule.repeat === "weekly") return true;
+  if (rule.repeat === "biweekly") {
+    return daysBetween(rule.anchor ?? firstOn(rule.from, rule.weekday), date) % 14 === 0;
+  }
+  const [year, month, day] = date.split("-").map(Number);
+  if (rule.nth === -1) return day + 7 > new Date(year, month, 0).getDate();
+  return Math.ceil(day / 7) === (rule.nth ?? 1);
+}
+
+/** The next few dates of a regular shift, to check it's set up right. */
+export function nextDates(rule: ShiftRule, today: string, count: number): string[] {
+  const start = rule.from > today ? rule.from : today;
+  // A monthly one can be up to five weeks away
+  return shiftDates(start, shiftDateKey(start, count * 36)).filter((d) => fallsOn(rule, d)).slice(0, count);
+}
+
+/** The moments a shift starts and ends, so nights with a clock change come out right. */
+function moments(date: string, { start, end }: ShiftHours): [number, number] {
+  const lastDay = end <= start ? shiftDateKey(date, 1) : date;
+  return [new Date(`${date}T${start}:00`).getTime(), new Date(`${lastDay}T${end}:00`).getTime()];
+}
+
+export function paidMinutes(date: string, hours: ShiftHours): number {
+  const [start, end] = moments(date, hours);
+  return Math.max(0, Math.round((end - start) / 60_000) - (hours.breakMin ?? 0));
+}
+
+export interface DayShift extends ShiftHours {
+  /** Unique on its day */
+  key: string;
+  kind: "regular" | "changed" | "added";
+  minutes: number;
+  /** Not for an added one */
+  ruleId?: string;
+}
+
+export interface ShiftDay {
+  date: string;
+  shifts: DayShift[];
+  /** Regular shifts dropped on this day only */
+  dropped: DayShift[];
+  timeOff?: TimeOff;
+  extraTime: ExtraTime[];
+  /** Different from the regular schedule */
+  changed: boolean;
+}
+
+const pickHours = ({ start, end, breakMin }: ShiftHours): ShiftHours => ({
+  start,
+  end,
+  ...(breakMin ? { breakMin } : {}),
+});
+
+const sameHours = (a: ShiftHours, b: ShiftHours) =>
+  a.start === b.start && a.end === b.end && (a.breakMin ?? 0) === (b.breakMin ?? 0);
+
+const exceptionId = (ruleId: string, date: string) => `${ruleId}@${date}`;
+
+/** What a day looks like after every change to it. An overnight shift belongs to the day it starts. */
+export function dayOf(state: ShiftsState, date: string): ShiftDay {
+  const timeOff = state.timeOff.filter((t) => t.from <= date && date <= t.to).sort((a, b) => b.createdAt - a.createdAt)[0];
+  const make = (hours: ShiftHours, rest: Pick<DayShift, "key" | "kind" | "ruleId">): DayShift => ({
+    ...pickHours(hours),
+    ...rest,
+    minutes: paidMinutes(date, hours),
+  });
+
+  const shifts: DayShift[] = [];
+  const dropped: DayShift[] = [];
+  const regular = state.rules.filter((r) => fallsOn(r, date));
+  if (!timeOff) {
+    for (const rule of regular) {
+      const exception = state.exceptions.find((e) => e.id === exceptionId(rule.id, date));
+      const base = { key: rule.id, ruleId: rule.id };
+      if (!exception) shifts.push(make(rule, { ...base, kind: "regular" }));
+      else if (exception.hours) shifts.push(make(exception.hours, { ...base, kind: "changed" }));
+      else dropped.push(make(rule, { ...base, kind: "regular" }));
+    }
+  }
+  // One added after the time off was entered was added on purpose
+  const added = state.added.filter((a) => a.date === date && (!timeOff || a.createdAt > timeOff.createdAt));
+  for (const shift of added) shifts.push(make(shift, { key: shift.id, kind: "added" }));
+  shifts.sort((a, b) => a.start.localeCompare(b.start));
+
+  const extraTime = state.extraTime.filter((e) => e.date === date);
+  return {
+    date,
+    shifts,
+    dropped,
+    ...(timeOff && { timeOff }),
+    extraTime,
+    changed:
+      dropped.length > 0 ||
+      extraTime.length > 0 ||
+      shifts.some((s) => s.kind !== "regular") ||
+      (timeOff !== undefined && regular.length > 0),
+  };
+}
+
+export interface Hours {
+  /** All in minutes. Planned shifts, past and coming */
+  scheduled: number;
+  /** Worked outside shifts */
+  extra: number;
+  /** Shifts that have ended, and extra time up to today */
+  worked: number;
+  /** Shifts and extra time together */
+  total: number;
+}
+
+export function hoursIn(state: ShiftsState, from: string, to: string, now = Date.now()): Hours {
+  let [scheduled, extra, worked] = [0, 0, 0];
+  for (const date of shiftDates(from, to)) {
+    const day = dayOf(state, date);
+    for (const shift of day.shifts) {
+      scheduled += shift.minutes;
+      if (moments(date, shift)[1] <= now) worked += shift.minutes;
+    }
+    for (const { minutes } of day.extraTime) {
+      extra += minutes;
+      if (new Date(`${date}T00:00:00`).getTime() <= now) worked += minutes;
+    }
+  }
+  return { scheduled, extra, worked, total: scheduled + extra };
+}
+
+export interface DateRange {
+  from: string;
+  to: string;
+}
+
+export function weekOf(date: string, weekStartsOn = 0): DateRange {
+  const from = shiftDateKey(date, -((weekdayOf(date) - weekStartsOn + 7) % 7));
+  return { from, to: shiftDateKey(from, 6) };
+}
+
+/** The weeks that touch a month ("2030-02"). */
+export function weeksOfMonth(month: string, weekStartsOn = 0): DateRange[] {
+  const [year, m] = month.split("-").map(Number);
+  const last = `${month}-${new Date(year, m, 0).getDate()}`;
+  const weeks: DateRange[] = [];
+  let week = weekOf(`${month}-01`, weekStartsOn);
+  while (week.from <= last) {
+    weeks.push(week);
+    week = weekOf(shiftDateKey(week.from, 7), weekStartsOn);
+  }
+  return weeks;
+}
+
+/** Changes, drops (no hours) or puts back one day of a regular shift. The rule itself stays as it is. */
+export function setDay(
+  state: ShiftsState,
+  ruleId: string,
+  date: string,
+  hours: ShiftHours | "usual" | undefined,
+): ShiftsState {
+  const id = exceptionId(ruleId, date);
+  const rest = state.exceptions.filter((e) => e.id !== id);
+  const rule = state.rules.find((r) => r.id === ruleId);
+  if (hours === "usual" || (hours && rule && sameHours(hours, rule))) return { ...state, exceptions: rest };
+  const exception: ShiftException = { id, ruleId, date, ...(hours && { hours: pickHours(hours) }) };
+  return { ...state, exceptions: [...rest, exception] };
+}
+
+export type RuleInput = ShiftHours & Pick<ShiftRule, "weekday" | "repeat" | "nth">;
+
+export function makeRule(id: string, from: string, input: RuleInput): ShiftRule {
+  return {
+    id,
+    weekday: input.weekday,
+    repeat: input.repeat,
+    ...(input.repeat === "monthly" && { nth: input.nth ?? 1 }),
+    // `from` is in a week with shifts, even when this weekday is already over
+    ...(input.repeat === "biweekly" && { anchor: shiftDateKey(weekOf(from).from, input.weekday) }),
+    from,
+    ...pickHours(input),
+  };
+}
+
+/** The rule that takes over from another one on a date. */
+export function followUp(old: ShiftRule, from: string, input: RuleInput, id: string): ShiftRule {
+  const next = makeRule(id, from, input);
+  if (old.repeat === "biweekly" && next.repeat === "biweekly") {
+    // Stays in the same weeks, also on another weekday
+    next.anchor = shiftDateKey(old.anchor ?? firstOn(old.from, old.weekday), next.weekday - old.weekday);
+  }
+  if (old.until) next.until = old.until;
+  return next;
+}
+
+/** Ends the old rule and starts a new one, so the weeks before `from` stay as they were. */
+export function changeRule(
+  state: ShiftsState,
+  ruleId: string,
+  from: string,
+  input: RuleInput,
+  newId: string,
+): ShiftsState {
+  const old = state.rules.find((r) => r.id === ruleId);
+  if (!old) return state;
+  if (from <= old.from) {
+    const corrected = followUp(old, old.from, input, old.id);
+    return { ...state, rules: state.rules.map((r) => (r.id === ruleId ? corrected : r)) };
+  }
+  const ended = stopRule(state, ruleId, from);
+  return { ...ended, rules: [...ended.rules, followUp(old, from, input, newId)] };
+}
+
+/** No more of these shifts from a date on. */
+export function stopRule(state: ShiftsState, ruleId: string, from: string): ShiftsState {
+  const until = shiftDateKey(from, -1);
+  return {
+    ...state,
+    rules: state.rules.flatMap((r) => {
+      if (r.id !== ruleId) return [r];
+      if (from <= r.from) return [];
+      return [{ ...r, until: r.until && r.until < until ? r.until : until }];
+    }),
+  };
+}
+
+export const addShift = (state: ShiftsState, shift: AddedShift): ShiftsState => ({
+  ...state,
+  added: [...state.added.filter((a) => a.id !== shift.id), shift],
+});
+
+export function formatHours(minutes: number): string {
+  return `${(minutes / 60).toLocaleString(undefined, { maximumFractionDigits: 2 })} h`;
+}
+
+const NTH: Record<number, string> = { 1: "First", 2: "Second", 3: "Third", 4: "Fourth", [-1]: "Last" };
+export const NTH_OPTIONS = [1, 2, 3, 4, -1].map((value) => ({ value, label: NTH[value] }));
+
+/** "Every other Friday" */
+export function describeRepeat({ weekday, repeat, nth }: Pick<ShiftRule, "weekday" | "repeat" | "nth">): string {
+  const day = weekdayName(weekday, "long");
+  if (repeat === "weekly") return `Every ${day}`;
+  if (repeat === "biweekly") return `Every other ${day}`;
+  return `${NTH[nth ?? 1]} ${day} of the month`;
+}
+
+export const formatRange = ({ from, to }: DateRange) =>
+  from === to ? shortDate(from) : `${shortDate(from)} – ${shortDate(to)}`;

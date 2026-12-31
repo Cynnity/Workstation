@@ -15,6 +15,18 @@ export interface Release {
  */
 export const RELEASES: Release[] = [
   {
+    version: "1.4.0",
+    date: "2026-12-31",
+    title: "Your shifts and paydays",
+    changes: [
+      ["new", "A Shifts tab in Budget: regular shifts every week, every other week or once a month"],
+      ["new", "Tap a day to drop a shift, change its hours, add one or add extra time"],
+      ["new", "Time off, lasting schedule changes, and a warning when a week gets longer than you want"],
+      ["new", "An estimate for every payday, which learns your take-home pay from what you enter"],
+      ["new", "Use the month’s paydays as your income in the budget"],
+    ],
+  },
+  {
     version: "1.3.0",
     date: "2026-12-31",
     title: "Backups that make themselves",

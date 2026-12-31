@@ -35,6 +35,7 @@ import {
 } from "@/lib/liveApis";
 import { useAnimeShows } from "@/hooks/useAnimeShows";
 import { useBudgetState } from "@/hooks/useBudgetState";
+import { useShifts } from "@/hooks/useShifts";
 import { useFocusTimer } from "@/hooks/useFocusTimer";
 import { useCardCollection } from "@/hooks/useCardCollection";
 import { useJapanTrip } from "@/hooks/useJapanTrip";
@@ -214,6 +215,7 @@ function Workstation() {
   });
 
   const shopping = useShopping();
+  const shifts = useShifts();
 
   const cardCollection = useCardCollection(() => {
     void bumpActivity(1, false);
@@ -329,6 +331,7 @@ function Workstation() {
     workouts.settled &&
     japanTrip.settled &&
     shopping.settled &&
+    shifts.settled &&
     cardCollection.settled &&
     hub.settled &&
     games.settled &&
@@ -710,6 +713,9 @@ function Workstation() {
               ) : activeTab === "budget" ? (
                 <BudgetView
                   key="budget"
+                  budget={budget.state}
+                  shifts={shifts}
+                  onTakeShiftIncome={budget.takeShiftIncome}
                   metrics={budget.metrics}
                   categories={budget.state.categories}
                   expenses={budget.state.expenses}

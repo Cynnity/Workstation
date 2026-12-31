@@ -117,6 +117,7 @@ const SECTIONS: Record<string, string> = {
   "workouts-pro.json": "Workouts",
   "japan-trip.json": "Japan Trip",
   "shopping.json": "Shopping list",
+  "shifts.json": "Shifts",
   "cards.json": "Cards",
   "hub.json": "My Hub",
   "anime.json": "Anime",
