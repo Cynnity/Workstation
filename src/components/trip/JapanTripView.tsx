@@ -168,7 +168,7 @@ export function JapanTripView({
       );
       const text = buildTripFile(state, withNotes);
       const saved = await shareOrDownload(`japan-trip-${getTodayDateKey()}.txt`, text, "text/plain");
-      if (saved) showToast({ message: "Trip exported", detail: "It holds your confirmation codes, so share it with care." });
+      if (saved) showToast({ key: "export", durationMs: 6_000, message: "Trip exported", detail: "It holds your confirmation codes, so share it with care." });
     } catch (error) {
       console.error("Couldn't export the trip", error);
       showToast({ message: "The trip couldn’t be exported" });
