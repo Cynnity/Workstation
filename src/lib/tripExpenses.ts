@@ -1,3 +1,4 @@
+import { fileField } from "@/lib/fileText";
 import type { TripExpense } from "@/types/trip";
 
 /** An expense from a trip file, in the currency it was paid in */
@@ -5,7 +6,8 @@ export type ImportedExpense = Pick<TripExpense, "date" | "title" | "category"> &
   ({ amountJpy: number; amountUsd?: undefined } | { amountUsd: number; amountJpy?: undefined });
 
 const FROM_FILE = "jpx-file-";
-const titleKey = (title: string) => title.trim().toLowerCase();
+/** As it reads in a trip file, so an exported expense is recognised again */
+const titleKey = (title: string) => fileField(title).toLowerCase();
 
 /** Something paid in dollars costs the same dollars when the rate moves. */
 export const expenseYen = (e: Pick<TripExpense, "amountJpy" | "amountUsd">, jpyPerUsd: number): number =>

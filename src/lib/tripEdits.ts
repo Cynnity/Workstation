@@ -1,3 +1,4 @@
+import { fileField } from "@/lib/fileText";
 import type { TripBooking, TripDay, TripStop } from "@/types/trip";
 
 export type StopPatch = Partial<Omit<TripStop, "id" | "visited">>;
@@ -38,7 +39,7 @@ const airports = (b: TripBooking) =>
 
 /** The same flight can get a new number or time, but not another route on that day. */
 const bookingKey = (b: TripBooking) =>
-  [b.type, b.date, airports(b).join() || b.title.trim().toLowerCase()].join("|");
+  [b.type, b.date, airports(b).join() || fileField(b.title).toLowerCase()].join("|");
 
 const filledIn = (b: TripBooking): Partial<TripBooking> =>
   Object.fromEntries(Object.entries(b).filter(([, value]) => value));
@@ -61,11 +62,11 @@ export function mergeBookings(current: TripBooking[], incoming: TripBooking[]): 
 export function keepProgress(current: TripDay[], incoming: TripDay[]): TripDay[] {
   return incoming.map((day) => {
     const before = current.filter((d) => d.date && d.date === day.date);
-    const visited = before.flatMap((d) => d.stops.filter((s) => s.visited).map((s) => s.title));
+    const visited = before.flatMap((d) => d.stops.filter((s) => s.visited).map((s) => fileField(s.title)));
     const lastTrain = day.lastTrain ?? before[0]?.lastTrain;
     return {
       ...day,
-      stops: day.stops.map((s) => (visited.includes(s.title) ? { ...s, visited: true } : s)),
+      stops: day.stops.map((s) => (visited.includes(fileField(s.title)) ? { ...s, visited: true } : s)),
       ...(lastTrain && { lastTrain }),
     };
   });

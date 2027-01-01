@@ -15,6 +15,15 @@ export interface Release {
  */
 export const RELEASES: Release[] = [
   {
+    version: "1.5.0",
+    date: "2027-01-01",
+    title: "Take your trip out, edit it, put it back",
+    changes: [
+      ["new", "Export on the trip’s Plan tab: days, stops, bookings, budget, to-dos, packing and notes in one text file"],
+      ["better", "Importing that file again updates your trip without making copies"],
+    ],
+  },
+  {
     version: "1.4.0",
     date: "2026-12-31",
     title: "Your shifts and paydays",

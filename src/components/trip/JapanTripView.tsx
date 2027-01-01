@@ -10,6 +10,7 @@ import {
   ChevronRight,
   Clock,
   ExternalLink,
+  FileDown,
   FileUp,
   Luggage,
   Map as MapIcon,
@@ -22,6 +23,11 @@ import {
   Wallet,
 } from "lucide-react";
 import { useConfirm } from "@/components/ConfirmDialog";
+import { useToast } from "@/components/ToastProvider";
+import { getTodayDateKey } from "@/config/widgets";
+import { shareOrDownload } from "@/lib/download";
+import { storage } from "@/lib/storage";
+import { buildTripFile } from "@/lib/tripExport";
 import { SectionPage } from "@/components/SectionPage";
 import { SectionTabs, type SectionTab } from "@/components/SectionTabs";
 import { Button } from "@/components/ui/button";
@@ -121,6 +127,7 @@ export function JapanTripView({
   const [geocoding, setGeocoding] = useState(false);
   const clockNow = new Date(useNow(30_000));
   const confirm = useConfirm();
+  const { show: showToast } = useToast();
 
   // The picked day or stop may since have been deleted or replaced by an import
   const selectedDayId = state.days.some((d) => d.id === pickedDayId)
@@ -152,6 +159,21 @@ export function JapanTripView({
   const [addingDay, setAddingDay] = useState(false);
   const [newCity, setNewCity] = useState("");
   const [newDate, setNewDate] = useState("");
+
+  async function handleExport() {
+    try {
+      const own = tasks.filter((t) => t.tag === "Travel" || t.id.startsWith("trip-"));
+      const withNotes = await Promise.all(
+        own.map(async (t) => ({ ...t, note: (await storage.readMarkdown(t.pageId)) ?? "" })),
+      );
+      const text = buildTripFile(state, withNotes);
+      const saved = await shareOrDownload(`japan-trip-${getTodayDateKey()}.txt`, text, "text/plain");
+      if (saved) showToast({ message: "Trip exported", detail: "It holds your confirmation codes, so share it with care." });
+    } catch (error) {
+      console.error("Couldn't export the trip", error);
+      showToast({ message: "The trip couldn’t be exported" });
+    }
+  }
 
   function toggleDayCollapse(id: string) {
     setCollapsedDays((prev) => ({ ...prev, [id]: !prev[id] }));
@@ -264,10 +286,22 @@ export function JapanTripView({
           </button>
 
           {subTab === "itinerary" && (
-            <Button variant="accent" size="sm" onClick={() => setImportOpen(true)} className="h-8">
-              <FileUp className="h-3.5 w-3.5" />
-              Import
-            </Button>
+            <>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => void handleExport()}
+                title="Save the trip as a text file you can edit and import again"
+                className="h-8"
+              >
+                <FileDown className="h-3.5 w-3.5" />
+                Export
+              </Button>
+              <Button variant="accent" size="sm" onClick={() => setImportOpen(true)} className="h-8">
+                <FileUp className="h-3.5 w-3.5" />
+                Import
+              </Button>
+            </>
           )}
         </div>
       </div>

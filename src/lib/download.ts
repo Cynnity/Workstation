@@ -14,11 +14,11 @@ export function downloadTextFile(
 }
 
 /**
- * Hands a calendar file to the phone's share sheet, where a home screen app can't
- * open downloads by itself, and downloads it elsewhere. False when it was cancelled.
+ * Hands a file to the phone's share sheet, where a home screen app can't open
+ * downloads by itself, and downloads it elsewhere. False when it was cancelled.
  */
-export async function saveCalendarFile(fileName: string, contents: string): Promise<boolean> {
-  const file = new File([contents], fileName, { type: "text/calendar" });
+export async function shareOrDownload(fileName: string, contents: string, type: string): Promise<boolean> {
+  const file = new File([contents], fileName, { type });
   if (matchMedia("(pointer: coarse)").matches && navigator.canShare?.({ files: [file] })) {
     try {
       await navigator.share({ files: [file] });
@@ -27,6 +27,9 @@ export async function saveCalendarFile(fileName: string, contents: string): Prom
       if (error instanceof DOMException && error.name === "AbortError") return false;
     }
   }
-  downloadTextFile(fileName, contents, "text/calendar;charset=utf-8");
+  downloadTextFile(fileName, contents, `${type};charset=utf-8`);
   return true;
 }
+
+export const saveCalendarFile = (fileName: string, contents: string) =>
+  shareOrDownload(fileName, contents, "text/calendar");

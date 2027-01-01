@@ -259,6 +259,9 @@ const names = (titles: string[]) =>
   titles.slice(0, 3).join(", ") +
   (titles.length > 3 ? ` and ${titles.length - 3} more` : "");
 
+/** The export writes line breaks as "\n" */
+const withBreaks = (text: string) => text.replace(/\\n/g, "\n");
+
 function parseBooking(line: string): TripBooking | null {
   const [, type = "", title = "", confirmation = "", date = "", time = "", endDate = "", notes = "", nameJa = "", addressJa = "", seat = "", status = ""] =
     line.split("|").map((p) => p.trim());
@@ -273,9 +276,9 @@ function parseBooking(line: string): TripBooking | null {
     ...(parseTripDate(endDate) && { endDate: parseTripDate(endDate) }),
     ...(seat && { seat }),
     ...(/^not booked/i.test(status) && { pending: true }),
-    ...(notes && { notes }),
+    ...(notes && { notes: withBreaks(notes) }),
     ...(nameJa && { nameJa }),
-    ...(addressJa && { addressJa }),
+    ...(addressJa && { addressJa: withBreaks(addressJa) }),
   };
 }
 
@@ -461,10 +464,10 @@ export function parseTripTxt(rawText: string): ParsedTripResult {
         costJpy: parseCostJpy(rawCost),
         lat: coords[0],
         lng: coords[1],
-        notes: rawNotes || undefined,
+        notes: withBreaks(rawNotes) || undefined,
         visited: false,
         ...(nameJa && { nameJa }),
-        ...(addressJa && { addressJa }),
+        ...(addressJa && { addressJa: withBreaks(addressJa) }),
       };
       targetDay.stops.push(stop);
       continue;

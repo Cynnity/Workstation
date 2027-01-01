@@ -4,6 +4,7 @@ import { useUndo } from "@/components/ToastProvider";
 import { usePersistedState } from "@/hooks/usePersistedState";
 import { mergeDueItems, type DueItem } from "@/lib/canvasImport";
 import { useTimeZone, withLocalWhen } from "@/lib/dueTime";
+import { fileField } from "@/lib/fileText";
 import { makeId } from "@/lib/id";
 import { plainTextToMarkdown } from "@/lib/plainText";
 import { patchTask, resetChecklist } from "@/lib/recurrence";
@@ -241,7 +242,8 @@ export function useModuleRecords(onLogActivity?: () => void) {
           .filter((t) => known.has(t.id) && t.details)
           .map(async (t) => {
             const note = (await storage.readMarkdown(t.id)) ?? "";
-            if (note.includes(t.details)) return;
+            // An exported trip file has the whole note on one line
+            if (note.includes(t.details) || fileField(note).includes(t.details)) return;
             before.set(t.id, note);
             await storage.writeMarkdown(t.id, [note.trim(), t.details].filter(Boolean).join("\n\n"));
           }),
