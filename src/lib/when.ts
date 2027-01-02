@@ -11,6 +11,10 @@ export function daysBetween(from: string, to: string): number {
   return Math.round((utc(to) - utc(from)) / 86_400_000);
 }
 
+/** `formatDay` inside a sentence: "due tomorrow", "due Friday" */
+export const dayInText = (dateKey: string, today = getTodayDateKey()) =>
+  formatDay(dateKey, today).replace(/^(To|Yes)/, (start) => start.toLowerCase());
+
 /** "Today", "Tomorrow", "Friday", or "Jan 15" */
 export function formatDay(dateKey: string, today = getTodayDateKey()): string {
   const away = daysBetween(today, dateKey);

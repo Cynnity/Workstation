@@ -28,6 +28,8 @@ type Toast = ToastOptions & { id: string };
 
 interface ToastApi {
   show: (toast: ToastOptions) => void;
+  /** Takes away the toast with this key */
+  hide: (key: string) => void;
   undo: (what: string, onUndo: () => void) => void;
 }
 
@@ -81,6 +83,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const api = useMemo<ToastApi>(
     () => ({
       show,
+      hide: (key) => setToasts((prev) => prev.filter((t) => t.key !== key)),
       undo: (what, onUndo) =>
         show({
           key: "undo",

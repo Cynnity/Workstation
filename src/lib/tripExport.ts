@@ -1,4 +1,4 @@
-import { idFor } from "@/lib/canvasImport";
+import { idFor, TRIP_PREFIX } from "@/lib/canvasImport";
 import { fileField, fileText } from "@/lib/fileText";
 import type { JapanTripState } from "@/types/trip";
 
@@ -100,7 +100,7 @@ export function buildTripFile(trip: JapanTripState, tasks: TripFileTask[]): stri
   }
 
   // A to-do is recognised by its title, so one that was added or renamed by hand would be doubled
-  const ours = (t: TripFileTask) => t.id === idFor(fileField(t.title), "trip-");
+  const ours = (t: TripFileTask) => t.id === idFor(fileField(t.title), TRIP_PREFIX);
   const taskLine = (t: TripFileTask) => row("TASK", t.date, t.time, t.title, t.note);
   sections.push(tasks.filter(ours).map(taskLine));
   const own = tasks.filter((t) => t.tag === "Travel" && !ours(t));

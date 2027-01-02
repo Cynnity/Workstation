@@ -9,6 +9,7 @@ import {
   Dumbbell,
   Flame,
   GraduationCap,
+  History,
   Layers,
   MapPin,
   Play,
@@ -18,6 +19,7 @@ import {
   Tv,
   Wallet,
 } from "lucide-react";
+import { leftovers } from "@/lib/dayPlan";
 import { Button } from "@/components/ui/button";
 import { AnimatedNumber } from "@/components/AnimatedNumber";
 import type { DueCards } from "@/components/flashcards/FlashcardsWidget";
@@ -63,6 +65,8 @@ interface TodayViewProps {
   activity: Record<string, number>;
   onToggleTask: (task: WorkspaceItem) => void;
   onOpenTask: (id: string) => void;
+  /** Opens the Day view of the planner */
+  onPlanDay: () => void;
   onQuickAdd: () => void;
   onStartWorkout: (template: WorkoutTemplate) => void;
   onOpenTab: (tab: TabId) => void;
@@ -138,11 +142,13 @@ function LinkButton({
 
 function TaskRow({
   task,
+  today,
   late,
   onToggle,
   onOpen,
 }: {
   task: WorkspaceItem;
+  today: string;
   late?: string;
   onToggle: () => void;
   onOpen: () => void;
@@ -184,7 +190,7 @@ function TaskRow({
         <span
           className={`shrink-0 text-[12px] ${late ? "text-danger" : "text-ink-muted"}`}
         >
-          {late ?? taskWhen(task)}
+          {late ?? taskWhen(task, today)}
         </span>
       </button>
     </motion.li>
@@ -224,6 +230,7 @@ export function TodayView({
   activity,
   onToggleTask,
   onOpenTask,
+  onPlanDay,
   onQuickAdd,
   onStartWorkout,
   onOpenTab,
@@ -241,6 +248,7 @@ export function TodayView({
   const now = useNow(60_000);
   const classesToday = classesOn(classes, new Date(now).getDay());
   const agenda = getAgenda(tasks, today);
+  const unfinished = leftovers(tasks, today).length;
   const open = agenda.today.filter((t) => t.status !== "Done").length;
   const bills = getUpcomingBills(budget.recurringBills, today);
   const spentToday = budget.expenses
@@ -336,11 +344,19 @@ export function TodayView({
             icon={CalendarCheck}
             title="Tasks"
             action={
-              <LinkButton onClick={() => onOpenTab("planner")}>
-                Planner
-              </LinkButton>
+              <LinkButton onClick={onPlanDay}>Plan my day</LinkButton>
             }
           >
+            {unfinished > 0 && (
+              <button
+                type="button"
+                onClick={onPlanDay}
+                className="mb-2 flex min-h-10 w-full items-center gap-2.5 rounded-lg bg-[var(--ws-accent-soft)] px-2.5 py-2 text-left text-[13px] text-ink"
+              >
+                <History className="h-4 w-4 shrink-0 text-[var(--ws-accent)]" />
+                {unfinished} {plural(unfinished, "task")} from before {plural(unfinished, "wasn't", "weren't")} finished. Pick a new time.
+              </button>
+            )}
             {agenda.overdue.length > 0 && (
               <>
                 <h3 className="mb-1 px-2.5 text-[12px] font-medium text-danger">
@@ -351,6 +367,7 @@ export function TodayView({
                     <TaskRow
                       key={task.id}
                       task={task}
+                      today={today}
                       late={formatDay(task.date, today)}
                       onToggle={() => onToggleTask(task)}
                       onOpen={() => onOpenTask(task.id)}
@@ -370,6 +387,7 @@ export function TodayView({
                   <TaskRow
                     key={task.id}
                     task={task}
+                    today={today}
                     onToggle={() => onToggleTask(task)}
                     onOpen={() => onOpenTask(task.id)}
                   />

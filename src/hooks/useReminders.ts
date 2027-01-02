@@ -1,7 +1,8 @@
 import { useEffect, useRef } from "react";
 import { useToast } from "@/components/ToastProvider";
+import { getTodayDateKey } from "@/config/widgets";
 import { notify } from "@/lib/notify";
-import { dueReminders } from "@/lib/reminders";
+import { dueReminders, reminderText } from "@/lib/reminders";
 import { claimReminders } from "@/lib/shownReminders";
 import type { WorkspaceItem } from "@/types/records";
 
@@ -26,7 +27,7 @@ export function useReminders(
       if (due.length === 0) return;
       for (const { key, item } of await claimReminders(due)) {
         const title = item.title || "Untitled task";
-        const detail = `Due ${item.date} at ${item.time}`;
+        const detail = reminderText(item, getTodayDateKey());
         show({
           key,
           message: title,

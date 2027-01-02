@@ -1,15 +1,19 @@
 import { useEffect, useMemo, useState } from "react";
 import {
+  CalendarClock,
   CalendarDays,
   LayoutGrid,
   Plus,
   Search,
   Table2,
 } from "lucide-react";
+import { DayView } from "@/components/planner/DayView";
+import { DAY_VIEW, type DayContext } from "@/components/planner/planner";
 import { SectionPage } from "@/components/SectionPage";
 import { SectionTabs, type SectionTab } from "@/components/SectionTabs";
 import { Button } from "@/components/ui/button";
 import { MODULE_SCHEMAS } from "@/lib/workspaceSeed";
+import type { HubClass } from "@/types/hub";
 import type {
   ModuleCollection,
   WorkspaceItem,
@@ -23,7 +27,9 @@ import { StructuredTable } from "./StructuredTable";
 interface ModuleWorkspaceProps {
   collection: ModuleCollection;
   items: WorkspaceItem[];
-  /** Item to open, e.g. from a reminder */
+  /** Adds the Day view, only for the planner */
+  day?: DayContext;
+  /** Item to open, e.g. from a reminder, or `DAY_VIEW` */
   openRequest: string | null;
   onOpenHandled: () => void;
   onCreateItem: (
@@ -43,10 +49,13 @@ const VIEWS: SectionTab<WorkspaceViewMode>[] = [
   { id: "gallery", label: "Gallery", icon: LayoutGrid },
   { id: "table", label: "Table", icon: Table2 },
 ];
+const PLANNER_VIEWS: typeof VIEWS = [{ id: "day", label: "Day", icon: CalendarClock }, ...VIEWS];
+const NO_CLASSES: HubClass[] = [];
 
 export function ModuleWorkspace({
   collection,
   items,
+  day,
   openRequest,
   onOpenHandled,
   onCreateItem,
@@ -63,7 +72,8 @@ export function ModuleWorkspace({
 
   useEffect(() => {
     if (!openRequest) return;
-    setSelectedId(openRequest);
+    if (openRequest === DAY_VIEW) setView("day");
+    else setSelectedId(openRequest);
     onOpenHandled();
   }, [openRequest, onOpenHandled]);
 
@@ -101,10 +111,10 @@ export function ModuleWorkspace({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
           {/* Calendar | Gallery | Table pill switcher */}
-          <SectionTabs label={`${schema.label} views`} tabs={VIEWS} value={view} onChange={setView} />
+          <SectionTabs label={`${schema.label} views`} tabs={day ? PLANNER_VIEWS : VIEWS} value={view} onChange={setView} />
         </div>
 
-        <div className="flex w-full items-center gap-2 sm:w-auto">
+        <div className={view === "day" ? "hidden" : "flex w-full items-center gap-2 sm:w-auto"}>
           <div className="relative flex-1 sm:flex-none">
             <Search className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-ink-muted" />
             <input
@@ -124,7 +134,7 @@ export function ModuleWorkspace({
       </div>
 
       {/* Tag filter pills */}
-      <div className="flex flex-wrap items-center gap-1.5">
+      <div className={view === "day" ? "hidden" : "flex flex-wrap items-center gap-1.5"}>
         <button
           type="button"
           onClick={() => setActiveTag(null)}
@@ -163,6 +173,9 @@ export function ModuleWorkspace({
       </div>
 
       {/* Active View */}
+      {view === "day" && day && (
+        <DayView {...day} tasks={items} onUpdateItem={onUpdateItem} onOpenNote={(item) => setSelectedId(item.id)} onNewTask={handleCreate} />
+      )}
       {view === "calendar" && (
         <CalendarGrid
           items={filteredItems}
@@ -195,6 +208,7 @@ export function ModuleWorkspace({
       <NoteDrawer
         item={selectedItem}
         schema={schema}
+        classes={day?.classes ?? NO_CLASSES}
         onClose={() => setSelectedId(null)}
         onUpdateItem={onUpdateItem}
         onDeleteItem={onDeleteItem}

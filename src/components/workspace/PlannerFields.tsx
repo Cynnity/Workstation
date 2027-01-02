@@ -1,8 +1,13 @@
 import { useState } from "react";
+import { lengthOptions } from "@/components/planner/planner";
+import { Button } from "@/components/ui/button";
+import { classFor, formatLength, isDeadline, lengthOf } from "@/lib/dayPlan";
 import { schoolClock } from "@/lib/dueTime";
 import { requestNotifications } from "@/lib/notify";
 import { REPEAT_LABELS } from "@/lib/recurrence";
 import { REMINDER_OPTIONS } from "@/lib/reminders";
+import { dateAndTime } from "@/lib/when";
+import type { HubClass } from "@/types/hub";
 import type { RepeatRule, WorkspaceItem } from "@/types/records";
 
 const FIELD =
@@ -12,16 +17,18 @@ const LABEL =
 
 interface PlannerFieldsProps {
   item: WorkspaceItem;
-  onChange: (
-    patch: Partial<Pick<WorkspaceItem, "time" | "remindBefore" | "repeat">>,
-  ) => void;
+  classes: HubClass[];
+  onChange: (patch: Partial<WorkspaceItem>) => void;
 }
 
-/** Time, reminder and repeat rule of a planner task. */
-export function PlannerFields({ item, onChange }: PlannerFieldsProps) {
+/** Time, reminder, repeat rule and plan of a planner task. */
+export function PlannerFields({ item, classes, onChange }: PlannerFieldsProps) {
   const [blocked, setBlocked] = useState(false);
   const there = schoolClock(item);
-  const hasReminder = item.time && item.remindBefore !== undefined;
+  const start = item.time ?? (isDeadline(item) ? undefined : item.plannedAt);
+  const hasReminder = start && item.remindBefore !== undefined;
+  const schoolwork = classes.length > 0 && (item.tag === "School" || isDeadline(item));
+  const course = classFor(item, classes);
 
   return (
     <>
@@ -51,11 +58,42 @@ export function PlannerFields({ item, onChange }: PlannerFieldsProps) {
           ))}
         </select>
       </label>
+      <label className={`space-y-1 ${schoolwork ? "" : "col-span-2"}`}>
+        <span className={LABEL}>Length</span>
+        <select
+          value={lengthOf(item)}
+          onChange={(e) => onChange({ minutes: Number(e.target.value) })}
+          className={FIELD}
+        >
+          {lengthOptions(lengthOf(item)).map((m) => (
+            <option key={m} value={m}>
+              {formatLength(m)}
+            </option>
+          ))}
+        </select>
+      </label>
+      {schoolwork && (
+        <label className="space-y-1">
+          <span className={LABEL}>Class</span>
+          <select
+            value={course?.id ?? ""}
+            onChange={(e) => onChange({ classId: e.target.value })}
+            className={FIELD}
+          >
+            {!course && <option value="">Pick a class</option>}
+            {classes.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
       <label className="col-span-2 space-y-1">
         <span className={LABEL}>Reminder</span>
         <select
           value={item.remindBefore ?? ""}
-          disabled={!item.time}
+          disabled={!start}
           onChange={(e) => {
             const remindBefore =
               e.target.value === "" ? undefined : Number(e.target.value);
@@ -66,7 +104,7 @@ export function PlannerFields({ item, onChange }: PlannerFieldsProps) {
           }}
           className={FIELD}
         >
-          <option value="">{item.time ? "None" : "Set a time first"}</option>
+          <option value="">{start ? "None" : "Set a time first"}</option>
           {REMINDER_OPTIONS.map((o) => (
             <option key={o.minutes} value={o.minutes}>
               {o.label}
@@ -74,6 +112,14 @@ export function PlannerFields({ item, onChange }: PlannerFieldsProps) {
           ))}
         </select>
       </label>
+      {item.plannedAt && (
+        <p className="col-span-2 flex items-center justify-between gap-2 text-[12px] text-ink-soft">
+          Planned for {dateAndTime(item.plannedAt)}
+          <Button variant="ghost" size="sm" onClick={() => onChange({ plannedAt: undefined })}>
+            Clear
+          </Button>
+        </p>
+      )}
       {there && <p className="col-span-2 text-[12px] text-ink-soft">Due {there}, shown in your local time.</p>}
       {(hasReminder || item.repeat) && (
         <p className="col-span-2 text-[11px] leading-relaxed text-ink-muted">

@@ -1,3 +1,5 @@
+import { isDeadline } from "@/lib/dayPlan";
+import { dayInText, formatClock } from "@/lib/when";
 import type { WorkspaceItem } from "@/types/records";
 
 export const REMINDER_OPTIONS = [
@@ -17,9 +19,20 @@ export interface DueReminder {
   item: WorkspaceItem;
 }
 
+/** Schoolwork reminds you of when it's due, your own tasks of when you planned them. */
+const planOf = (item: WorkspaceItem) => (isDeadline(item) ? undefined : item.plannedAt);
+
+export function reminderText(item: WorkspaceItem, today: string): string {
+  const planned = planOf(item);
+  if (planned) return `Planned for ${dayInText(planned.slice(0, 10), today)}, ${formatClock(planned.slice(11))}`;
+  return `Due ${dayInText(item.date, today)}${item.time ? `, ${formatClock(item.time)}` : ""}`;
+}
+
 export function reminderAt(item: WorkspaceItem): number | null {
-  if (item.remindBefore === undefined || !item.time) return null;
-  const due = new Date(`${item.date}T${item.time}:00`).getTime();
+  const planned = planOf(item);
+  const start = planned ?? (item.time && `${item.date}T${item.time}`);
+  if (item.remindBefore === undefined || !start) return null;
+  const due = new Date(`${start}:00`).getTime();
   return Number.isNaN(due) ? null : due - item.remindBefore * 60_000;
 }
 

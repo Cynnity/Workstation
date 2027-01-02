@@ -67,6 +67,12 @@ export function useFocusTimer(onComplete?: () => void) {
     setSecondsLeft(minutes * 60);
   }, []);
 
+  const start = useCallback((minutes: number) => {
+    setPresetMinutes(minutes);
+    setSecondsLeft(minutes * 60);
+    setEndsAt(Date.now() + minutes * 60_000);
+  }, []);
+
   const totalSeconds = presetMinutes * 60;
   const isDirty = running || secondsLeft < totalSeconds;
 
@@ -80,6 +86,8 @@ export function useFocusTimer(onComplete?: () => void) {
     toggle,
     reset,
     selectPreset,
+    /** Begins right away with this length */
+    start,
   };
 }
 

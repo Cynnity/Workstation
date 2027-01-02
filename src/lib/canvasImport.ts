@@ -15,6 +15,9 @@ export interface DueItem {
 
 const PREFIX = "canvas-";
 export const isFromCanvas = (item: { id: string }) => item.id.startsWith(PREFIX);
+export const TRIP_PREFIX = "trip-";
+/** Importing the trip file again sets its date and time back */
+export const isFromTrip = (item: { id: string }) => item.id.startsWith(TRIP_PREFIX);
 
 const unescape = (text: string) =>
   text.replace(/\\([nN,;\\])/g, (_, c: string) => (/n/i.test(c) ? "\n" : c));

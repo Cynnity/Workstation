@@ -16,7 +16,9 @@ import { TABS } from "@/config/tabs";
 import { ACCENT_PRESETS } from "@/config/widgets";
 import { completeDropboxPkceIfPresent } from "@/lib/dropbox";
 import { COMMAND_KEY_LABEL } from "@/lib/platform";
-import { getCurrentTripStatus } from "@/lib/today";
+import { DAY_VIEW } from "@/components/planner/planner";
+import { formatLength } from "@/lib/dayPlan";
+import { getCurrentTripStatus, suggestWorkout } from "@/lib/today";
 import { watchForUpdates } from "@/lib/appUpdate";
 import { coverUrl } from "@/lib/games";
 import { useTheme } from "@/hooks/useTheme";
@@ -24,6 +26,7 @@ import { reviewSummary } from "@/lib/flashcardReview";
 import { searchAll, type Found } from "@/lib/searchAll";
 import type { Habit } from "@/types/life";
 import type { MonthKey } from "@/types/budget";
+import type { HubClass } from "@/types/hub";
 import { completeSpotifySignIn } from "@/lib/spotify";
 import { startAutoSync, syncNow } from "@/lib/sync";
 import {
@@ -39,6 +42,7 @@ import { useAnimeShows } from "@/hooks/useAnimeShows";
 import { useBudgetState } from "@/hooks/useBudgetState";
 import { useFlashcards } from "@/hooks/useFlashcards";
 import { useShifts } from "@/hooks/useShifts";
+import { useDayHours } from "@/hooks/useDayHours";
 import { useFocusTimer } from "@/hooks/useFocusTimer";
 import { useCardCollection } from "@/hooks/useCardCollection";
 import { useJapanTrip } from "@/hooks/useJapanTrip";
@@ -223,6 +227,7 @@ function Workstation() {
 
   const shopping = useShopping();
   const shifts = useShifts();
+  const dayHours = useDayHours();
   const flashcards = useFlashcards(() => {
     void bumpActivity(1, false);
   });
@@ -350,6 +355,7 @@ function Workstation() {
     japanTrip.settled &&
     shopping.settled &&
     shifts.settled &&
+    dayHours.settled &&
     flashcards.settled &&
     cardCollection.settled &&
     hub.settled &&
@@ -424,6 +430,24 @@ function Workstation() {
   function openFlashcards(id?: string) {
     handleSelectTab("flashcards");
     if (id) setOpenRequest({ tab: "flashcards", id });
+  }
+
+  function startStudying(minutes: number, course?: HubClass) {
+    timer.start(minutes);
+    const folder = course && flashcards.folders.find((f) => f.classId === course.id);
+    if (folder) openFlashcards(folder.id);
+    showToast({
+      key: "study",
+      message: `Timer started for ${formatLength(minutes)}`,
+      detail: course && !folder ? `There's no flashcards folder for ${course.name} yet.` : undefined,
+      durationMs: 6_000,
+    });
+  }
+  /** Goes on with the one that's open, or starts the one that is next */
+  function startWorkout() {
+    const next = suggestWorkout(workouts.state.templates, workouts.state.history);
+    if (!workouts.state.activeSession && next) workouts.startTemplate(next);
+    handleSelectTab("workouts");
   }
 
   const search = (text: string) =>
@@ -726,6 +750,7 @@ function Workstation() {
                     if (!finished) void bumpActivity(1, false);
                   }}
                   onOpenTask={openTask}
+                  onPlanDay={() => openTask(DAY_VIEW)}
                   onQuickAdd={() => setCommandOpen(true)}
                   onStartWorkout={(template) => {
                     workouts.startTemplate(template);
@@ -821,6 +846,17 @@ function Workstation() {
                   key={activeTab}
                   collection={activeTab}
                   items={records.byCollection[activeTab]}
+                  day={
+                    activeTab === "planner"
+                      ? {
+                          classes: hub.classes,
+                          shifts: shifts.state,
+                          dayHours,
+                          onStudy: startStudying,
+                          onWorkout: startWorkout,
+                        }
+                      : undefined
+                  }
                   openRequest={openRequest?.tab === activeTab ? openRequest.id : null}
                   onOpenHandled={clearOpenRequest}
                   onCreateItem={(overrides) =>

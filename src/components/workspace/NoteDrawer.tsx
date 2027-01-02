@@ -22,11 +22,13 @@ import { storage } from "@/lib/storage";
 import { onFileChange } from "@/lib/sync/fileEvents";
 import { mergeText } from "@/lib/sync/merge";
 import { PlannerFields } from "./PlannerFields";
+import type { HubClass } from "@/types/hub";
 import type { ModuleSchema, WorkspaceItem } from "@/types/records";
 
 interface NoteDrawerProps {
   item: WorkspaceItem | null;
   schema: ModuleSchema;
+  classes: HubClass[];
   onClose: () => void;
   onUpdateItem: (
     id: string,
@@ -43,6 +45,7 @@ interface NoteDrawerProps {
 export function NoteDrawer({
   item,
   schema,
+  classes,
   onClose,
   onUpdateItem,
   onDeleteItem,
@@ -411,6 +414,7 @@ export function NoteDrawer({
                 {schema.collection === "planner" && (
                   <PlannerFields
                     item={item}
+                    classes={classes}
                     onChange={(patch) => onUpdateItem(item.id, patch)}
                   />
                 )}

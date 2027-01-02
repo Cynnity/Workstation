@@ -15,6 +15,20 @@ export interface Release {
  */
 export const RELEASES: Release[] = [
   {
+    version: "1.7.0",
+    date: "2027-01-01",
+    title: "Day planner",
+    changes: [
+      ["new", "Planner has a Day view: your day hour by hour, with classes and shifts already blocked out, and a whole week on a computer"],
+      ["new", "Give a task a time by dragging it, or tap it and pick one. Drag its bottom edge to make it longer"],
+      ["new", "Fill my day finds a time for your waiting tasks, nearest due date first, and shows you the plan before anything changes"],
+      ["new", "Running late moves the rest of today’s tasks by 15 or 30 minutes, around classes and shifts"],
+      ["new", "Tasks you didn’t finish ask for a new time the next day"],
+      ["new", "Start studying from a task to open the timer and that class’s flashcards, or start a workout from a gym task"],
+      ["better", "Planning a task never changes when it’s due"],
+    ],
+  },
+  {
     version: "1.6.0",
     date: "2027-01-01",
     title: "Flashcards",

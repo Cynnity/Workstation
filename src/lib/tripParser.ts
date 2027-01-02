@@ -1,5 +1,5 @@
 import { getTodayDateKey } from "@/config/widgets";
-import { idFor, type DueItem } from "@/lib/canvasImport";
+import { idFor, TRIP_PREFIX, type DueItem } from "@/lib/canvasImport";
 import { makeId } from "@/lib/id";
 import { budgetGroup } from "@/lib/tripBudget";
 import type { ImportedExpense } from "@/lib/tripExpenses";
@@ -379,7 +379,7 @@ export function parseTripTxt(rawText: string): ParsedTripResult {
       const [date = "", time = "", title = "", details = ""] = task[1].split("|").map((p) => p.trim());
       if (title) {
         tasks.push({
-          id: idFor(title, "trip-"),
+          id: idFor(title, TRIP_PREFIX),
           title,
           // The planner has no place for a task without a date
           date: parseTripDate(date) || getTodayDateKey(),

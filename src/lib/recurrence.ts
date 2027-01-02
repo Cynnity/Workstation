@@ -1,3 +1,4 @@
+import { isDeadline } from "@/lib/dayPlan";
 import { withLocalWhen, withMovedDue } from "@/lib/dueTime";
 import type { RepeatRule, WorkspaceItem } from "@/types/records";
 
@@ -80,6 +81,9 @@ export function patchTask(
   if (!stored) return { items };
   const before = withLocalWhen(stored);
   const after = withMovedDue({ ...before, ...patch, updatedAt: now }, before);
+  // A time you type in counts, not the one it was planned for before
+  const retimed = "time" in patch || ("date" in patch && before.time);
+  if (retimed && !("plannedAt" in patch) && !isDeadline(before)) delete after.plannedAt;
   const replace = (next: WorkspaceItem) =>
     items.map((item) => (item.id === id ? next : item));
 
@@ -103,6 +107,7 @@ export function patchTask(
     };
     const created = withMovedDue(next, after);
     delete created.nextId;
+    delete created.plannedAt;
     return { items: [created, ...list], created };
   }
 

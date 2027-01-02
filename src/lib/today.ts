@@ -1,7 +1,8 @@
+import { isDeadline } from "@/lib/dayPlan";
 import { getTodayDateKey } from "@/config/widgets";
 import { topCategoryId } from "@/lib/budget";
 import { schoolClock } from "@/lib/dueTime";
-import { formatClock, shiftDateKey } from "@/lib/when";
+import { dayInText, formatClock, shiftDateKey } from "@/lib/when";
 import type { ExpenseEntry, RecurringBill } from "@/types/budget";
 import type { WorkspaceItem } from "@/types/records";
 import type { TripDay } from "@/types/trip";
@@ -16,15 +17,20 @@ export interface Agenda {
 const isDone = (item: WorkspaceItem) => item.status === "Done";
 
 export function getAgenda(items: WorkspaceItem[], today: string): Agenda {
+  const plannedFor = (i: WorkspaceItem) => i.plannedAt?.slice(0, 10);
+  const isOn = (i: WorkspaceItem, day: string) => i.date === day || plannedFor(i) === day;
+  // Planning your own task for a later day is fine, but a deadline has passed
+  const isOverdue = (i: WorkspaceItem) =>
+    i.date < today && !isDone(i) && (isDeadline(i) || (plannedFor(i) ?? "") < today);
   // Tasks without a time come after timed ones, finished ones last
   const key = (i: WorkspaceItem) =>
-    `${isDone(i) ? 1 : 0} ${i.date} ${i.time ?? "99:99"} ${i.title}`;
+    `${isDone(i) ? 1 : 0} ${i.plannedAt ?? `${i.date}T${i.time ?? "99:99"}`} ${i.title}`;
   const sorted = [...items].sort((a, b) => key(a).localeCompare(key(b)));
   const tomorrowKey = shiftDateKey(today, 1);
   return {
-    overdue: sorted.filter((i) => i.date < today && !isDone(i)),
-    today: sorted.filter((i) => i.date === today),
-    tomorrow: sorted.filter((i) => i.date === tomorrowKey && !isDone(i)),
+    overdue: sorted.filter(isOverdue),
+    today: sorted.filter((i) => isOn(i, today) && !isOverdue(i)),
+    tomorrow: sorted.filter((i) => isOn(i, tomorrowKey) && !isDone(i) && !isOn(i, today) && !isOverdue(i)),
   };
 }
 
@@ -191,7 +197,12 @@ export function greeting(hour: number): string {
   return hour < 18 ? "Good afternoon" : "Good evening";
 }
 
-export function taskWhen(item: WorkspaceItem): string {
+/** The time to show on `today`: when it's planned, else its own. */
+export function taskWhen(item: WorkspaceItem, today: string): string {
+  if (item.plannedAt?.startsWith(today)) {
+    const time = formatClock(item.plannedAt.slice(11));
+    return item.date === today ? time : `${time}, due ${dayInText(item.date, today)}`;
+  }
   if (!item.time) return "";
   const there = schoolClock(item);
   return formatClock(item.time) + (there ? ` (${there})` : "");
