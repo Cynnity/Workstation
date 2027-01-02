@@ -162,6 +162,14 @@ export const WIDGET_CATALOG: Record<WidgetType, WidgetDefinition> = {
     defaultSize: "1x1",
     allowedSizes: ["1x1", "2x1"],
   },
+  rpg: {
+    type: "rpg",
+    title: "Life RPG",
+    category: "Retention",
+    description: "Your level, and today's quests.",
+    defaultSize: "2x1",
+    allowedSizes: ["1x1", "2x1"],
+  },
   "quick-capture": {
     type: "quick-capture",
     title: "Quick Capture",

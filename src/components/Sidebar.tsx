@@ -10,7 +10,7 @@ import {
   X,
 } from "lucide-react";
 import { APP_VERSION } from "@/config/changelog";
-import { TAB_ORDER, TABS } from "@/config/tabs";
+import { TABS } from "@/config/tabs";
 import { useFocusTrap } from "@/hooks/useFocusTrap";
 import { COMMAND_KEY_LABEL } from "@/lib/platform";
 import { useSyncStatus } from "@/hooks/useSyncStatus";
@@ -32,6 +32,8 @@ const SYNC_BADGES: Record<
 
 interface SidebarProps {
   activeTab: TabId;
+  /** The ones there are, without what was turned off */
+  tabs: TabId[];
   activeFocusMode: FocusModeConfig;
   collapsed: boolean;
   mobileOpen: boolean;
@@ -52,6 +54,7 @@ const SPRING = {
 
 function SidebarInner({
   activeTab,
+  tabs,
   activeFocusMode,
   collapsed,
   isMobile,
@@ -63,6 +66,8 @@ function SidebarInner({
   onOpenWhatsNew,
 }: {
   activeTab: TabId;
+  /** The ones there are, without what was turned off */
+  tabs: TabId[];
   activeFocusMode: FocusModeConfig;
   collapsed: boolean;
   isMobile: boolean;
@@ -73,10 +78,10 @@ function SidebarInner({
   onOpenSync: () => void;
   onOpenWhatsNew: () => void;
 }) {
-  const visibleTabs = TAB_ORDER.filter((id) =>
+  const visibleTabs = tabs.filter((id) =>
     activeFocusMode.visibleTabs.includes(id),
   );
-  const hiddenCount = TAB_ORDER.length - visibleTabs.length;
+  const hiddenCount = tabs.length - visibleTabs.length;
   const sync = useSyncStatus();
   const badge = SYNC_BADGES[sync.phase];
   const compact = !isMobile && collapsed;
@@ -360,6 +365,7 @@ function SidebarInner({
 
 export function Sidebar({
   activeTab,
+  tabs,
   activeFocusMode,
   collapsed,
   mobileOpen,
@@ -393,6 +399,7 @@ export function Sidebar({
       >
         <SidebarInner
           activeTab={activeTab}
+          tabs={tabs}
           activeFocusMode={activeFocusMode}
           collapsed={collapsed}
           isMobile={false}
@@ -434,6 +441,7 @@ export function Sidebar({
             >
               <SidebarInner
                 activeTab={activeTab}
+                tabs={tabs}
                 activeFocusMode={activeFocusMode}
                 collapsed={false}
                 isMobile={true}

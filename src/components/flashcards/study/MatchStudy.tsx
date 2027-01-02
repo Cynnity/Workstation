@@ -38,7 +38,6 @@ export function MatchStudy({ flashcards, set, cards, onExit }: StudyProps) {
 
   function pick(tile: Tile) {
     if (miss || gone.includes(tile.pair)) return;
-    studied();
     if (!picked) return setPicked(tile);
     setPicked(null);
     if (picked.key === tile.key) return;
@@ -47,6 +46,7 @@ export function MatchStudy({ flashcards, set, cards, onExit }: StudyProps) {
       setPenalty((p) => p + PENALTY_MS);
       return;
     }
+    studied();
     const matched = [...gone, tile.pair];
     setGone(matched);
     if (matched.length < pairs) return;

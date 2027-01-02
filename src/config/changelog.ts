@@ -15,6 +15,18 @@ export interface Release {
  */
 export const RELEASES: Release[] = [
   {
+    version: "1.11.0",
+    date: "2027-01-02",
+    title: "Life RPG",
+    changes: [
+      ["new", "Life RPG: one level for everything you do, and five skills for the gym, studying, habits, money and trips"],
+      ["new", "What you did before counts too. There’s a limit per day, and you never lose a level"],
+      ["new", "Three quests a day and three a week, with badges and titles to earn"],
+      ["new", "Turn it off any time under Appearance, at the top"],
+      ["better", "Finished focus timers and the flashcards you study are now kept per day"],
+    ],
+  },
+  {
     version: "1.10.0",
     date: "2027-01-01",
     title: "All trips",

@@ -12,8 +12,8 @@ import { Search } from "lucide-react";
 import { ConfirmProvider, useConfirm } from "@/components/ConfirmDialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
-import { TABS } from "@/config/tabs";
-import { ACCENT_PRESETS } from "@/config/widgets";
+import { TAB_ORDER, TABS } from "@/config/tabs";
+import { ACCENT_PRESETS, WIDGET_LIST } from "@/config/widgets";
 import { completeDropboxPkceIfPresent } from "@/lib/dropbox";
 import { COMMAND_KEY_LABEL } from "@/lib/platform";
 import { DAY_VIEW } from "@/components/planner/planner";
@@ -50,6 +50,9 @@ import { shoppingFor } from "@/lib/shopping";
 import { placeOf } from "@/lib/tripPlace";
 import { tripDates } from "@/lib/trips";
 import { useShelf } from "@/hooks/useShelf";
+import { usePractice } from "@/hooks/usePractice";
+import { useRpg, useRpgFile } from "@/hooks/useRpg";
+import { LevelUp } from "@/components/rpg/LevelUp";
 import { useShopping } from "@/hooks/useShopping";
 import { useTodayKey } from "@/hooks/useNow";
 import { useModuleRecords } from "@/hooks/useModuleRecords";
@@ -108,6 +111,8 @@ const loadHubView = () => import("@/components/hub/HubView");
 const HubView = lazy(() => loadHubView().then((m) => ({ default: m.HubView })));
 const loadFlashcardsView = () => import("@/components/flashcards/FlashcardsView");
 const FlashcardsView = lazy(() => loadFlashcardsView().then((m) => ({ default: m.FlashcardsView })));
+const loadRpgView = () => import("@/components/rpg/RpgView");
+const RpgView = lazy(() => loadRpgView().then((m) => ({ default: m.RpgView })));
 const loadShelfView = () => import("@/components/shelf/ShelfView");
 const ShelfView = lazy(() => loadShelfView().then((m) => ({ default: m.ShelfView })));
 const loadCardsView = () => import("@/components/cards/CardsView");
@@ -158,6 +163,7 @@ function preloadViews() {
     loadTripsView,
     loadCardsView,
     loadShelfView,
+    loadRpgView,
     loadAnimeDialog,
     loadMusicDialog,
     loadHabitDialog,
@@ -186,7 +192,7 @@ function Workstation() {
   const {
     hydrated,
     focusModes,
-    activeFocusMode,
+    activeFocusMode: savedFocusMode,
     activeTab,
     sidebarCollapsed,
     customizing,
@@ -215,8 +221,11 @@ function Workstation() {
     resetCurrentLayout,
   } = useWorkstationState();
 
-  const timer = useFocusTimer(() => {
+  // Filled in below, where the flashcards are known
+  const focusedRef = useRef<(minutes: number, endedAt: number) => void>(() => {});
+  const timer = useFocusTimer((minutes, endedAt) => {
     void bumpActivity(1, true);
+    focusedRef.current(minutes, endedAt);
   });
 
   const budget = useBudgetState(() => {
@@ -241,9 +250,18 @@ function Workstation() {
   });
   const shifts = useShifts();
   const dayHours = useDayHours();
-  const flashcards = useFlashcards(() => {
-    void bumpActivity(1, false);
+  const studiedRef = useRef<(sessionId: string, cards: number) => void>(() => {});
+  const studyingRef = useRef("");
+  const flashcards = useFlashcards((sessionId, cards) => {
+    if (studyingRef.current !== sessionId) void bumpActivity(1, false);
+    studyingRef.current = sessionId;
+    studiedRef.current(sessionId, cards);
   });
+  const practice = usePractice(flashcards.progress.cards, flashcards.settled);
+  useEffect(() => {
+    focusedRef.current = practice.focused;
+    studiedRef.current = practice.studied;
+  }, [practice.focused, practice.studied]);
   const today = useTodayKey();
   const dueCards = useMemo(
     () => ({
@@ -357,6 +375,8 @@ function Workstation() {
     })();
   }, [reloadLiveFeeds, showToast]);
 
+  const rpgFile = useRpgFile();
+
   // Syncing before starter data is in place would mistake it for real edits
   const dataReady =
     hydrated &&
@@ -375,8 +395,41 @@ function Workstation() {
     anime.settled &&
     music.settled &&
     habits.settled &&
-    countdowns.settled;
+    countdowns.settled &&
+    practice.settled &&
+    rpgFile.settled;
   useEffect(() => (dataReady ? startAutoSync() : undefined), [dataReady]);
+
+  const rpg = useRpg(
+    rpgFile,
+    {
+      workouts: workouts.state.history,
+      sessions: practice.sessions,
+      habits: habits.habits,
+      tasks: records.byCollection.planner,
+      trips: trips.open.map((t) => t.trip.state),
+      budget: budget.state,
+      hasCards: flashcards.sets.length > 0,
+    },
+    dataReady,
+  );
+  const activeFocusMode = useMemo(
+    () =>
+      rpg.off
+        ? {
+            ...savedFocusMode,
+            visibleTabs: savedFocusMode.visibleTabs.filter((t) => t !== "rpg"),
+            layout: savedFocusMode.layout.filter((w) => w.type !== "rpg"),
+          }
+        : savedFocusMode,
+    [rpg.off, savedFocusMode],
+  );
+  // It can be turned off on another device while it's open here
+  useEffect(() => {
+    if (dataReady && rpg.off && activeTab === "rpg") setActiveTab("homescreen");
+  }, [dataReady, rpg.off, activeTab, setActiveTab]);
+  const allTabs = TAB_ORDER.filter((t) => !rpg.off || t !== "rpg");
+  const allWidgets = WIDGET_LIST.filter((w) => !rpg.off || w.type !== "rpg");
 
   // On a travel day the app opens on the trip
   const tripOpenedRef = useRef(false);
@@ -601,6 +654,7 @@ function Workstation() {
     <div className="flex h-dvh w-full overflow-hidden text-ink">
       <Sidebar
         activeTab={activeTab}
+        tabs={allTabs}
         activeFocusMode={activeFocusMode}
         collapsed={sidebarCollapsed}
         mobileOpen={mobileMenuOpen}
@@ -653,6 +707,8 @@ function Workstation() {
                 density={density}
                 surface={surface}
                 soundEnabled={soundEnabled}
+                rpgOn={!rpg.off}
+                onToggleRpg={() => rpg.setOff(!rpg.off)}
                 onSetAccentPreset={setAccentPreset}
                 onSetDensity={setDensity}
                 onSetSurface={setSurface}
@@ -702,6 +758,7 @@ function Workstation() {
                     modeSwitcher={modeSwitcher}
                     focusMode={activeFocusMode}
                     customizing={customizing}
+                    widgets={allWidgets}
                     density={density}
                     live={{
                       timer,
@@ -733,6 +790,8 @@ function Workstation() {
                       onOpenGames: () => handleSelectTab("games"),
                       dueCards,
                       onOpenFlashcards: openFlashcards,
+                      rpg,
+                      onOpenRpg: () => handleSelectTab("rpg"),
                       links: hub.links,
                       onOpenHub: () => handleSelectTab("hub"),
                       cardCollection,
@@ -856,6 +915,8 @@ function Workstation() {
                   openRequest={openRequest?.tab === "flashcards" ? openRequest.id : null}
                   onOpenHandled={clearOpenRequest}
                 />
+              ) : activeTab === "rpg" ? (
+                <RpgView key="rpg" rpg={rpg} />
               ) : activeTab === "games" ? (
                 <GamesView key="games" games={games} />
               ) : activeTab === "shelf" ? (
@@ -945,6 +1006,7 @@ function Workstation() {
       </div>
 
       {trips.slots}
+      <LevelUp news={rpg.news} onClose={rpg.closeNews} />
 
       <CommandPalette
         tripCurrency={placeOf(currentTrip.state).currency}
@@ -953,6 +1015,8 @@ function Workstation() {
         focusModes={focusModes}
         activeFocusMode={activeFocusMode}
         activeTab={activeTab}
+        tabs={allTabs}
+        widgets={allWidgets}
         customizing={customizing}
         density={density}
         soundEnabled={soundEnabled}

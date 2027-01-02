@@ -24,8 +24,8 @@ function patchIn<T extends { id: string; updatedAt: number }>(list: T[], id: str
     : [...list, { ...patch, id, updatedAt } as T];
 }
 
-/** Flashcard sets and folders, and what you know of them. `onStudy` runs once per study session. */
-export function useFlashcards(onStudy: () => void) {
+/** Flashcard sets and folders, and what you know of them. `onStudy` runs for every answer, with how many there were in this session. */
+export function useFlashcards(onStudy: (sessionId: string, cards: number) => void) {
   const library = usePersistedState<FlashcardsState>({
     fileName: "flashcards.json",
     createInitial: () => ({ version: 1, updatedAt: 0, folders: [], sets: [] }),

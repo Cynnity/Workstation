@@ -1,4 +1,4 @@
-import { Palette, Volume2, VolumeX } from "lucide-react";
+import { Palette, Swords, Volume2, VolumeX } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Popover,
@@ -30,6 +30,8 @@ interface AppearancePopoverProps {
   density: GridDensity;
   surface: SurfaceStyle;
   soundEnabled: boolean;
+  rpgOn: boolean;
+  onToggleRpg: () => void;
   onSetAccentPreset: (next: AccentPresetId) => void;
   onSetDensity: (next: GridDensity) => void;
   onSetSurface: (next: SurfaceStyle) => void;
@@ -41,6 +43,8 @@ export function AppearancePopover({
   density,
   surface,
   soundEnabled,
+  rpgOn,
+  onToggleRpg,
   onSetAccentPreset,
   onSetDensity,
   onSetSurface,
@@ -195,6 +199,14 @@ export function AppearancePopover({
               onCheckedChange={onToggleSound}
               aria-label="Toggle UI sound ticks"
             />
+          </div>
+
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 text-[12px] text-ink">
+              <Swords className={`h-3.5 w-3.5 ${rpgOn ? "text-[var(--ws-accent)]" : "text-ink-muted"}`} />
+              <span>Life RPG: levels and quests</span>
+            </div>
+            <Switch checked={rpgOn} onCheckedChange={onToggleRpg} aria-label="Life RPG" />
           </div>
         </div>
       </PopoverContent>

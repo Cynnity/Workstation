@@ -24,6 +24,7 @@ export const DEFAULT_FOCUS_MODES: FocusModeConfig[] = [
       { id: "default-cards", type: "cards", size: "1x1" },
       { id: "default-games", type: "games", size: "2x1" },
       { id: "default-flashcards", type: "flashcards", size: "1x1" },
+      { id: "default-rpg", type: "rpg", size: "2x1" },
     ],
   },
   {
@@ -31,7 +32,7 @@ export const DEFAULT_FOCUS_MODES: FocusModeConfig[] = [
     label: "School",
     description: "Classes, tasks, notes and a timer",
     accent: "#5fa8c9",
-    visibleTabs: ["homescreen", "today", "hub", "planner", "journal", "flashcards"],
+    visibleTabs: ["homescreen", "today", "hub", "planner", "journal", "flashcards", "rpg"],
     layout: [
       { id: "school-links", type: "links", size: "2x1" },
       { id: "sch-planner", type: "planner-queue", size: "2x2" },
@@ -42,6 +43,7 @@ export const DEFAULT_FOCUS_MODES: FocusModeConfig[] = [
       { id: "sch-journal", type: "journal-prompt", size: "2x1" },
       { id: "school-habits", type: "habits", size: "2x1" },
       { id: "school-flashcards", type: "flashcards", size: "1x1" },
+      { id: "school-rpg", type: "rpg", size: "2x1" },
     ],
   },
   {
@@ -49,7 +51,7 @@ export const DEFAULT_FOCUS_MODES: FocusModeConfig[] = [
     label: "Chill",
     description: "Anime, music and winding down",
     accent: "#a98fd1",
-    visibleTabs: ["homescreen", "today", "hub", "workouts", "journal", "japan", "cards", "shelf", "games"],
+    visibleTabs: ["homescreen", "today", "hub", "workouts", "journal", "japan", "cards", "shelf", "games", "rpg"],
     layout: [
       { id: "chl-anime", type: "anime", size: "2x2" },
       { id: "chl-spotify", type: "spotify", size: "2x1" },

@@ -3,6 +3,7 @@ import { ArrowRightLeft } from "lucide-react";
 import { FIELD } from "@/components/formStyles";
 import { Button } from "@/components/ui/button";
 import type { Flashcards } from "@/hooks/useFlashcards";
+import { makeId } from "@/lib/id";
 import { stopSpeaking } from "@/lib/speech";
 import type { AnswerSide } from "@/lib/flashcardStudy";
 import type { Flashcard, FlashcardSet } from "@/types/flashcards";
@@ -17,14 +18,15 @@ export interface StudyProps {
   onExit: () => void;
 }
 
-/** Counts a session toward the streak once, at the first answer. Also stops the voice on leaving. */
-export function useSession(flashcards: Flashcards): () => void {
-  const counted = useRef(false);
+/** Call it with every answer, and how many cards that was. Also stops the voice on leaving. */
+export function useSession(flashcards: Flashcards): (cards?: number) => void {
+  const session = useRef({ id: "", cards: 0 });
   useEffect(() => stopSpeaking, []);
-  return () => {
-    if (counted.current) return;
-    counted.current = true;
-    flashcards.onStudy();
+  return (cards = 1) => {
+    const now = session.current;
+    if (!now.id) now.id = makeId("cards");
+    now.cards += cards;
+    flashcards.onStudy(now.id, now.cards);
   };
 }
 

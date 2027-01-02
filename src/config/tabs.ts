@@ -10,6 +10,7 @@ import {
   Library,
   MapPin,
   Sun,
+  Swords,
   Wallet,
 } from "lucide-react";
 import type { TabDefinition, TabId } from "../types/workstation";
@@ -141,6 +142,17 @@ export const TABS: Record<TabId, TabDefinition> = {
     bannerStyle:
       "radial-gradient(ellipse 86% 78% at 18% 20%, rgba(201, 139, 214, 0.32), transparent 62%), radial-gradient(ellipse 72% 86% at 84% 16%, rgba(92, 48, 112, 0.42), transparent 65%), linear-gradient(135deg, #241827 0%, #1c161e 46%, #161417 76%, #141414 100%)",
     bannerTexture: "lines",
+  },
+  rpg: {
+    id: "rpg",
+    label: "Life RPG",
+    shortLabel: "RPG",
+    icon: Swords,
+    subtitle: "Your level, quests and badges",
+    accent: "#9d90ee",
+    bannerStyle:
+      "radial-gradient(ellipse 86% 78% at 18% 20%, rgba(157, 144, 238, 0.32), transparent 62%), radial-gradient(ellipse 72% 86% at 84% 16%, rgba(66, 52, 122, 0.44), transparent 65%), linear-gradient(135deg, #1c1930 0%, #191822 46%, #161518 76%, #141414 100%)",
+    bannerTexture: "dots",
   },
 };
 

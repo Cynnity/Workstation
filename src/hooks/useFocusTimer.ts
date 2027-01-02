@@ -15,7 +15,7 @@ export function formatTime(totalSeconds: number): string {
   return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
 }
 
-export function useFocusTimer(onComplete?: () => void) {
+export function useFocusTimer(onComplete?: (minutes: number, endedAt: number) => void) {
   const [presetMinutes, setPresetMinutes] = useState<number>(25);
   /** Where the timer stands while it is paused */
   const [secondsLeft, setSecondsLeft] = useState<number>(25 * 60);
@@ -37,7 +37,7 @@ export function useFocusTimer(onComplete?: () => void) {
       finished = true;
       setEndsAt(null);
       setSecondsLeft(presetMinutes * 60);
-      onCompleteRef.current?.();
+      onCompleteRef.current?.(presetMinutes, endsAt);
     };
     const id = window.setInterval(tick, 500);
     document.addEventListener("visibilitychange", tick);

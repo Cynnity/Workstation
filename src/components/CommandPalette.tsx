@@ -28,14 +28,15 @@ import {
   CommandShortcut,
 } from "@/components/ui/command";
 import { APP_VERSION } from "@/config/changelog";
-import { TAB_ORDER, TABS } from "@/config/tabs";
-import { ACCENT_PRESETS, WIDGET_LIST } from "@/config/widgets";
+import { TABS } from "@/config/tabs";
+import { ACCENT_PRESETS } from "@/config/widgets";
 import type {
   AccentPresetId,
   FocusModeConfig,
   FocusModeId,
   GridDensity,
   TabId,
+  WidgetDefinition,
   WidgetType,
 } from "@/types/workstation";
 import { parseQuickAdd, type QuickEntry } from "@/lib/quickAdd";
@@ -52,6 +53,9 @@ interface CommandPaletteProps {
   focusModes: FocusModeConfig[];
   activeFocusMode: FocusModeConfig;
   activeTab: TabId;
+  /** The ones there are, without what was turned off */
+  tabs: TabId[];
+  widgets: WidgetDefinition[];
   customizing: boolean;
   density: GridDensity;
   soundEnabled: boolean;
@@ -90,6 +94,8 @@ export function CommandPalette({
   focusModes,
   activeFocusMode,
   activeTab,
+  tabs,
+  widgets,
   customizing,
   density,
   soundEnabled,
@@ -250,7 +256,7 @@ export function CommandPalette({
         <CommandSeparator />
 
         <CommandGroup heading="Go to">
-          {TAB_ORDER.map((tabId) => {
+          {tabs.map((tabId) => {
             const tab = TABS[tabId];
             const isHidden = !activeFocusMode.visibleTabs.includes(tabId);
             return (
@@ -293,7 +299,7 @@ export function CommandPalette({
         <CommandSeparator />
 
         <CommandGroup heading="Add Widget to Homescreen">
-          {WIDGET_LIST.map((widget) => (
+          {widgets.map((widget) => (
             <CommandItem
               key={widget.type}
               onSelect={() =>

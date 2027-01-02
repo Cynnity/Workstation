@@ -132,6 +132,8 @@ const SECTIONS: Record<string, string> = {
   "games.json": "Games",
   "habits.json": "Habits",
   "countdowns.json": "Countdowns",
+  "practice.json": "Focus time and studying",
+  "rpg.json": "Life RPG",
 };
 /** Below this, deleting a few things looks the same as losing them */
 const WORTH_WATCHING = 1000;

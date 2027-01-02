@@ -22,6 +22,7 @@ import {
   Play,
   Repeat,
   RotateCcw,
+  Swords,
   Timer,
   Tv,
   Wallet,
@@ -32,6 +33,8 @@ import { AnimeWidget } from "@/components/anime/AnimeWidget";
 import { LinksWidget } from "@/components/hub/LinksWidget";
 import { FlashcardsWidget, type DueCards } from "@/components/flashcards/FlashcardsWidget";
 import { GamesWidget } from "@/components/games/GamesWidget";
+import { RpgWidget } from "@/components/rpg/RpgWidget";
+import type { Rpg } from "@/hooks/useRpg";
 import type { Games } from "@/hooks/useGames";
 import type { HubLink } from "@/types/hub";
 import { AnimatedNumber } from "@/components/AnimatedNumber";
@@ -93,6 +96,8 @@ export interface LiveWidgetContext {
   dueCards: DueCards;
   /** With an id it opens that, such as today's review */
   onOpenFlashcards: (id?: string) => void;
+  rpg: Rpg;
+  onOpenRpg: () => void;
   links: HubLink[];
   onOpenHub: () => void;
   feedErrors: { weather: boolean; anime: boolean };
@@ -166,6 +171,8 @@ function getWidgetIcon(type: WidgetType) {
       return Gamepad2;
     case "flashcards":
       return Brain;
+    case "rpg":
+      return Swords;
     case "habits":
       return Repeat;
     case "countdowns":
@@ -601,6 +608,9 @@ function WidgetPreviewBody({
           onReview={() => live.onOpenFlashcards("review")}
         />
       );
+
+    case "rpg":
+      return <RpgWidget rpg={live.rpg} wide={size !== "1x1"} onOpen={live.onOpenRpg} />;
 
     case "links":
       return (

@@ -2,10 +2,11 @@ import type { ReactNode } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { LayoutGrid, Plus, RotateCcw, SlidersHorizontal } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { WIDGET_CATALOG, WIDGET_LIST } from "@/config/widgets";
+import { WIDGET_CATALOG } from "@/config/widgets";
 import type {
   FocusModeConfig,
   GridDensity,
+  WidgetDefinition,
   WidgetType,
 } from "@/types/workstation";
 import { WidgetCard, type LiveWidgetContext } from "./WidgetCard";
@@ -15,6 +16,8 @@ interface BentoGridProps {
   modeSwitcher: ReactNode;
   focusMode: FocusModeConfig;
   customizing: boolean;
+  /** The ones that can be added */
+  widgets: WidgetDefinition[];
   density: GridDensity;
   live: LiveWidgetContext;
   onToggleCustomize: () => void;
@@ -35,6 +38,7 @@ export function BentoGrid({
   modeSwitcher,
   focusMode,
   customizing,
+  widgets,
   density,
   live,
   onToggleCustomize,
@@ -131,7 +135,7 @@ export function BentoGrid({
               </div>
 
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
-                {WIDGET_LIST.map((widget) => {
+                {widgets.map((widget) => {
                   const count = layout.filter(
                     (w) => w.type === widget.type,
                   ).length;

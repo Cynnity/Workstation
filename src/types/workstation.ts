@@ -12,7 +12,8 @@ export type TabId =
   | "japan"
   | "cards"
   | "shelf"
-  | "games";
+  | "games"
+  | "rpg";
 
 export type BuiltInFocusModeId = "default" | "school" | "chill";
 export type FocusModeId = BuiltInFocusModeId | (string & {});
@@ -35,6 +36,7 @@ export type WidgetType =
   | "cards"
   | "games"
   | "flashcards"
+  | "rpg"
   | "streak-heatmap";
 
 export type GridDensity = "cozy" | "compact";

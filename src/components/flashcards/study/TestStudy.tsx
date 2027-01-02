@@ -159,7 +159,7 @@ export function TestStudy({ flashcards, set, cards, pictures, onExit }: StudyPro
         onSubmit={(e) => {
           e.preventDefault();
           if (answered < test.length && !asked) return setAsked(true);
-          studied();
+          studied(answered);
           setFinished(true);
           toTop();
         }}
