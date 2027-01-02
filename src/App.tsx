@@ -517,6 +517,11 @@ function Workstation() {
     if (id) setOpenRequest({ tab: "notebooks", id });
   }
 
+  function openShifts() {
+    handleSelectTab("budget");
+    setOpenRequest({ tab: "budget", id: "shifts" });
+  }
+
   function startStudying(minutes: number, course?: HubClass) {
     timer.start(minutes);
     const folder = course && flashcards.folders.find((f) => f.classId === course.id);
@@ -874,6 +879,8 @@ function Workstation() {
               ) : activeTab === "budget" ? (
                 <BudgetView
                   key="budget"
+                  openShifts={openRequest?.tab === "budget"}
+                  onOpened={clearOpenRequest}
                   budget={budget.state}
                   shifts={shifts}
                   onTakeShiftIncome={budget.takeShiftIncome}
@@ -1077,6 +1084,7 @@ function Workstation() {
         onOpenWhatsNew={whatsNew.openIt}
         onAskClaude={() => setAskOpen(true)}
         onOpenQuickExpense={() => setQuickExpenseOpen(true)}
+        onOpenShifts={openShifts}
         onQuickAdd={quickAdd.add}
         expenseCategoryOf={quickAdd.categoryOf}
         search={search}

@@ -356,6 +356,20 @@ body {
   }
 }
 
+/* iOS leaves the padding out of the width of its own date and time boxes, so they
+   stick out over the next column. Without its look they follow the normal rules. */
+@supports (-webkit-touch-callout: none) {
+  input:is([type="date"], [type="time"]) {
+    appearance: none;
+    min-width: 0;
+  }
+  /* Otherwise an empty one is flat, and the text is centered */
+  input::-webkit-date-and-time-value {
+    min-height: 1.5em;
+    text-align: left;
+  }
+}
+
 /* Row actions: hidden until hover with a mouse, always visible on touch */
 @utility reveal-on-hover {
   @media (hover: hover) {

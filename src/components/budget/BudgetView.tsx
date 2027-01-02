@@ -1,6 +1,6 @@
 import { SavingsGoalsCard } from "@/components/budget/SavingsGoalsCard";
 import type { SavingsGoal } from "@/types/budget";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import {
   ArrowLeftRight,
@@ -40,10 +40,13 @@ import { formatDay } from "@/lib/when";
 
 const TABS = [
   { id: "budget", label: "Budget", icon: Wallet },
-  { id: "shifts", label: "Shifts", icon: Clock },
+  { id: "shifts", label: "Shifts and pay", icon: Clock },
 ] as const;
 
 interface BudgetViewProps {
+  /** Opened from somewhere else, straight on the shifts */
+  openShifts: boolean;
+  onOpened: () => void;
   budget: BudgetState;
   shifts: Shifts;
   onTakeShiftIncome: (month: MonthKey, amount: number) => void;
@@ -117,10 +120,17 @@ export function BudgetView({
   onAddGoal,
   onSaveToGoal,
   onDeleteGoal,
+  openShifts,
+  onOpened,
 }: BudgetViewProps) {
   const [pickedCategoryId, setFilterCategoryId] = useState<string | null>(null);
   const [importOpen, setImportOpen] = useState(false);
   const [tab, setTab] = useState<(typeof TABS)[number]["id"]>("budget");
+  useEffect(() => {
+    if (!openShifts) return;
+    setTab("shifts");
+    onOpened();
+  }, [openShifts, onOpened]);
   const confirm = useConfirm();
   // Drops the filter if its category has been deleted
   const filterCat = categories.find((c) => c.id === pickedCategoryId);
@@ -224,6 +234,17 @@ export function BudgetView({
           {/* Hero: Safe to Spend & Daily Pace */}
           <BudgetHero metrics={metrics} onUpdateIncome={onUpdateIncome} />
           <IncomeOffer shifts={shifts.state} month={selectedMonth} budget={budget} onTake={onTakeShiftIncome} quiet />
+          {shifts.state.rules.length === 0 && shifts.state.added.length === 0 && shifts.state.rates.length === 0 && (
+            <button
+              type="button"
+              onClick={() => setTab("shifts")}
+              className="flex w-full items-center gap-3 rounded-2xl border border-dashed border-line/[0.14] px-4 py-3 text-left text-[12.5px] text-ink-soft hover:text-ink"
+            >
+              <Clock className="h-4 w-4 shrink-0 text-[var(--ws-accent)]" />
+              Add your shifts and hourly rate to see what you’ve earned and what each payday should bring in.
+              <ChevronRight className="ml-auto h-4 w-4 shrink-0" />
+            </button>
+          )}
 
           {/* Main 2-column Rocket Money–style grid */}
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">

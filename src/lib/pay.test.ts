@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { BudgetState } from "@/types/budget";
 import type { ShiftsState } from "@/types/shifts";
 import { incomeSource, withShiftIncome } from "./budget";
-import { monthPay, periodOf, periodPay, rateOn, setPaycheck, setRate, takeHomeShare } from "./pay";
+import { earnedIn, monthPay, periodOf, periodPay, rateOn, setPaycheck, setRate, takeHomeShare } from "./pay";
 import { emptyShifts } from "./shifts";
 
 // Every Friday, 8 hours, made-up pay
@@ -87,5 +87,30 @@ describe("the month's income in the budget", () => {
     expect(incomeSource(linked, "2030-02")).toBe("shifts");
     // Typed over it later, here or in an older version of the app
     expect(incomeSource({ ...linked, monthlyIncomeByMonth: { "2030-02": 500 } }, "2030-02")).toBe("typed");
+  });
+});
+
+describe("earned so far", () => {
+  const week = { from: "2030-02-03", to: "2030-02-09" };
+  const at = (moment: string) => new Date(moment).getTime();
+
+  it("counts a shift once it has ended", () => {
+    expect(earnedIn(base(), week, at("2030-02-08T16:59:00"))).toEqual({ amount: 0, beforeTaxes: true });
+    expect(earnedIn(base(), week, at("2030-02-08T17:00:00"))).toEqual({ amount: 80, beforeTaxes: true });
+  });
+
+  it("counts extra time from its own day on", () => {
+    const s = base({ extraTime: [{ id: "x", date: "2030-02-05", minutes: 90 }] });
+    expect(earnedIn(s, week, at("2030-02-04T12:00:00"))?.amount).toBe(0);
+    expect(earnedIn(s, week, at("2030-02-05T12:00:00"))?.amount).toBe(15);
+  });
+
+  it("is take-home once a paycheck is known", () => {
+    const s = setPaycheck(base(), "2030-01-06", { takeHome: 120 });
+    expect(earnedIn(s, week, at("2030-02-10T00:00:00"))).toEqual({ amount: 60, beforeTaxes: false });
+  });
+
+  it("is unknown without an hourly rate", () => {
+    expect(earnedIn(base({ rates: [] }), week)).toBeNull();
   });
 });

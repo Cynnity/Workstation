@@ -133,6 +133,11 @@ export function dayOf(state: ShiftsState, date: string): ShiftDay {
   };
 }
 
+/** A shift counts once it has ended. */
+export const hasEnded = (date: string, hours: ShiftHours, now: number) => moments(date, hours)[1] <= now;
+/** Extra time has no hours, so it counts from the start of its day. */
+export const hasBegun = (date: string, now: number) => new Date(`${date}T00:00:00`).getTime() <= now;
+
 export interface Hours {
   /** All in minutes. Planned shifts, past and coming */
   scheduled: number;
@@ -150,11 +155,11 @@ export function hoursIn(state: ShiftsState, from: string, to: string, now = Date
     const day = dayOf(state, date);
     for (const shift of day.shifts) {
       scheduled += shift.minutes;
-      if (moments(date, shift)[1] <= now) worked += shift.minutes;
+      if (hasEnded(date, shift, now)) worked += shift.minutes;
     }
     for (const { minutes } of day.extraTime) {
       extra += minutes;
-      if (new Date(`${date}T00:00:00`).getTime() <= now) worked += minutes;
+      if (hasBegun(date, now)) worked += minutes;
     }
   }
   return { scheduled, extra, worked, total: scheduled + extra };

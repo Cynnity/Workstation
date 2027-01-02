@@ -15,6 +15,16 @@ export interface Release {
  */
 export const RELEASES: Release[] = [
   {
+    version: "1.15.1",
+    date: "2027-01-02",
+    title: "Shifts and pay, easier to find",
+    changes: [
+      ["new", "Shifts and pay in Budget shows what you’ve earned so far this week and this pay period"],
+      ["better", "Search finds Shifts and pay, and Budget points to it until you’ve set it up"],
+      ["fixed", "Date and time boxes no longer overlap the box next to them on iPhone"],
+    ],
+  },
+  {
     version: "1.15.0",
     date: "2027-01-02",
     title: "Tick off your bills",

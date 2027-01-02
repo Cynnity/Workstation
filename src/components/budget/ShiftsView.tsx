@@ -6,7 +6,8 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useNow, useTodayKey } from "@/hooks/useNow";
 import type { Shifts } from "@/hooks/useShifts";
-import { periodOf } from "@/lib/pay";
+import { formatCurrency } from "@/lib/budget";
+import { earnedIn, periodOf } from "@/lib/pay";
 import { describeRepeat, formatHours, formatRange, hoursIn, weekOf, weeksOfMonth, type DateRange } from "@/lib/shifts";
 import { shortDate } from "@/lib/when";
 import type { BudgetState, MonthKey } from "@/types/budget";
@@ -172,6 +173,7 @@ export function ShiftsView({
 
 function HoursTile({ title, range, shifts, now }: { title: string; range: DateRange; shifts: Shifts; now: number }) {
   const hours = hoursIn(shifts.state, range.from, range.to, now);
+  const earned = earnedIn(shifts.state, range, now);
   return (
     <section className="rounded-2xl border border-line/[0.08] bg-card p-4">
       <div className="flex flex-wrap justify-between gap-x-2 text-[12px]">
@@ -183,6 +185,12 @@ function HoursTile({ title, range, shifts, now }: { title: string; range: DateRa
         scheduled, {formatHours(hours.worked)} worked so far
         {hours.extra > 0 && ` with ${formatHours(hours.extra)} extra`}
       </p>
+      {earned && (
+        <p className="mt-2 text-[12.5px] text-ink">
+          <span className="font-medium">{formatCurrency(earned.amount, true)}</span> earned so far,{" "}
+          {earned.beforeTaxes ? "before taxes" : "take-home estimate"}
+        </p>
+      )}
     </section>
   );
 }

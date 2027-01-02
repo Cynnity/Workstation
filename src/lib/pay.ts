@@ -1,5 +1,5 @@
 import type { Paycheck, PayPeriods, ShiftsState } from "@/types/shifts";
-import { dayOf, shiftDates, type DateRange } from "./shifts";
+import { dayOf, hasBegun, hasEnded, shiftDates, type DateRange } from "./shifts";
 import { daysBetween, shiftDateKey } from "./when";
 
 export interface PayPeriod extends DateRange {
@@ -44,11 +44,13 @@ export function setRate(state: ShiftsState, hourly: number, from: string): Shift
   return { ...state, rates: [...state.rates.filter((r) => r.from !== from), { id, from, hourly }] };
 }
 
-function grossIn(state: ShiftsState, { from, to }: DateRange): number {
+/** With `now`, only what has been worked by then. */
+function grossIn(state: ShiftsState, { from, to }: DateRange, now = Infinity): number {
   let sum = 0;
   for (const date of shiftDates(from, to)) {
     const { shifts, extraTime } = dayOf(state, date);
-    const minutes = [...shifts, ...extraTime].reduce((all, s) => all + s.minutes, 0);
+    const done = [...shifts.filter((s) => hasEnded(date, s, now)), ...(hasBegun(date, now) ? extraTime : [])];
+    const minutes = done.reduce((all, s) => all + s.minutes, 0);
     if (minutes) sum += (minutes / 60) * rateOn(state, date);
   }
   return cents(sum);
@@ -70,6 +72,13 @@ export function takeHomeShare(state: ShiftsState): number | null {
   if (recent.length === 0) return null;
   const sum = (key: "takeHome" | "gross") => recent.reduce((all, p) => all + p[key], 0);
   return Math.min(1, sum("takeHome") / sum("gross"));
+}
+
+/** What the work done so far brings in; null without an hourly rate. */
+export function earnedIn(state: ShiftsState, range: DateRange, now = Date.now()): Pick<PeriodPay, "amount" | "beforeTaxes"> | null {
+  if (state.rates.length === 0) return null;
+  const share = takeHomeShare(state);
+  return { amount: cents(grossIn(state, range, now) * (share ?? 1)), beforeTaxes: share === null };
 }
 
 export function periodPay(state: ShiftsState, period: PayPeriod): PeriodPay {

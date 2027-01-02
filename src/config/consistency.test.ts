@@ -28,6 +28,15 @@ describe("shared looks", () => {
     expect(byHand.map(([file]) => file)).toEqual([]);
   });
 
+  // iOS makes its own date and time boxes wider than their column, over what's next to them
+  it("date and time boxes give up the iOS look", () => {
+    const [css] = Object.values(import.meta.glob<string>("../index.css", { query: "?raw", import: "default", eager: true }));
+    const rule = css.match(/@supports \(-webkit-touch-callout: none\) \{\s*(input:is\([^{]*\{[^}]*\})/)?.[1] ?? "";
+    expect(rule).toMatch(/\[type="date"\]/);
+    expect(rule).toMatch(/\[type="time"\]/);
+    expect(rule).toMatch(/appearance: none/);
+  });
+
   it("no text is smaller than 11px", () => {
     const tiny = files.filter(
       // The numbers on the drawn weight plates

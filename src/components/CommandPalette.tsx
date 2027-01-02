@@ -5,6 +5,7 @@ import {
   CheckCircle2,
   Database,
   ChartNoAxesCombined,
+  Clock,
   MessageCircleQuestion,
   LayoutGrid,
   Palette,
@@ -81,6 +82,7 @@ interface CommandPaletteProps {
   onOpenWhatsNew: () => void;
   onAskClaude: () => void;
   onOpenQuickExpense: () => void;
+  onOpenShifts: () => void;
   onQuickAdd: (entry: QuickEntry) => void;
   expenseCategoryOf: (merchant: string) => string;
   search: (text: string) => Found[];
@@ -122,6 +124,7 @@ export function CommandPalette({
   onOpenWhatsNew,
   onAskClaude,
   onOpenQuickExpense,
+  onOpenShifts,
   onQuickAdd,
   expenseCategoryOf,
   search,
@@ -188,6 +191,11 @@ export function CommandPalette({
           <CommandItem onSelect={() => run(onOpenQuickExpense)}>
             <ReceiptText className="h-4 w-4 text-good" />
             <span>Log an expense</span>
+            <CommandShortcut>Budget</CommandShortcut>
+          </CommandItem>
+          <CommandItem onSelect={() => run(onOpenShifts)} keywords={["work", "job", "hours", "paycheck", "payday", "earned"]}>
+            <Clock className="h-4 w-4" />
+            <span>Shifts and pay</span>
             <CommandShortcut>Budget</CommandShortcut>
           </CommandItem>
           <CommandItem onSelect={() => run(onAskClaude)}>
