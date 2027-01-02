@@ -15,6 +15,17 @@ export interface Release {
  */
 export const RELEASES: Release[] = [
   {
+    version: "1.12.0",
+    date: "2027-01-02",
+    title: "Class notebooks",
+    changes: [
+      ["new", "A notebook for every class in My Hub, with as many pages as you like"],
+      ["new", "Sketch pages: draw with a finger, a mouse or an Apple Pencil, with shapes, an eraser and undo"],
+      ["new", "18 circuit symbols that snap to the squares, which you can turn, copy and label"],
+      ["new", "Open a class’s notebook from My Hub or Today, and find notes with search"],
+    ],
+  },
+  {
     version: "1.11.0",
     date: "2027-01-02",
     title: "Life RPG",

@@ -132,6 +132,7 @@ const SECTIONS: Record<string, string> = {
   "games.json": "Games",
   "habits.json": "Habits",
   "countdowns.json": "Countdowns",
+  "notebooks.json": "Notebooks",
   "practice.json": "Focus time and studying",
   "rpg.json": "Life RPG",
 };

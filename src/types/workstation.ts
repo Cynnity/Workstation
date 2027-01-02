@@ -13,7 +13,8 @@ export type TabId =
   | "cards"
   | "shelf"
   | "games"
-  | "rpg";
+  | "rpg"
+  | "notebooks";
 
 export type BuiltInFocusModeId = "default" | "school" | "chill";
 export type FocusModeId = BuiltInFocusModeId | (string & {});

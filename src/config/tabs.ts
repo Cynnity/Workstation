@@ -9,6 +9,7 @@ import {
   LayoutGrid,
   Library,
   MapPin,
+  NotebookPen,
   Sun,
   Swords,
   Wallet,
@@ -100,6 +101,17 @@ export const TABS: Record<TabId, TabDefinition> = {
     accent: "#d6b04c",
     bannerStyle:
       "radial-gradient(ellipse 86% 78% at 18% 20%, rgba(214, 176, 76, 0.30), transparent 62%), radial-gradient(ellipse 72% 86% at 84% 16%, rgba(96, 80, 30, 0.42), transparent 65%), linear-gradient(135deg, #242013 0%, #1d1b14 46%, #171614 76%, #141414 100%)",
+    bannerTexture: "lines",
+  },
+  notebooks: {
+    id: "notebooks",
+    label: "Notebooks",
+    shortLabel: "Notes",
+    icon: NotebookPen,
+    subtitle: "Notes and sketches for every class",
+    accent: "#6fb7a8",
+    bannerStyle:
+      "radial-gradient(ellipse 86% 78% at 18% 20%, rgba(111, 183, 168, 0.30), transparent 62%), radial-gradient(ellipse 72% 86% at 84% 16%, rgba(40, 84, 76, 0.42), transparent 65%), linear-gradient(135deg, #15211f 0%, #151b1a 46%, #151616 76%, #141414 100%)",
     bannerTexture: "lines",
   },
   japan: {

@@ -32,7 +32,7 @@ export const DEFAULT_FOCUS_MODES: FocusModeConfig[] = [
     label: "School",
     description: "Classes, tasks, notes and a timer",
     accent: "#5fa8c9",
-    visibleTabs: ["homescreen", "today", "hub", "planner", "journal", "flashcards", "rpg"],
+    visibleTabs: ["homescreen", "today", "hub", "planner", "journal", "flashcards", "notebooks", "rpg"],
     layout: [
       { id: "school-links", type: "links", size: "2x1" },
       { id: "sch-planner", type: "planner-queue", size: "2x2" },

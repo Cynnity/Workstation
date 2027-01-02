@@ -50,6 +50,7 @@ import { shoppingFor } from "@/lib/shopping";
 import { placeOf } from "@/lib/tripPlace";
 import { tripDates } from "@/lib/trips";
 import { useShelf } from "@/hooks/useShelf";
+import { useNotebooks } from "@/hooks/useNotebooks";
 import { usePractice } from "@/hooks/usePractice";
 import { useRpg, useRpgFile } from "@/hooks/useRpg";
 import { LevelUp } from "@/components/rpg/LevelUp";
@@ -111,6 +112,8 @@ const loadHubView = () => import("@/components/hub/HubView");
 const HubView = lazy(() => loadHubView().then((m) => ({ default: m.HubView })));
 const loadFlashcardsView = () => import("@/components/flashcards/FlashcardsView");
 const FlashcardsView = lazy(() => loadFlashcardsView().then((m) => ({ default: m.FlashcardsView })));
+const loadNotebooksView = () => import("@/components/notebooks/NotebooksView");
+const NotebooksView = lazy(() => loadNotebooksView().then((m) => ({ default: m.NotebooksView })));
 const loadRpgView = () => import("@/components/rpg/RpgView");
 const RpgView = lazy(() => loadRpgView().then((m) => ({ default: m.RpgView })));
 const loadShelfView = () => import("@/components/shelf/ShelfView");
@@ -164,6 +167,7 @@ function preloadViews() {
     loadCardsView,
     loadShelfView,
     loadRpgView,
+    loadNotebooksView,
     loadAnimeDialog,
     loadMusicDialog,
     loadHabitDialog,
@@ -375,6 +379,8 @@ function Workstation() {
     })();
   }, [reloadLiveFeeds, showToast]);
 
+  const logPage = useCallback(() => void bumpActivity(1, false), [bumpActivity]);
+  const notebooks = useNotebooks(hub.classes, logPage);
   const rpgFile = useRpgFile();
 
   // Syncing before starter data is in place would mistake it for real edits
@@ -397,6 +403,7 @@ function Workstation() {
     habits.settled &&
     countdowns.settled &&
     practice.settled &&
+    notebooks.settled &&
     rpgFile.settled;
   useEffect(() => (dataReady ? startAutoSync() : undefined), [dataReady]);
 
@@ -497,6 +504,12 @@ function Workstation() {
     if (id) setOpenRequest({ tab: "flashcards", id });
   }
 
+  /** A class, a page, or all notebooks */
+  function openNotebook(id?: string) {
+    handleSelectTab("notebooks");
+    if (id) setOpenRequest({ tab: "notebooks", id });
+  }
+
   function startStudying(minutes: number, course?: HubClass) {
     timer.start(minutes);
     const folder = course && flashcards.folders.find((f) => f.classId === course.id);
@@ -525,6 +538,8 @@ function Workstation() {
       shopping: shoppingFor(shopping.items, trips.active.entry.id),
       shelf: shelf.state,
       flashcards: flashcards.sets,
+      pages: notebooks.pages,
+      books: new Map(notebooks.books.map((b) => [b.id, b.name])),
       shows: anime.shows,
       habits: habits.habits,
       hub,
@@ -562,6 +577,8 @@ function Workstation() {
       case "flashcards":
       case "flashcard":
         return openFlashcards(id);
+      case "page":
+        return openNotebook(id);
       case "show":
         return setAnimeOpen(true);
       case "habit":
@@ -839,6 +856,7 @@ function Workstation() {
                   classes={hub.classes}
                   onOpenRecap={() => setRecapOpen(true)}
                   dueCards={dueCards}
+                  onOpenNotebook={openNotebook}
                   onOpenFlashcards={openFlashcards}
                   cards={cardCollection}
                   anime={anime}
@@ -904,6 +922,7 @@ function Workstation() {
                   onSaveFor={budget.addGoal}
                   folders={flashcards.folders}
                   onOpenFlashcards={openFlashcards}
+                  onOpenNotebook={openNotebook}
                 />
               ) : activeTab === "flashcards" ? (
                 <FlashcardsView
@@ -913,6 +932,14 @@ function Workstation() {
                   tasks={records.byCollection.planner}
                   due={dueCards}
                   openRequest={openRequest?.tab === "flashcards" ? openRequest.id : null}
+                  onOpenHandled={clearOpenRequest}
+                />
+              ) : activeTab === "notebooks" ? (
+                <NotebooksView
+                  key="notebooks"
+                  notebooks={notebooks}
+                  onOpenHub={() => handleSelectTab("hub")}
+                  openRequest={openRequest?.tab === "notebooks" ? openRequest.id : null}
                   onOpenHandled={clearOpenRequest}
                 />
               ) : activeTab === "rpg" ? (

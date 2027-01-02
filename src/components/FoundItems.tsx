@@ -9,6 +9,7 @@ import {
   Library,
   Link2,
   MapPin,
+  NotebookPen,
   ReceiptText,
   Repeat,
   ShoppingBag,
@@ -37,6 +38,7 @@ const ICONS: Record<FoundKind, typeof Tv> = {
   merch: Library,
   flashcards: Brain,
   flashcard: Brain,
+  page: NotebookPen,
 };
 
 /** Already matched by the search itself, so the menu shouldn't filter them. */

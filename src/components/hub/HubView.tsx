@@ -30,6 +30,7 @@ export function HubView({
   onSaveFor,
   folders,
   onOpenFlashcards,
+  onOpenNotebook,
 }: {
   hub: Hub;
   tasks: WorkspaceItem[];
@@ -43,6 +44,7 @@ export function HubView({
   /** Of Flashcards, linked to classes */
   folders: FlashcardFolder[];
   onOpenFlashcards: (folderId: string) => void;
+  onOpenNotebook: (classId?: string) => void;
 }) {
   return (
     <motion.div
@@ -57,7 +59,7 @@ export function HubView({
         </div>
       </motion.div>
       <motion.div variants={COLUMN} className={`${COLUMN_CLASS} lg:col-span-5`}>
-        <ClassesSection hub={hub} folders={folders} onOpenFlashcards={onOpenFlashcards} />
+        <ClassesSection hub={hub} folders={folders} onOpenFlashcards={onOpenFlashcards} onOpenNotebook={onOpenNotebook} />
         <CanvasSection tasks={tasks} onImport={onImportDue} onOpenTask={onOpenTask} />
         <FinalGrade />
         <MeSection hub={hub} ideas={ideas} player={player} />

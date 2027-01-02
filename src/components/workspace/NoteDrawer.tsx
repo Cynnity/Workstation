@@ -1,26 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "motion/react";
-import { EditorContent, useEditor, useEditorState } from "@tiptap/react";
-import {
-  Bold,
-  Check,
-  Code,
-  FileCode2,
-  Heading2,
-  Italic,
-  List,
-  ListChecks,
-  Quote,
-  Trash2,
-  X,
-} from "lucide-react";
+import { Check, FileCode2, Trash2, X } from "lucide-react";
+import { NoteEditor } from "@/components/NoteEditor";
 import { useFocusTrap } from "@/hooks/useFocusTrap";
-import { toNoteMarkdown } from "@/lib/legacyNotes";
-import { noteExtensions } from "@/lib/noteMarkdown";
-import { storage } from "@/lib/storage";
-import { onFileChange } from "@/lib/sync/fileEvents";
-import { mergeText } from "@/lib/sync/merge";
+import { useNoteEditor } from "@/hooks/useNoteEditor";
 import { PlannerFields } from "./PlannerFields";
 import type { HubClass } from "@/types/hub";
 import type { ModuleSchema, WorkspaceItem } from "@/types/records";
@@ -51,162 +35,12 @@ export function NoteDrawer({
   onDeleteItem,
   onSaveNote,
 }: NoteDrawerProps) {
-  const [savedState, setSavedState] = useState<
-    "idle" | "saving" | "saved" | "error"
-  >("idle");
-  /** Latest unsaved edit, tied to the item it was typed into */
-  const pendingRef = useRef<{
-    item: WorkspaceItem;
-    markdown: string;
-    plainText: string;
-    timer: number;
-  } | null>(null);
-  const currentItemRef = useRef<WorkspaceItem | null>(item);
-  const onSaveNoteRef = useRef(onSaveNote);
   const panelRef = useRef<HTMLElement | null>(null);
   useFocusTrap(panelRef, item !== null);
-
-  useEffect(() => {
-    currentItemRef.current = item;
-    onSaveNoteRef.current = onSaveNote;
-  }, [item, onSaveNote]);
-
-  const discardPending = useCallback(() => {
-    if (pendingRef.current) window.clearTimeout(pendingRef.current.timer);
-    pendingRef.current = null;
-  }, []);
-
-  const flushPending = useCallback(() => {
-    const pending = pendingRef.current;
-    if (!pending) return;
-    discardPending();
-    const report = (state: "saved" | "error") => {
-      // Ignore the result once another note is open or more typing is pending
-      if (currentItemRef.current?.id === pending.item.id && !pendingRef.current) {
-        setSavedState(state);
-      }
-    };
-    onSaveNoteRef
-      .current(pending.item, pending.markdown, pending.plainText)
-      .then(
-        () => report("saved"),
-        (err) => {
-          console.warn("[notes] Save failed:", err);
-          report("error");
-        },
-      );
-  }, [discardPending]);
-
-  // Closing the tab or switching apps must not drop the last few keystrokes
-  useEffect(() => {
-    const onHide = () => {
-      if (document.visibilityState === "hidden") flushPending();
-    };
-    document.addEventListener("visibilitychange", onHide);
-    window.addEventListener("pagehide", flushPending);
-    return () => {
-      document.removeEventListener("visibilitychange", onHide);
-      window.removeEventListener("pagehide", flushPending);
-    };
-  }, [flushPending]);
-
-  const editor = useEditor({
-    extensions: noteExtensions,
-    editorProps: {
-      attributes: {
-        class: "ws-tiptap min-h-[260px] focus:outline-none",
-        role: "textbox",
-        "aria-multiline": "true",
-        "aria-label": "Note",
-      },
-    },
-    onUpdate: ({ editor: ed }) => {
-      const target = currentItemRef.current;
-      if (!target) return;
-      setSavedState("saving");
-      discardPending();
-      pendingRef.current = {
-        item: target,
-        markdown: ed.getMarkdown().trim(),
-        plainText: ed.getText({ blockSeparator: " " }),
-        timer: window.setTimeout(flushPending, 320),
-      };
-    },
-  });
-
-  const active = useEditorState({
-    editor,
-    selector: ({ editor: ed }) => ({
-      bold: ed?.isActive("bold") ?? false,
-      italic: ed?.isActive("italic") ?? false,
-      heading: ed?.isActive("heading", { level: 2 }) ?? false,
-      bulletList: ed?.isActive("bulletList") ?? false,
-      taskList: ed?.isActive("taskList") ?? false,
-      blockquote: ed?.isActive("blockquote") ?? false,
-      code: ed?.isActive("code") ?? false,
-    }),
-  });
-
-  // Load the linked Markdown page whenever the selected item changes
-  const itemId = item?.id;
-  const pageId = item?.pageId;
-  useEffect(() => {
-    if (!itemId || !pageId || !editor) return;
-    let cancelled = false;
-    setSavedState("idle");
-    // Read-only until loaded, so typing can't overwrite a note we haven't read
-    editor.setEditable(false, false);
-    editor.commands.clearContent(false);
-
-    const load = async () =>
-      toNoteMarkdown((await storage.readMarkdown(pageId)) ?? "");
-    load().then(
-      (content) => {
-        if (cancelled) return;
-        editor.commands.setContent(content, {
-          contentType: "markdown",
-          emitUpdate: false,
-        });
-        editor.setEditable(true, false);
-      },
-      (err) => {
-        console.warn(`[notes] Failed to load ${pageId}:`, err);
-        if (!cancelled) setSavedState("error");
-      },
-    );
-
-    return () => {
-      cancelled = true;
-      flushPending();
-    };
-  }, [itemId, pageId, editor, flushPending]);
-
-  // The open note may also be edited on another device or in another window
-  useEffect(() => {
-    if (!pageId || !editor) return;
-    return onFileChange(({ path, previous, next }) => {
-      if (path !== `pages/${pageId}.md` || next === null) return;
-      const unsaved = pendingRef.current?.markdown;
-      const merged =
-        unsaved === undefined ? next : mergeText(path, previous, unsaved, next);
-      const cursor = editor.state.selection.anchor;
-      editor.commands.setContent(merged, {
-        contentType: "markdown",
-        // Anything merged in still has to be saved
-        emitUpdate: merged !== next,
-      });
-      if (merged === next) discardPending();
-      if (editor.isFocused) {
-        editor.commands.setTextSelection(
-          Math.min(cursor, editor.state.doc.content.size),
-        );
-      }
-    });
-  }, [pageId, editor, discardPending]);
+  const { editor, savedState, takePending } = useNoteEditor(item, onSaveNote);
 
   async function handleDelete(target: WorkspaceItem) {
-    const pending = pendingRef.current;
-    discardPending();
+    const pending = takePending();
     onClose();
     // Saved first, so Undo brings back the last few words as well
     if (pending) {
@@ -226,28 +60,6 @@ export function NoteDrawer({
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [item, onClose]);
-
-  const toolbarBtn = (
-    active: boolean,
-    label: string,
-    onClick: () => void,
-    icon: React.ReactNode,
-  ) => (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-label={label}
-      aria-pressed={active}
-      title={label}
-      className={`flex h-8 w-8 items-center justify-center rounded-md transition-colors ${
-        active
-          ? "bg-line/[0.12] text-[var(--ws-accent)]"
-          : "text-ink-soft hover:bg-line/[0.07] hover:text-ink"
-      }`}
-    >
-      {icon}
-    </button>
-  );
 
   const drawer = (
     <AnimatePresence>
@@ -420,67 +232,7 @@ export function NoteDrawer({
                 )}
               </div>
 
-              {/* Minimalist TipTap Toolbar */}
-              {editor && active && (
-                <div
-                  role="toolbar"
-                  aria-label="Formatting"
-                  className="mt-4 flex flex-wrap items-center gap-0.5 rounded-t-xl border border-b-0 border-line/[0.08] bg-canvas/65 px-2 py-1.5"
-                >
-                  {toolbarBtn(
-                    active.bold,
-                    "Bold",
-                    () => editor.chain().focus().toggleBold().run(),
-                    <Bold className="h-3.5 w-3.5" />,
-                  )}
-                  {toolbarBtn(
-                    active.italic,
-                    "Italic",
-                    () => editor.chain().focus().toggleItalic().run(),
-                    <Italic className="h-3.5 w-3.5" />,
-                  )}
-                  {toolbarBtn(
-                    active.heading,
-                    "Heading",
-                    () =>
-                      editor.chain().focus().toggleHeading({ level: 2 }).run(),
-                    <Heading2 className="h-3.5 w-3.5" />,
-                  )}
-                  <span className="mx-1 h-4 w-px bg-line/[0.09]" />
-                  {toolbarBtn(
-                    active.bulletList,
-                    "Bullet list",
-                    () => editor.chain().focus().toggleBulletList().run(),
-                    <List className="h-3.5 w-3.5" />,
-                  )}
-                  {toolbarBtn(
-                    active.taskList,
-                    "Task checklist",
-                    () => editor.chain().focus().toggleTaskList().run(),
-                    <ListChecks className="h-3.5 w-3.5" />,
-                  )}
-                  {toolbarBtn(
-                    active.blockquote,
-                    "Quote",
-                    () => editor.chain().focus().toggleBlockquote().run(),
-                    <Quote className="h-3.5 w-3.5" />,
-                  )}
-                  {toolbarBtn(
-                    active.code,
-                    "Inline code",
-                    () => editor.chain().focus().toggleCode().run(),
-                    <Code className="h-3.5 w-3.5" />,
-                  )}
-                </div>
-              )}
-
-              {/* Editor Canvas */}
-              <div
-                className="rounded-b-xl border border-line/[0.08] p-4"
-                style={{ backgroundColor: "var(--bg-canvas)" }}
-              >
-                <EditorContent editor={editor} />
-              </div>
+              <NoteEditor editor={editor} className="mt-4" />
             </div>
             {/* The X at the top is out of a thumb's reach on a phone */}
             <button type="button" onClick={onClose} aria-label="Close" className="sheet-close flex items-center justify-center sm:hidden">

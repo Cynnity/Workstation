@@ -154,6 +154,19 @@ describe("wishes and layouts", () => {
     for (const mode of next) expect(mode.visibleTabs).not.toContain("flashcards");
   });
 
+  it("adds Notebooks for school, without bringing back Life RPG", () => {
+    const old = cloneFocusModes().map((m) => ({
+      ...m,
+      visibleTabs: m.visibleTabs.filter((t) => t !== "rpg" && t !== "notebooks"),
+      layout: m.layout.filter((w) => w.type !== "rpg"),
+    }));
+    for (const mode of upgradeModes(old, 11)) {
+      expect(mode.visibleTabs.filter((t) => t === "notebooks")).toHaveLength(mode.id === "chill" ? 0 : 1);
+      expect(mode.visibleTabs).not.toContain("rpg");
+      expect(mode.layout.some((w) => w.type === "rpg")).toBe(false);
+    }
+  });
+
   it("adds Life RPG once, without bringing back what was removed", () => {
     const old = cloneFocusModes().map((m) => ({
       ...m,

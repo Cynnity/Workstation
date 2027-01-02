@@ -79,6 +79,7 @@ interface TodayViewProps {
   dueCards: DueCards;
   /** With an id it opens that, such as today's review */
   onOpenFlashcards: (id?: string) => void;
+  onOpenNotebook: (classId: string) => void;
   cards: CardCollection;
   anime: AnimeShows;
   onOpenAnime: () => void;
@@ -243,6 +244,7 @@ export function TodayView({
   onOpenRecap,
   dueCards,
   onOpenFlashcards,
+  onOpenNotebook,
   cards,
   anime,
   onOpenAnime,
@@ -344,7 +346,7 @@ export function TodayView({
             >
               <ul className="space-y-1">
                 {classesToday.map((item) => (
-                  <ClassRow key={item.id} item={item} now={now} />
+                  <ClassRow key={item.id} item={item} now={now} onNotebook={onOpenNotebook} />
                 ))}
               </ul>
             </Card>

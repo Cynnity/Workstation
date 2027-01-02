@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Brain, GraduationCap, Plus } from "lucide-react";
+import { Brain, GraduationCap, NotebookPen, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { Hub } from "@/hooks/useHub";
 import { useNow } from "@/hooks/useNow";
@@ -18,10 +18,13 @@ export function ClassesSection({
   hub,
   folders,
   onOpenFlashcards,
+  onOpenNotebook,
 }: {
   hub: Hub;
   folders: FlashcardFolder[];
   onOpenFlashcards: (folderId: string) => void;
+  /** One class, or all of them */
+  onOpenNotebook: (classId?: string) => void;
 }) {
   const linked = folders.filter((f) => hub.classes.some((c) => c.id === f.classId));
   const now = useNow(30_000);
@@ -47,14 +50,16 @@ export function ClassesSection({
           {today.length > 0 ? (
             <ul className="space-y-1">
               {today.map((item) => (
-                <ClassRow key={item.id} item={item} now={now} />
+                <ClassRow key={item.id} item={item} now={now} onNotebook={onOpenNotebook} />
               ))}
             </ul>
           ) : (
             <p className="text-[13px] text-ink-soft">No classes today.</p>
           )}
-          {linked.length > 0 && (
-            <div className="mt-3 flex flex-wrap gap-1.5">
+          <div className="mt-3 flex flex-wrap gap-1.5">
+              <Button size="sm" variant="outline" onClick={() => onOpenNotebook()} className={QUIET_BUTTON}>
+                <NotebookPen /> Notebooks
+              </Button>
               {linked.map((folder) => (
                 <Button
                   key={folder.id}
@@ -67,8 +72,7 @@ export function ClassesSection({
                   <Brain /> <span className="truncate">{folder.name}</span>
                 </Button>
               ))}
-            </div>
-          )}
+          </div>
           <details className="mt-3 border-t border-line/[0.07] pt-2">
             <summary className="cursor-pointer py-1 text-[12.5px] font-medium text-ink-soft hover:text-ink">
               Whole schedule

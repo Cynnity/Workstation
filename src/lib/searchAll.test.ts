@@ -20,6 +20,11 @@ const sources = {
     volumes: [1, 2, 4].map((number) => ({ id: `v${number}`, seriesId: "m1", language: "ja", number, addedAt: 0 })),
     merch: [{ id: "p1", name: "Acrylic stand", from: "Hatsune", quantity: 1, addedAt: 0 }],
   },
+  pages: [
+    { id: "n1", bookId: "c1", kind: "note" as const, title: "Notes, Jan 6", excerpt: "Kirchhoff's laws", createdAt: 1 },
+    { id: "n2", bookId: "c1", kind: "note" as const, title: "Kirchhoff draft", createdAt: 2, deletedAt: 3 },
+  ],
+  books: new Map([["c1", "Circuits"]]),
   flashcards: [{ id: "set1", title: "Cell biology", cards: [{ id: "k1", term: "Ribosome", definition: "makes proteins" }], createdAt: 0 }],
   shows: [],
   habits: [],
@@ -42,6 +47,11 @@ it("ignores accents and finds details such as booking codes", () => {
 it("finds things to buy by name or store", () => {
   expect(searchAll("mandarake", sources)).toMatchObject([{ kind: "buy", id: "s1", detail: "Mandarake" }]);
 });
+it("finds notebook pages by what's in them or their class, but not deleted ones", () => {
+  expect(searchAll("kirchhoff", sources)).toMatchObject([{ kind: "page", id: "n1", detail: "Circuits" }]);
+  expect(searchAll("circuits", sources).map((f) => f.id)).toEqual(["n1"]);
+});
+
 it("finds sets of flashcards, and cards by either side", () => {
   expect(searchAll("cell bio", sources)).toMatchObject([{ kind: "flashcards", id: "set1", detail: "1 card" }]);
   expect(searchAll("proteins", sources)).toMatchObject([{ kind: "flashcard", id: "k1", title: "Ribosome", detail: "Cell biology" }]);
