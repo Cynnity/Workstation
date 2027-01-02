@@ -5,6 +5,7 @@ import { isPlanned } from "@/lib/life";
 import { fromLb } from "@/lib/ranks";
 import { dayOf, formatHours } from "@/lib/shifts";
 import { getAgenda } from "@/lib/today";
+import { placeOf, rateOf, tripMoney } from "@/lib/tripPlace";
 import { expenseYen } from "@/lib/tripExpenses";
 import { formatClock, shiftDateKey, shortDate, WEEK, weekdayName } from "@/lib/when";
 import { getTodayDateKey } from "@/config/widgets";
@@ -14,7 +15,7 @@ import type { HubClass, WifiNetwork } from "@/types/hub";
 import type { Habit } from "@/types/life";
 import type { WorkspaceItem } from "@/types/records";
 import type { ShiftsState } from "@/types/shifts";
-import type { JapanTripState, TripBooking } from "@/types/trip";
+import type { TripState, TripBooking } from "@/types/trip";
 import type { WorkoutSet, WorkoutStoreState } from "@/types/workouts";
 
 /**
@@ -43,7 +44,7 @@ export interface AskSources {
   shifts: ShiftsState;
   workouts: Pick<WorkoutStoreState, "unit" | "history" | "best1RmLb" | "customExercises">;
   habits: Habit[];
-  trip: JapanTripState;
+  trip: TripState;
   classes: HubClass[];
   folders: FlashcardFolder[];
   sets: FlashcardSet[];
@@ -187,14 +188,15 @@ function habitsText({ habits }: AskSources, today: string): string {
   );
 }
 
-const yen = (amount: number) => `¥${Math.round(amount).toLocaleString()}`;
-
 function tripText({ trip }: AskSources, withCosts: boolean): string {
   if (trip.days.length === 0 && !trip.bookings?.length) return "";
+  const { currency } = placeOf(trip);
+  const money = (amount: number) => tripMoney(amount, currency);
+  const rate = rateOf(trip);
   const stops = trip.days.map((d) => {
     const lines = d.stops.map(
       (s) =>
-        `${s.time ? `${formatClock(s.time)}: ` : ""}${oneLine(s.title)}${withCosts && s.costJpy > 0 ? `, about ${yen(s.costJpy)}` : ""}${s.visited ? " (done)" : ""}`,
+        `${s.time ? `${formatClock(s.time)}: ` : ""}${oneLine(s.title)}${withCosts && s.costJpy > 0 ? `, about ${money(s.costJpy)}` : ""}${s.visited ? " (done)" : ""}`,
     );
     if (d.lastTrain) lines.push(`Last way back: ${formatClock(d.lastTrain.time)} from ${oneLine(d.lastTrain.from)}`);
     const title = [`Day ${d.dayNumber}`, dated(d.date) && day(d.date), d.city].filter(Boolean).join(", ");
@@ -205,11 +207,11 @@ function tripText({ trip }: AskSources, withCosts: boolean): string {
   const sorted = [...(trip.bookings ?? [])].sort((a, b) => `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`));
   const costs = withCosts
     ? [
-        `The whole trip may cost ${formatCurrency(trip.totalBudgetUsd)}, at ${trip.jpyPerUsd} yen for a dollar.`,
+        `The whole trip may cost ${formatCurrency(trip.totalBudgetUsd)}${currency === "USD" ? "" : `, at ${rate} ${currency === "JPY" ? "yen" : currency} for a dollar`}.`,
         headed(
           "Spent or paid ahead",
           trip.expenses.map(
-            (e) => `${dated(e.date) ? `${day(e.date)}: ` : ""}${oneLine(e.title)}, ${yen(expenseYen(e, trip.jpyPerUsd))} (${e.category})`,
+            (e) => `${dated(e.date) ? `${day(e.date)}: ` : ""}${oneLine(e.title)}, ${money(expenseYen(e, rate))} (${e.category})`,
           ),
         ),
       ]

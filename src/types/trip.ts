@@ -12,7 +12,7 @@ export interface TripStop {
   time: string;
   title: string;
   category: TripCategory;
-  /** Estimated cost in JPY (¥) */
+  /** Estimated cost, in the trip's own currency. See TripState. */
   costJpy: number;
   lat: number;
   lng: number;
@@ -104,14 +104,23 @@ export interface TripPackingItem {
   packed: boolean;
 }
 
-export interface JapanTripState {
+/**
+ * One trip, in a file of its own. `costJpy`, `amountJpy` and `jpyPerUsd` got
+ * their names when Japan was the only trip. They mean the trip's own currency,
+ * and keep their names so trips that were saved before stay as they are.
+ */
+export interface TripState {
   version: 1;
   tripName: string;
   /** Total trip budget in USD */
   totalBudgetUsd: number;
   /** USD set aside for each part of the trip, including what is already paid */
   categoryBudgets?: Partial<Record<TripBudgetGroup, number>>;
-  /** Yen per 1 USD (synced from currency cache or offline default) */
+  /** Two letters, such as "FR". Missing means Japan, with yen and Tokyo time (see lib/tripPlace). */
+  country?: string;
+  currency?: string;
+  timeZone?: string;
+  /** What 1 USD is worth in the trip's currency (synced from currency cache or offline default) */
   jpyPerUsd: number;
   days: TripDay[];
   expenses: TripExpense[];

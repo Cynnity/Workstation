@@ -1,11 +1,12 @@
+import { useTripPlace } from "./tripPlaceContext";
 import { getTodayDateKey } from "@/config/widgets";
+import { isAtPlace } from "@/lib/tripPlace";
 import { BUDGET_GROUPS, budgetRows } from "@/lib/tripBudget";
-import { isInJapan, type TripBudgetGroup, type TripDay, type TripExpense } from "@/types/trip";
+import type { TripBudgetGroup, TripDay, TripExpense } from "@/types/trip";
 
 interface CategoryBudgetsProps {
   budgets: Partial<Record<TripBudgetGroup, number>>;
   totalBudgetUsd: number;
-  jpyPerUsd: number;
   expenses: TripExpense[];
   days: TripDay[];
   onSet: (group: TripBudgetGroup, usd: number | undefined) => void;
@@ -13,11 +14,12 @@ interface CategoryBudgetsProps {
 
 const dollars = (n: number) => `$${Math.abs(Math.round(n)).toLocaleString()}`;
 
-export function CategoryBudgets({ budgets, totalBudgetUsd, jpyPerUsd, expenses, days, onSet }: CategoryBudgetsProps) {
-  const rows = budgetRows(budgets, expenses, jpyPerUsd || 151.5);
+export function CategoryBudgets({ budgets, totalBudgetUsd, expenses, days, onSet }: CategoryBudgetsProps) {
+  const { place, rate } = useTripPlace();
+  const rows = budgetRows(budgets, expenses, rate);
   const free = totalBudgetUsd - rows.reduce((sum, r) => sum + (r.limit ?? 0), 0);
   const today = getTodayDateKey();
-  const daysLeft = days.filter((d) => d.date >= today && d.stops.some(isInJapan)).length;
+  const daysLeft = days.filter((d) => d.date >= today && (!place.japan || d.stops.some((s) => isAtPlace(place, s)))).length;
 
   return (
     <section className="rounded-2xl border border-line/[0.08] p-4" style={{ backgroundColor: "var(--bg-card)" }}>
@@ -81,8 +83,10 @@ export function CategoryBudgets({ budgets, totalBudgetUsd, jpyPerUsd, expenses, 
               </div>
               <p className="mt-0.5 text-[11px] text-ink-muted">
                 {group === "Food" && left > 0 && daysLeft > 0
-                  ? `About ${dollars(left / daysLeft)} a day in Japan`
-                  : hint}
+                  ? `About ${dollars(left / daysLeft)} a day in ${place.name}`
+                  : group === "Transit" && place.japan
+                    ? `${hint}, Suica`
+                    : hint}
               </p>
             </li>
           );

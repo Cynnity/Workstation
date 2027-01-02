@@ -5,16 +5,17 @@ import { formatCurrency } from "@/lib/budget";
 import { requestNotifications } from "@/lib/notify";
 import type { QuickEntry } from "@/lib/quickAdd";
 import { guessTripCategory } from "@/lib/tripParser";
+import { tripMoney } from "@/lib/tripPlace";
 import { formatClock, formatDay } from "@/lib/when";
 import type { useBudgetState } from "@/hooks/useBudgetState";
-import type { useJapanTrip } from "@/hooks/useJapanTrip";
+import type { useTrip } from "@/hooks/useTrip";
 import type { useModuleRecords } from "@/hooks/useModuleRecords";
 
 /** Files a typed entry in the right module and offers to take it back. */
 export function useQuickAdd(
   budget: ReturnType<typeof useBudgetState>,
   records: ReturnType<typeof useModuleRecords>,
-  trip: ReturnType<typeof useJapanTrip>,
+  trip: ReturnType<typeof useTrip>,
 ) {
   const { show } = useToast();
   const { categories, expenses } = budget.state;
@@ -49,7 +50,7 @@ export function useQuickAdd(
     }
     if (entry.kind === "expense") {
       const { merchant, amount, date } = entry;
-      if (entry.currency === "JPY") {
+      if (entry.currency !== "USD") {
         const id = trip.addExpense({
           title: merchant,
           amountJpy: amount,
@@ -57,7 +58,7 @@ export function useQuickAdd(
           date,
         });
         added(
-          `Logged ¥${amount.toLocaleString()}`,
+          `Logged ${tripMoney(amount, entry.currency)}`,
           `${merchant} · Trip budget`,
           () => trip.deleteExpense(id),
         );

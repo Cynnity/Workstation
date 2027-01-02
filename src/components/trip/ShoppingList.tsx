@@ -1,3 +1,4 @@
+import { useTripPlace } from "./tripPlaceContext";
 import { useState } from "react";
 import { Check, Library, Plus, RotateCcw, ShoppingBag } from "lucide-react";
 import { EmptyState } from "@/components/EmptyState";
@@ -6,11 +7,11 @@ import { useToast } from "@/components/ToastProvider";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { getTodayDateKey } from "@/config/widgets";
-import type { useJapanTrip } from "@/hooks/useJapanTrip";
+import type { useTrip } from "@/hooks/useTrip";
 import type { Shelf } from "@/hooks/useShelf";
 import { useShoppingPhotos, type Shopping } from "@/hooks/useShopping";
 import { isOnShelf } from "@/lib/shelf";
-import { byStore, expectedJpy, purchaseExpense, shoppingSummary, storeKey } from "@/lib/shopping";
+import { byStore, expectedJpy, purchaseExpense, shoppingFor, shoppingSummary, storeKey } from "@/lib/shopping";
 import { budgetRows } from "@/lib/tripBudget";
 import { expenseYen } from "@/lib/tripExpenses";
 import { formatDay } from "@/lib/when";
@@ -21,16 +22,15 @@ import { ShoppingItemDialog } from "./ShoppingItemDialog";
 
 interface ShoppingListProps {
   shopping: Shopping;
-  trip: ReturnType<typeof useJapanTrip>;
+  trip: ReturnType<typeof useTrip>;
+  tripId: string;
   shelf: Shelf;
 }
 
-const yen = (n: number) => `¥${Math.round(n).toLocaleString()}`;
-
-export function ShoppingList({ shopping, trip, shelf }: ShoppingListProps) {
-  const { items } = shopping;
+export function ShoppingList({ shopping, trip, tripId, shelf }: ShoppingListProps) {
+  const { place, rate, money, inUsd } = useTripPlace();
+  const items = shoppingFor(shopping.items, tripId);
   const { expenses, categoryBudgets, days } = trip.state;
-  const rate = trip.state.jpyPerUsd || 151.5;
   const dollars = (jpy: number) => `$${(jpy / rate).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
   const { show } = useToast();
   const photos = useShoppingPhotos(items);
@@ -51,12 +51,12 @@ export function ShoppingList({ shopping, trip, shelf }: ShoppingListProps) {
 
   function buy(item: ShoppingItem, paidJpy: number) {
     const date = getTodayDateKey();
-    const expense = purchaseExpense(item, paidJpy, date, days.find((d) => d.date === date)?.id);
+    const expense = purchaseExpense(item, paidJpy, date, days.find((d) => d.date === date)?.id, place.currency);
     trip.logExpense(expense);
     show({
       key: "undo",
       message: `Bought ${item.name}`,
-      detail: `${yen(expense.amountJpy)} added to your trip expenses`,
+      detail: `${money(expense.amountJpy)} added to your trip expenses`,
       durationMs: 8_000,
       action: { label: "Undo", run: () => trip.removeExpense(expense.id) },
     });
@@ -81,8 +81,8 @@ export function ShoppingList({ shopping, trip, shelf }: ShoppingListProps) {
           <dl className="grid min-w-0 flex-1 grid-cols-2 gap-3">
             <div>
               <dt className="text-[12px] text-ink-soft">Still to buy</dt>
-              <dd className="mt-0.5 text-[20px] leading-tight font-semibold text-ink tabular-nums">{yen(totalJpy)}</dd>
-              <dd className="text-[12px] text-ink-soft tabular-nums">about {dollars(totalJpy)}</dd>
+              <dd className="mt-0.5 text-[20px] leading-tight font-semibold text-ink tabular-nums">{money(totalJpy)}</dd>
+              {inUsd(totalJpy) && <dd className="text-[12px] text-ink-soft tabular-nums">about {inUsd(totalJpy)}</dd>}
             </div>
             <div>
               <dt className="text-[12px] text-ink-soft">Shopping budget</dt>
@@ -157,7 +157,7 @@ export function ShoppingList({ shopping, trip, shelf }: ShoppingListProps) {
           <div className="flex items-baseline justify-between gap-3">
             <h2 className="min-w-0 text-[14px] font-semibold break-words text-ink">{group.store || "Any store"}</h2>
             <span className="shrink-0 text-[12px] text-ink-soft tabular-nums">
-              {yen(group.items.reduce((sum, i) => sum + expectedJpy(i), 0))}
+              {money(group.items.reduce((sum, i) => sum + expectedJpy(i), 0))}
             </span>
           </div>
           <ul className="divide-y divide-line/[0.06]">
@@ -177,7 +177,7 @@ export function ShoppingList({ shopping, trip, shelf }: ShoppingListProps) {
                   <span className="block text-[12px] text-ink-soft tabular-nums">
                     {item.priceJpy === undefined
                       ? "No price yet"
-                      : `${yen(expectedJpy(item))} · about ${dollars(expectedJpy(item))}`}
+                      : [money(expectedJpy(item)), inUsd(expectedJpy(item))].filter(Boolean).join(" · about ")}
                   </span>
                   {item.notes && <span className="mt-0.5 line-clamp-2 block text-[12px] text-ink-muted">{item.notes}</span>}
                 </button>
@@ -196,7 +196,7 @@ export function ShoppingList({ shopping, trip, shelf }: ShoppingListProps) {
           <div className="flex items-baseline justify-between gap-3">
             <h2 className="text-[14px] font-semibold text-ink">Bought ({bought.length})</h2>
             <span className="text-[12px] text-ink-soft tabular-nums">
-              {yen(bought.reduce((sum, b) => sum + expenseYen(b.expense, rate), 0))}
+              {money(bought.reduce((sum, b) => sum + expenseYen(b.expense, rate), 0))}
             </span>
           </div>
           <ul className="divide-y divide-line/[0.06]">
@@ -211,7 +211,7 @@ export function ShoppingList({ shopping, trip, shelf }: ShoppingListProps) {
                 >
                   <span className="block text-[14px] break-words text-ink-soft">{item.name}</span>
                   <span className="block text-[12px] text-ink-muted tabular-nums">
-                    {yen(expenseYen(expense, rate))}
+                    {money(expenseYen(expense, rate))}
                     {expense.date && ` · ${formatDay(expense.date)}`}
                   </span>
                 </button>
@@ -254,7 +254,7 @@ export function ShoppingList({ shopping, trip, shelf }: ShoppingListProps) {
           photo={editing !== "new" && editing.photo ? photos[editing.photo] : undefined}
           startStore={store === null ? "" : shown[0].store}
           stores={[...new Map(items.map((i) => [storeKey(i.store), i.store.trim()])).values()].filter(Boolean)}
-          onSave={shopping.save}
+          onSave={(input) => shopping.save(place.japan && tripId === "japan" ? input : { ...input, tripId })}
           onDelete={shopping.remove}
           onClose={() => setEditing(null)}
         />
@@ -262,7 +262,7 @@ export function ShoppingList({ shopping, trip, shelf }: ShoppingListProps) {
       {buying && (
         <BuyDialog
           item={buying}
-          dollars={dollars}
+          expected={expectedJpy(buying)}
           onBuy={(paid) => buy(buying, paid)}
           onClose={() => setBuying(null)}
         />
@@ -270,7 +270,13 @@ export function ShoppingList({ shopping, trip, shelf }: ShoppingListProps) {
       {shelving && (
         <PutOnShelfDialog
           item={shelving.item}
-          expense={shelving.expense}
+          // The shelf knows yen and dollars
+          expense={
+            place.japan || shelving.expense.amountUsd !== undefined
+              ? shelving.expense
+              : { ...shelving.expense, amountUsd: Math.round((shelving.expense.amountJpy / rate) * 100) / 100 }
+          }
+          japanese={place.japan}
           photo={shelving.item.photo && photos[shelving.item.photo]}
           shelf={shelf}
           onClose={() => setShelving(null)}
@@ -293,16 +299,17 @@ export function ShoppingList({ shopping, trip, shelf }: ShoppingListProps) {
 
 function BuyDialog({
   item,
-  dollars,
+  expected,
   onBuy,
   onClose,
 }: {
   item: ShoppingItem;
-  dollars: (jpy: number) => string;
+  expected: number;
   onBuy: (paidJpy: number) => void;
   onClose: () => void;
 }) {
-  const [paid, setPaid] = useState(item.priceJpy === undefined ? "" : String(expectedJpy(item)));
+  const [paid, setPaid] = useState(item.priceJpy === undefined ? "" : String(expected));
+  const { word, cents, inUsd } = useTripPlace();
   const amount = Number(paid);
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
@@ -320,19 +327,19 @@ function BuyDialog({
           }}
         >
           <label className="block">
-            <span className={LABEL}>{item.quantity > 1 ? `Paid for all ${item.quantity}, in yen` : "Price you paid, in yen"}</span>
+            <span className={LABEL}>{item.quantity > 1 ? `Paid for all ${item.quantity}, in ${word}` : `Price you paid, in ${word}`}</span>
             <input
               type="number"
-              inputMode="numeric"
+              inputMode={cents ? "decimal" : "numeric"}
               required
               min={0}
-              step={1}
+              step={cents ? "any" : 1}
               autoFocus
               value={paid}
               onChange={(e) => setPaid(e.target.value)}
               className={`${FIELD} text-[16px]`}
             />
-            <span className="mt-1 block text-[12px] text-ink-soft">{amount > 0 ? `About ${dollars(amount)}` : "\u00a0"}</span>
+            <span className="mt-1 block text-[12px] text-ink-soft">{amount > 0 && inUsd(amount) ? `About ${inUsd(amount)}` : "\u00a0"}</span>
           </label>
           <div className="flex justify-end gap-2">
             <Button type="button" variant="ghost" onClick={onClose}>

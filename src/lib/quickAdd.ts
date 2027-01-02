@@ -1,4 +1,5 @@
 import { getTodayDateKey } from "@/config/widgets";
+import { roundMoney, tripSymbol } from "@/lib/tripPlace";
 import type { RepeatRule } from "@/types/records";
 
 export interface QuickTask {
@@ -15,7 +16,8 @@ export interface QuickExpense {
   kind: "expense";
   merchant: string;
   amount: number;
-  currency: "USD" | "JPY";
+  /** Dollars go in the budget, the trip's own currency with the trip */
+  currency: string;
   date: string;
 }
 
@@ -205,12 +207,27 @@ function readTime(r: Reader): string | undefined {
   return undefined;
 }
 
+const MONEY_WORDS: Record<string, string> = {
+  JPY: "yen|円", EUR: "euros?", GBP: "pounds?|quid", KRW: "won", THB: "baht", CNY: "yuan|rmb", INR: "rupees?", CHF: "francs?",
+  MXN: "pesos?", PHP: "pesos?", VND: "dong", IDR: "rupiah", TRY: "lira", ZAR: "rand",
+};
+
+function tripPatterns(currency: string): [string, string][] {
+  if (currency === "USD") return [];
+  const sign = currency === "JPY" ? "[¥￥]" : tripSymbol(currency).replace(/[$.*+?^()[\]{}|\\]/g, "\\$&");
+  const words = [MONEY_WORDS[currency], currency, currency === "JPY" ? "" : sign].filter(Boolean).join("|");
+  return [
+    [`(?:for )?(?:${currency === "JPY" ? sign : `${sign}|${currency}`}) ?(${NUM})`, currency],
+    [`(?:for )?(${NUM}) ?(?:${words})`, currency],
+  ];
+}
+
 function readMoney(
   r: Reader,
+  tripCurrency: string,
 ): Pick<QuickExpense, "amount" | "currency"> | null {
-  const patterns: [string, QuickExpense["currency"]][] = [
-    [`(?:for )?[¥￥] ?(${NUM})`, "JPY"],
-    [`(?:for )?(${NUM}) ?(?:yen|jpy|円)`, "JPY"],
+  const patterns: [string, string][] = [
+    ...tripPatterns(tripCurrency),
     [`(?:for )?\\$ ?(${NUM})`, "USD"],
     [`(?:for )?(${NUM}) ?(?:\\$|dollars?|bucks|usd)`, "USD"],
     [`(?<=^\\s*(?:i )?(?:spent|paid) )(${NUM})`, "USD"],
@@ -225,7 +242,7 @@ function readMoney(
     if (amount <= 0) continue;
     r.remove(match);
     return {
-      amount: currency === "JPY" ? Math.round(amount) : amount,
+      amount: currency === "USD" ? amount : roundMoney(amount, currency),
       currency,
     };
   }
@@ -242,7 +259,7 @@ function tidy(text: string): string {
 }
 
 /** Turns one typed line into a task, expense or note. Dates are local. */
-export function parseQuickAdd(input: string, now = new Date()): QuickAddResult {
+export function parseQuickAdd(input: string, now = new Date(), tripCurrency = "JPY"): QuickAddResult {
   const text = input.replace(/\s+/g, " ").trim();
   if (text.length < 2) return { entries: [], confident: false };
 
@@ -299,7 +316,7 @@ export function parseQuickAdd(input: string, now = new Date()): QuickAddResult {
 
   const dateKey = getTodayDateKey(date ?? now);
   const withMoney = r.text;
-  const money = readMoney(r);
+  const money = readMoney(r, tripCurrency);
 
   const task: QuickTask = {
     kind: "task",

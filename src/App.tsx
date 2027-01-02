@@ -45,7 +45,10 @@ import { useShifts } from "@/hooks/useShifts";
 import { useDayHours } from "@/hooks/useDayHours";
 import { useFocusTimer } from "@/hooks/useFocusTimer";
 import { useCardCollection } from "@/hooks/useCardCollection";
-import { useJapanTrip } from "@/hooks/useJapanTrip";
+import { useTrips } from "@/hooks/useTrips";
+import { shoppingFor } from "@/lib/shopping";
+import { placeOf } from "@/lib/tripPlace";
+import { tripDates } from "@/lib/trips";
 import { useShelf } from "@/hooks/useShelf";
 import { useShopping } from "@/hooks/useShopping";
 import { useTodayKey } from "@/hooks/useNow";
@@ -91,9 +94,9 @@ const loadWorkoutsView = () => import("@/components/workouts/WorkoutsView");
 const WorkoutsView = lazy(() =>
   loadWorkoutsView().then((m) => ({ default: m.WorkoutsView })),
 );
-const loadJapanTripView = () => import("@/components/trip/JapanTripView");
-const JapanTripView = lazy(() =>
-  loadJapanTripView().then((m) => ({ default: m.JapanTripView })),
+const loadTripsView = () => import("@/components/trip/TripsView");
+const TripsView = lazy(() =>
+  loadTripsView().then((m) => ({ default: m.TripsView })),
 );
 const loadGamesView = () => import("@/components/games/GamesView");
 const GamesView = lazy(() => loadGamesView().then((m) => ({ default: m.GamesView })));
@@ -152,7 +155,7 @@ function preloadViews() {
     loadModuleWorkspace,
     loadBudgetView,
     loadWorkoutsView,
-    loadJapanTripView,
+    loadTripsView,
     loadCardsView,
     loadShelfView,
     loadAnimeDialog,
@@ -228,9 +231,9 @@ function Workstation() {
     void bumpActivity(2, true);
   });
 
-  const japanTrip = useJapanTrip(() => {
-    void bumpActivity(1, false);
-  });
+  const onTripActivity = useCallback(() => void bumpActivity(1, false), [bumpActivity]);
+  const trips = useTrips(onTripActivity);
+  const currentTrip = trips.active.trip;
 
   const shopping = useShopping();
   const shelf = useShelf(() => {
@@ -273,15 +276,12 @@ function Workstation() {
   const editHabit = (habit: Habit | null) => setHabitOpen(habit?.id ?? "");
   const countdowns = useCountdowns();
   const [countdownsOpen, setCountdownsOpen] = useState(false);
-  const tripStart = japanTrip.state.days
-    .map((d) => d.date)
-    .filter(Boolean)
-    .sort()[0];
+  const tripStart = tripDates(currentTrip.state.days).start;
   const tripCountdown = tripStart
-    ? [{ id: "trip", title: japanTrip.state.tripName, date: tripStart, yearly: false }]
+    ? [{ id: "trip", title: currentTrip.state.tripName, date: tripStart, yearly: false }]
     : [];
 
-  const quickAdd = useQuickAdd(budget, records, japanTrip);
+  const quickAdd = useQuickAdd(budget, records, currentTrip);
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [commandOpen, setCommandOpen] = useState(false);
@@ -297,7 +297,7 @@ function Workstation() {
   });
   const mainRef = useRef<HTMLElement | null>(null);
   const feedsLoadedAtRef = useRef(0);
-  const { syncFxRate } = japanTrip;
+  const { syncRates } = trips;
 
   const reloadLiveFeeds = useCallback(() => {
     feedsLoadedAtRef.current = Date.now();
@@ -318,8 +318,8 @@ function Workstation() {
       },
       () => setFailed("anime", true),
     );
-    void refreshFxIfStale().then((cache) => syncFxRate(cache?.rates.JPY));
-  }, [syncFxRate]);
+    void refreshFxIfStale().then(syncRates);
+  }, [syncRates]);
 
   useEffect(() => {
     // Hydrate cached Weather + Anime immediately, then refresh live APIs
@@ -363,7 +363,7 @@ function Workstation() {
     budget.settled &&
     records.settled &&
     workouts.settled &&
-    japanTrip.settled &&
+    trips.settled &&
     shopping.settled &&
     shelf.settled &&
     shifts.settled &&
@@ -383,14 +383,14 @@ function Workstation() {
   useEffect(() => {
     if (!dataReady || tripOpenedRef.current) return;
     tripOpenedRef.current = true;
-    const status = getCurrentTripStatus(japanTrip.state.days);
+    const status = getCurrentTripStatus(currentTrip.state.days);
     if (
       status?.phase === "during" &&
       activeFocusMode.visibleTabs.includes("japan")
     ) {
       setActiveTab("japan");
     }
-  }, [dataReady, japanTrip.state.days, activeFocusMode, setActiveTab]);
+  }, [dataReady, currentTrip.state.days, activeFocusMode, setActiveTab]);
 
   useEffect(
     () =>
@@ -468,8 +468,8 @@ function Workstation() {
       journal: records.byCollection.journal,
       cards: cardCollection.cards,
       expenses: budget.state.expenses,
-      trip: japanTrip.state,
-      shopping: shopping.items,
+      trip: currentTrip.state,
+      shopping: shoppingFor(shopping.items, trips.active.entry.id),
       shelf: shelf.state,
       flashcards: flashcards.sets,
       shows: anime.shows,
@@ -498,10 +498,10 @@ function Workstation() {
         return handleSelectTab("budget");
       case "stop":
       case "booking":
-        return handleSelectTab("japan");
       case "buy":
+        trips.show(null);
         handleSelectTab("japan");
-        return setOpenRequest({ tab: "japan", id });
+        return setOpenRequest({ tab: "japan", id: kind === "buy" ? id : "" });
       case "manga":
       case "merch":
         handleSelectTab("shelf");
@@ -638,7 +638,7 @@ function Workstation() {
               <CurrencyConverterPopover
                 open={currencyOpen}
                 onOpenChange={setCurrencyOpen}
-                onRatesUpdated={(cache) => syncFxRate(cache.rates.JPY)}
+                onRatesUpdated={syncRates}
                 onLogExpenseToBudget={({ amount, merchant, date }) => {
                   budget.addExpense({
                     amount,
@@ -757,7 +757,7 @@ function Workstation() {
                   budget={budget.state}
                   metrics={budget.currentMonthMetrics}
                   workouts={workouts.state}
-                  trip={japanTrip.state}
+                  trip={currentTrip.state}
                   activity={activityMap}
                   onToggleTask={(task) => {
                     const finished = task.status === "Done";
@@ -822,14 +822,14 @@ function Workstation() {
               ) : activeTab === "workouts" ? (
                 <WorkoutsView key="workouts" tracker={workouts} />
               ) : activeTab === "japan" ? (
-                <JapanTripView
+                <TripsView
                   key="japan"
-                  trip={japanTrip}
+                  trips={trips}
                   shopping={shopping}
                   shelf={shelf}
                   tasks={records.byCollection.planner}
                   onImportTasks={records.importTripTasks}
-                  openShopping={openRequest?.tab === "japan"}
+                  openRequest={openRequest?.tab === "japan" ? openRequest.id : null}
                   onOpenHandled={clearOpenRequest}
                 />
               ) : activeTab === "hub" ? (
@@ -944,7 +944,10 @@ function Workstation() {
         )}
       </div>
 
+      {trips.slots}
+
       <CommandPalette
+        tripCurrency={placeOf(currentTrip.state).currency}
         open={commandOpen}
         onOpenChange={setCommandOpen}
         focusModes={focusModes}
@@ -994,7 +997,7 @@ function Workstation() {
               shifts: shifts.state,
               workouts: workouts.state,
               habits: habits.habits,
-              trip: japanTrip.state,
+              trip: currentTrip.state,
               classes: hub.classes,
               folders: flashcards.folders,
               sets: flashcards.sets,

@@ -43,6 +43,12 @@ export function shortDate(day: string | number, weekday = false): string {
   });
 }
 
+/** "Jan 11 to Feb 3", with the year when it isn't this one */
+export function formatDateRange(start: string, end = start, today = getTodayDateKey()): string {
+  const days = start === end ? shortDate(start) : `${shortDate(start)} to ${shortDate(end)}`;
+  return end.slice(0, 4) === today.slice(0, 4) ? days : `${days}, ${end.slice(0, 4)}`;
+}
+
 /** "Jan 15, 2027, 6:00 PM" */
 export function dateAndTime(at: number | string): string {
   return new Date(at).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });

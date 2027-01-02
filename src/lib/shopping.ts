@@ -1,4 +1,5 @@
 import { pictureFiles, shrinkPicture } from "@/lib/pictures";
+import { roundMoney } from "@/lib/tripPlace";
 import type { ShoppingItem } from "@/types/shopping";
 import type { TripExpense } from "@/types/trip";
 
@@ -18,13 +19,13 @@ const purchaseId = (item: ShoppingItem) => `jpx-shop-${item.id}`;
 export const purchaseOf = (item: ShoppingItem, expenses: TripExpense[]) =>
   expenses.find((e) => e.id === purchaseId(item));
 
-export function purchaseExpense(item: ShoppingItem, paidJpy: number, date: string, dayId?: string): TripExpense {
+export function purchaseExpense(item: ShoppingItem, paidJpy: number, date: string, dayId?: string, currency = "JPY"): TripExpense {
   return {
     id: purchaseId(item),
     date,
     title: item.quantity > 1 ? `${item.name} ×${item.quantity}` : item.name,
     category: "Shopping",
-    amountJpy: Math.max(0, Math.round(paidJpy)),
+    amountJpy: Math.max(0, roundMoney(paidJpy, currency)),
     dayId,
     createdAt: Date.now(),
   };
@@ -53,6 +54,9 @@ export function shoppingSummary(items: ShoppingItem[], expenses: TripExpense[]) 
     unpriced: toBuy.filter((i) => i.priceJpy === undefined).length,
   };
 }
+
+/** Items from before there were other trips belong to Japan. */
+export const shoppingFor = (items: ShoppingItem[], tripId: string) => items.filter((i) => (i.tripId ?? "japan") === tripId);
 
 export const storeKey = (store: string) => store.trim().toLowerCase();
 

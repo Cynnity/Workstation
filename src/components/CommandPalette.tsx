@@ -45,6 +45,8 @@ import { QuickAddItems, scoreQuickAdd } from "./QuickAddItems";
 import { TabIcon } from "./TabIcon";
 
 interface CommandPaletteProps {
+  /** Amounts in it go with the trip */
+  tripCurrency: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   focusModes: FocusModeConfig[];
@@ -82,6 +84,7 @@ function rank(value: string, search: string, keywords?: string[]) {
 }
 
 export function CommandPalette({
+  tripCurrency,
   open,
   onOpenChange,
   focusModes,
@@ -117,7 +120,7 @@ export function CommandPalette({
   useEffect(() => {
     if (open) setText("");
   }, [open]);
-  const quickAdd = useMemo(() => parseQuickAdd(text), [text]);
+  const quickAdd = useMemo(() => parseQuickAdd(text, new Date(), tripCurrency), [text, tripCurrency]);
 
   function run(fn: () => void) {
     fn();

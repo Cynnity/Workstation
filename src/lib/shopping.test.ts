@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ShoppingItem, ShoppingState } from "@/types/shopping";
-import type { JapanTripState, TripExpense } from "@/types/trip";
+import type { TripState, TripExpense } from "@/types/trip";
 import { byStore, purchaseOf, purchaseExpense, shoppingSummary, withExpense } from "./shopping";
 import { mergeFile, serializeJson } from "./sync/merge";
 
@@ -61,12 +61,12 @@ describe("buying something", () => {
 
   it("on two devices at once logs one expense after they sync", () => {
     const a = item("a", { priceJpy: 1000 });
-    const trip = { version: 1, expenses: [coffee], updatedAt: 1 } as unknown as JapanTripState;
+    const trip = { version: 1, expenses: [coffee], updatedAt: 1 } as unknown as TripState;
     const buy = (paid: number, at: number) =>
       ({ ...trip, expenses: withExpense(trip.expenses, { ...purchaseExpense(a, paid, "2030-05-01"), createdAt: at }), updatedAt: at });
     const merged = JSON.parse(
       mergeFile("data/japan-trip.json", serializeJson(trip), serializeJson(buy(1000, 2)), serializeJson(buy(900, 3))),
-    ) as JapanTripState;
+    ) as TripState;
     expect(merged.expenses).toHaveLength(2);
     expect(purchaseOf(a, merged.expenses)?.amountJpy).toBe(900);
   });

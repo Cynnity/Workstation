@@ -1,3 +1,4 @@
+import { useTripPlace } from "./tripPlaceContext";
 import { useState } from "react";
 import { MapPin } from "lucide-react";
 import { NumberInput } from "@/components/NumberInput";
@@ -9,7 +10,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { geocodeJapanPlace } from "@/lib/liveApis";
+import { hasPosition } from "@/lib/tripPlace";
+import { geocodePlace } from "@/lib/liveApis";
 import type { StopPatch } from "@/lib/tripEdits";
 import {
   ALL_TRIP_CATEGORIES,
@@ -78,6 +80,7 @@ function StopForm({
   onCancel: () => void;
   onSave: (patch: StopPatch, toDayId: string) => void;
 }) {
+  const { place, symbol, cents } = useTripPlace();
   const [title, setTitle] = useState(stop.title);
   const [time, setTime] = useState(stop.time);
   const [category, setCategory] = useState(stop.category);
@@ -97,7 +100,7 @@ function StopForm({
     const city = days.find((d) => d.id === toDayId)?.city;
     setSearching(true);
     try {
-      const hit = await geocodeJapanPlace(placeQuery.trim() || title, city);
+      const hit = await geocodePlace(placeQuery.trim() || title, city || place.name, place.country);
       if (hit) setPin({ lat: hit.lat, lng: hit.lng });
       setPinStatus(
         hit
@@ -180,9 +183,9 @@ function StopForm({
           </select>
         </label>
         <label className="block min-w-0">
-          <span className={LABEL}>Cost (¥)</span>
+          <span className={LABEL}>Cost ({symbol})</span>
           <NumberInput
-            integer
+            integer={!cents}
             value={costJpy}
             onValueChange={setCostJpy}
             className={FIELD}
@@ -229,16 +232,18 @@ function StopForm({
           </div>
         </label>
         <p role="status" className="mt-1 text-[11px] text-ink-soft">
-          {pinStatus ?? "Search again if the pin is in the wrong place."}
+          {pinStatus ?? (hasPosition(pin) ? "Search again if the pin is in the wrong place." : "Not on the map yet. Search for it here.")}
         </p>
       </div>
 
-      <JapaneseFields
-        query={title}
-        city={days.find((d) => d.id === toDayId)?.city ?? ""}
-        value={japanese}
-        onChange={(patch) => setJapanese((prev) => ({ ...prev, ...patch }))}
-      />
+      {place.japan && (
+        <JapaneseFields
+          query={title}
+          city={days.find((d) => d.id === toDayId)?.city ?? ""}
+          value={japanese}
+          onChange={(patch) => setJapanese((prev) => ({ ...prev, ...patch }))}
+        />
+      )}
 
       <div className="flex justify-end gap-2 pt-1">
         <Button type="button" variant="ghost" onClick={onCancel}>

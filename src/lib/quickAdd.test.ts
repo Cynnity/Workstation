@@ -106,3 +106,17 @@ describe("parseQuickAdd notes", () => {
     });
   });
 });
+
+describe("money on a trip that isn't in Japan", () => {
+  const abroad = (text: string, currency: string) => parseQuickAdd(text, NOW, currency).entries[0];
+  it("reads the trip's own currency, with cents", () => {
+    expect(abroad("€12.50 museum", "EUR")).toMatchObject({ kind: "expense", merchant: "Museum", amount: 12.5, currency: "EUR" });
+    expect(abroad("spent 30 euros on lunch", "EUR")).toMatchObject({ merchant: "Lunch", amount: 30, currency: "EUR" });
+    expect(abroad("9000 won fried chicken", "KRW")).toMatchObject({ merchant: "Fried chicken", amount: 9000, currency: "KRW" });
+    expect(abroad("thb 120 pad thai", "THB")).toMatchObject({ merchant: "Pad thai", amount: 120, currency: "THB" });
+  });
+  it("keeps dollars in the budget, and yen out of another trip", () => {
+    expect(abroad("$20 pizza", "EUR")).toMatchObject({ currency: "USD" });
+    expect(abroad("¥800 ramen", "EUR").kind).toBe("task");
+  });
+});

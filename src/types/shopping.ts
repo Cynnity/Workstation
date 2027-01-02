@@ -1,7 +1,9 @@
 export interface ShoppingItem {
   id: string;
   name: string;
-  /** For one of them. Missing when the price isn't known yet. */
+  /** Missing means the Japan trip */
+  tripId?: string;
+  /** For one of them, in the trip's own currency. Missing when the price isn't known yet. */
   priceJpy?: number;
   /** Where to buy it, or "" */
   store: string;

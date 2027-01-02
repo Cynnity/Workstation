@@ -1,5 +1,5 @@
 import { inkOf } from "@/lib/utils";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import {
   ArrowDown,
@@ -33,13 +33,13 @@ import { SectionTabs, type SectionTab } from "@/components/SectionTabs";
 import { Button } from "@/components/ui/button";
 import { useNow } from "@/hooks/useNow";
 import type { DueItem } from "@/lib/canvasImport";
-import { geocodeJapanPlace } from "@/lib/liveApis";
+import { geocodePlace } from "@/lib/liveApis";
 import { getCurrentTripStatus } from "@/lib/today";
 import { formatClock } from "@/lib/when";
 import { ticketsOn } from "@/lib/tickets";
 import { directionsUrl } from "@/lib/travel";
-import { canExportTripIcs, downloadTripIcs } from "@/lib/tripIcs";
-import type { useJapanTrip } from "@/hooks/useJapanTrip";
+import { canExportTripIcs, downloadTripIcs, fileStem } from "@/lib/tripIcs";
+import type { useTrip } from "@/hooks/useTrip";
 import type { Shelf } from "@/hooks/useShelf";
 import type { Shopping } from "@/hooks/useShopping";
 import {
@@ -52,7 +52,7 @@ import {
   type TripStop,
 } from "@/types/trip";
 import type { WorkspaceItem } from "@/types/records";
-import { JapanMap } from "./JapanMap";
+import { TripMap } from "./TripMap";
 import { OfflineMapButton } from "./OfflineMapButton";
 import { StopEditorDialog } from "./StopEditorDialog";
 import { PackingList } from "./PackingList";
@@ -63,10 +63,16 @@ import { TicketButtons, TripBookings } from "./TripBookings";
 import { TripBudgetPanel } from "./TripBudgetPanel";
 import { TripImportDialog } from "./TripImportDialog";
 import { TripNotes } from "./TripNotes";
+import { useTripPlace } from "./tripPlaceContext";
 import { TripTodos } from "./TripTodos";
 
-interface JapanTripViewProps {
-  trip: ReturnType<typeof useJapanTrip>;
+interface TripViewProps {
+  /** Opens the list of all trips */
+  switcher: ReactNode;
+  tripId: string;
+  /** What the ids of its imported to-dos start with */
+  taskPrefix: string;
+  trip: ReturnType<typeof useTrip>;
   shopping: Shopping;
   shelf: Shelf;
   tasks: WorkspaceItem[];
@@ -87,7 +93,10 @@ const TRIP_TABS: SectionTab<TripTab>[] = [
   { id: "budget", label: "Budget", icon: Wallet },
 ];
 
-export function JapanTripView({
+export function TripView({
+  switcher,
+  tripId,
+  taskPrefix,
   trip,
   shopping,
   shelf,
@@ -95,8 +104,9 @@ export function JapanTripView({
   onImportTasks,
   openShopping,
   onOpenHandled,
-}: JapanTripViewProps) {
+}: TripViewProps) {
   const { state, stats } = trip;
+  const { place, symbol, word, cents, money, round, inUsd } = useTripPlace();
   const [subTab, setSubTab] = useState<TripTab>(() =>
     getCurrentTripStatus(state.days)?.phase === "during"
       ? "travel"
@@ -146,8 +156,8 @@ export function JapanTripView({
     : null;
   const canExport = canExportTripIcs(state);
 
-  const tokyoTime = clockNow.toLocaleTimeString(undefined, {
-    timeZone: "Asia/Tokyo",
+  const timeThere = clockNow.toLocaleTimeString(undefined, {
+    timeZone: place.timeZone,
     hour: "2-digit",
     minute: "2-digit",
     hour12: true,
@@ -169,8 +179,8 @@ export function JapanTripView({
       const withNotes = await Promise.all(
         own.map(async (t) => ({ ...t, note: (await storage.readMarkdown(t.pageId)) ?? "" })),
       );
-      const text = buildTripFile(state, withNotes);
-      const saved = await shareOrDownload(`japan-trip-${getTodayDateKey()}.txt`, text, "text/plain");
+      const text = buildTripFile(state, withNotes, taskPrefix);
+      const saved = await shareOrDownload(`${fileStem(state)}-${getTodayDateKey()}.txt`, text, "text/plain");
       if (saved) showToast({ key: "export", durationMs: 6_000, message: "Trip exported", detail: "It holds your confirmation codes, so share it with care." });
     } catch (error) {
       console.error("Couldn't export the trip", error);
@@ -192,10 +202,10 @@ export function JapanTripView({
     setGeocoding(true);
     let coords: { lat: number; lng: number } | undefined;
     try {
-      const geo = await geocodeJapanPlace(stopTitle, city);
+      const geo = await geocodePlace(stopTitle, city, place.country);
       if (geo) coords = { lat: geo.lat, lng: geo.lng };
     } catch {
-      // Fallback to built-in landmark lookup if offline
+      // Offline: known places in Japan are built in, others can be looked up later
     } finally {
       setGeocoding(false);
     }
@@ -203,7 +213,7 @@ export function JapanTripView({
       time: stopTime,
       title: stopTitle.trim(),
       category: stopCat,
-      costJpy: Number.parseInt(stopCost, 10) || 0,
+      costJpy: round(Number.parseFloat(stopCost) || 0),
       notes: stopNotes.trim() || undefined,
       lat: coords?.lat,
       lng: coords?.lng,
@@ -239,22 +249,29 @@ export function JapanTripView({
 
   return (
     <SectionPage>
+      {switcher}
       {/* Top Bar: Sub-tabs + Trip Summary + Gemini .txt Import */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
-          <SectionTabs label="Japan Trip sections" tabs={TRIP_TABS} value={subTab} onChange={setSubTab} />
+          <SectionTabs label="Trip sections" tabs={TRIP_TABS} value={subTab} onChange={setSubTab} />
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
           <span
             className="hidden items-center gap-1.5 rounded-full border border-line/[0.08] px-2.5 py-1 font-mono text-[11px] text-ink-soft xl:inline-flex"
             style={{ backgroundColor: "var(--bg-sidebar)" }}
-            title="Live local time vs. Japan Standard Time (JST)"
+            title={`The time here and in ${place.name}`}
           >
             <Clock className="h-3 w-3 text-[var(--ws-accent)]" />
             <span>{localTime}</span>
-            <span className="text-ink-muted">↔</span>
-            <span className="text-ink">{tokyoTime} JST</span>
+            {(place.japan || timeThere !== localTime) && (
+              <>
+                <span className="text-ink-muted">↔</span>
+                <span className="text-ink">
+                  {timeThere} {place.japan ? "JST" : place.name}
+                </span>
+              </>
+            )}
           </span>
 
           {subTab === "itinerary" && (
@@ -313,7 +330,7 @@ export function JapanTripView({
       {subTab === "travel" ? (
         <TravelDay trip={trip} onShowTicket={setTicketId} />
       ) : subTab === "shopping" ? (
-        <ShoppingList shopping={shopping} trip={trip} shelf={shelf} />
+        <ShoppingList shopping={shopping} trip={trip} tripId={tripId} shelf={shelf} />
       ) : subTab === "packing" ? (
         <PackingList
           items={state.packing ?? []}
@@ -418,7 +435,7 @@ export function JapanTripView({
                       required
                       value={newCity}
                       onChange={(e) => setNewCity(e.target.value)}
-                      placeholder="City / area (e.g. Nara)"
+                      placeholder={place.japan ? "City / area (e.g. Nara)" : "City / area"}
                       aria-label="City or area"
                       className="min-w-[140px] flex-1 rounded-lg border border-line/[0.09] bg-canvas px-2.5 py-1.5 text-[12px] text-ink outline-none"
                     />
@@ -437,7 +454,8 @@ export function JapanTripView({
               )}
             </AnimatePresence>
 
-            <OfflineMapButton days={state.days} />
+            {/* One area fits on a device, and that one is for Japan */}
+            {place.japan && <OfflineMapButton days={state.days} />}
 
             {selectedDayId === null && <TripTodos tasks={tasks} days={state.days} />}
 
@@ -496,7 +514,7 @@ export function JapanTripView({
                               ? "open"
                               : `${day.stops.length} ${day.stops.length === 1 ? "stop" : "stops"}`}
                             {dayCost > 0 &&
-                              ` · ¥${dayCost.toLocaleString()} (~$${Math.round(dayCost / (state.jpyPerUsd || 151.5))})`}
+                              ` · ${money(dayCost)}${inUsd(dayCost) ? ` (~${inUsd(dayCost, false)})` : ""}`}
                           </div>
                         </div>
                       </button>
@@ -580,12 +598,13 @@ export function JapanTripView({
                               </select>
                               <input
                                 type="number"
-                                inputMode="numeric"
+                                inputMode={cents ? "decimal" : "numeric"}
                                 min={0}
+                                step={cents ? "any" : 1}
                                 value={stopCost}
                                 onChange={(e) => setStopCost(e.target.value)}
-                                placeholder="Cost ¥"
-                                aria-label="Cost in yen"
+                                placeholder={`Cost ${symbol}`}
+                                aria-label={`Cost in ${word}`}
                                 className="rounded-md border border-line/[0.09] bg-canvas px-2 py-1 font-mono text-[11px] text-ink"
                               />
                             </div>
@@ -690,7 +709,7 @@ export function JapanTripView({
                                       {stop.time && <span>{formatClock(stop.time)}</span>}
                                       {stop.costJpy > 0 && (
                                         <span>
-                                          ¥{stop.costJpy.toLocaleString()}
+                                          {money(stop.costJpy)}
                                         </span>
                                       )}
                                     </div>
@@ -819,11 +838,10 @@ export function JapanTripView({
           {/* Map: pinned above the list on phones, beside it on desktop */}
           <div className="sticky top-2 z-20 -order-1 lg:static lg:order-none lg:col-span-6 lg:row-start-1">
             <div className="lg:sticky lg:top-4">
-              <JapanMap
+              <TripMap
                 days={state.days}
                 selectedDayId={selectedDayId}
                 focusedStopId={focusedStopId}
-                jpyPerUsd={state.jpyPerUsd}
                 onSelectStop={setPickedStopId}
               />
             </div>

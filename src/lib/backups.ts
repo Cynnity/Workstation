@@ -1,3 +1,4 @@
+import { tripIdOf } from "@/lib/trips";
 import type { PageRecord, SettingRecord, StructuredRecord } from "./db";
 import { ChangedElsewhereError } from "./sync/engine";
 import { dateAndTime, shortDate } from "./when";
@@ -94,15 +95,18 @@ const payloads = (backup: Backup) =>
 const listLength = (payload: Record<string, unknown> | undefined, key: string) =>
   Array.isArray(payload?.[key]) ? payload[key].length : 0;
 
+/** The first trip has a file name from before there were others */
+const isTrip = (file: string) => file === "japan-trip.json" || tripIdOf(file) !== null;
+
 /** "212 tasks, 31 notes": enough to recognise the right one. */
 export function summarize(backup: Backup): string {
   const files = payloads(backup);
-  const trip = files.get("japan-trip.json");
+  const trips = [...files].filter(([file]) => isTrip(file));
   const counts: [number, string][] = [
     [listLength(files.get("planner.json"), "items"), "task"],
     [listLength(files.get("budget.json"), "expenses"), "expense"],
     [listLength(files.get("workouts-pro.json"), "history"), "workout"],
-    [listLength(trip, "days"), "trip day"],
+    [trips.reduce((sum, [, trip]) => sum + listLength(trip, "days"), 0), "trip day"],
     [listLength(files.get("cards.json"), "cards"), "card"],
     [backup.pages.filter((p) => p.markdown?.trim()).length, "note"],
   ];
@@ -116,6 +120,7 @@ const SECTIONS: Record<string, string> = {
   "budget.json": "Budget",
   "workouts-pro.json": "Workouts",
   "japan-trip.json": "Japan Trip",
+  "trips.json": "List of trips",
   "shopping.json": "Shopping list",
   "shifts.json": "Shifts",
   "cards.json": "Cards",
@@ -136,7 +141,8 @@ export function shrunkSections(before: Backup, after: Backup): string[] {
   const size = (value: unknown) => (value === undefined ? 0 : JSON.stringify(value).length);
   const lost = (from: number, to: number) => from > WORTH_WATCHING && to < from / 2;
   const [old, now] = [payloads(before), payloads(after)];
-  const found = Object.entries(SECTIONS)
+  const trips = [...old].filter(([file]) => tripIdOf(file) !== null).map(([file, trip]) => [file, String(trip.tripName || "Trip")]);
+  const found = [...Object.entries(SECTIONS), ...trips]
     .filter(([file]) => lost(size(old.get(file)), size(now.get(file))))
     .map(([, label]) => label);
   const notes = (b: Backup) => b.pages.reduce((sum, p) => sum + (p.markdown?.length ?? 0), 0);

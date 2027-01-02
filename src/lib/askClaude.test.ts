@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { WorkspaceItem } from "@/types/records";
-import type { JapanTripState } from "@/types/trip";
+import type { TripState } from "@/types/trip";
 import { askText, hideSecrets, LEFT_OUT, sectionsOf, type AskSources, type Part } from "./askClaude";
 import { createStarterBudgetState, getMonthMetrics } from "./budget";
 import { emptyShifts, makeRule } from "./shifts";
@@ -20,7 +20,7 @@ const task = (id: string, rest: Partial<WorkspaceItem> = {}): WorkspaceItem => (
   updatedAt: 0,
   ...rest,
 });
-const trip: JapanTripState = {
+const trip: TripState = {
   version: 1,
   tripName: "Made-up trip",
   totalBudgetUsd: 3000,

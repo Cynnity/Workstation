@@ -52,7 +52,7 @@ import {
 import { formatClock, formatDay } from "@/lib/when";
 import type { BudgetMonthMetrics, BudgetState } from "@/types/budget";
 import type { WorkspaceItem } from "@/types/records";
-import type { JapanTripState } from "@/types/trip";
+import type { TripState } from "@/types/trip";
 import type { TabId } from "@/types/workstation";
 import type { WorkoutStoreState, WorkoutTemplate } from "@/types/workouts";
 
@@ -62,7 +62,7 @@ interface TodayViewProps {
   budget: BudgetState;
   metrics: BudgetMonthMetrics;
   workouts: WorkoutStoreState;
-  trip: JapanTripState;
+  trip: TripState;
   activity: Record<string, number>;
   onToggleTask: (task: WorkspaceItem) => void;
   onOpenTask: (id: string) => void;

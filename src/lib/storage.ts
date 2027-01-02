@@ -111,6 +111,11 @@ export const storage = {
     const record = await db.records.get(`${RECORD_PREFIX}${fileName}`);
     return (record?.payload as T | undefined) ?? null;
   },
+  /** Names of the data files that start with this */
+  async listJson(prefix: string): Promise<string[]> {
+    const keys = await db.records.where("id").startsWith(`${RECORD_PREFIX}${prefix}`).primaryKeys();
+    return keys.map((key) => String(key).slice(RECORD_PREFIX.length));
+  },
   writeJson: (fileName: string, data: unknown) =>
     save(`data/${fileName}`, serializeJson(data)),
 

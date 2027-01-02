@@ -249,7 +249,7 @@ export function formatCountdown(airingAtSec: number): string {
   return `${m}m`;
 }
 
-// ======================= NOMINATIM JAPAN GEOCODER =======================
+// ======================= NOMINATIM GEOCODER =======================
 /** Name and address in Japanese, or null when the place isn't found. */
 export async function lookupJapanesePlace(
   query: string,
@@ -273,16 +273,17 @@ export async function lookupJapanesePlace(
   return hit ? toJapanesePlace(hit) : null;
 }
 
-export async function geocodeJapanPlace(
+export async function geocodePlace(
   query: string,
-  cityHint = "Japan",
+  cityHint: string,
+  country = "JP",
 ): Promise<{ lat: number; lng: number; displayName: string } | null> {
   // "Tokyo · Asakusa & Akihabara" → "Tokyo": Nominatim needs a plain place name
   const city = cityHint.split(/[·(,|/→]/)[0].trim();
   const q = `${query.trim()} ${city}`.trim();
   if (!q) return null;
   const res = await fetch(
-    `https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=jp&q=${encodeURIComponent(q)}`,
+    `https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=${country.toLowerCase()}&q=${encodeURIComponent(q)}`,
     {
       headers: { Accept: "application/json" },
       signal: AbortSignal.timeout(6000),

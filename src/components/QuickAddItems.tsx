@@ -5,11 +5,13 @@ import {
   JapaneseYen,
   ReceiptText,
   Repeat,
+  Wallet,
 } from "lucide-react";
 import { CommandGroup, CommandItem } from "@/components/ui/command";
 import { formatCurrency } from "@/lib/budget";
 import type { QuickAddResult, QuickEntry } from "@/lib/quickAdd";
 import { REPEAT_LABELS } from "@/lib/recurrence";
+import { tripMoney } from "@/lib/tripPlace";
 import { formatClock, formatDay } from "@/lib/when";
 
 const PREFIX = "quickadd";
@@ -29,18 +31,18 @@ function describe(entry: QuickEntry, categoryOf: (merchant: string) => string) {
     };
   }
   if (entry.kind === "expense") {
-    const yen = entry.currency === "JPY";
+    const onTrip = entry.currency !== "USD";
     return {
-      icon: yen ? JapaneseYen : ReceiptText,
+      icon: !onTrip ? ReceiptText : entry.currency === "JPY" ? JapaneseYen : Wallet,
       title: `${entry.merchant} · ${
-        yen
-          ? `¥${entry.amount.toLocaleString()}`
+        onTrip
+          ? tripMoney(entry.amount, entry.currency)
           : formatCurrency(entry.amount, true)
       }`,
-      detail: yen
+      detail: onTrip
         ? formatDay(entry.date)
         : `${formatDay(entry.date)} · ${categoryOf(entry.merchant)}`,
-      where: yen ? "Trip budget" : "Budget",
+      where: onTrip ? "Trip budget" : "Budget",
     };
   }
   return {

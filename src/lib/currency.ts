@@ -41,6 +41,11 @@ export const FALLBACK_RATES_USD: Record<string, number> = {
   NZD: 1.68,
   BRL: 5.72,
   INR: 84.4,
+  // Only for trips: the converter offers the ones above
+  AED: 3.67, ARS: 1400, BSD: 1, CLP: 950, COP: 4100, CRC: 505, CZK: 23, DKK: 6.9, DOP: 62, EGP: 49, HKD: 7.8, HUF: 360,
+  IDR: 16400, ISK: 135, JMD: 159, MAD: 9.6, MYR: 4.3, NOK: 10.7, PEN: 3.6, PHP: 57.5, PLN: 3.9, SEK: 10.2, TRY: 41,
+  TWD: 31.5, VND: 25800, ZAR: 17.8, AWG: 1.79, BZD: 2, GTQ: 7.7, ILS: 3.4, JOD: 0.71, KES: 129, KHR: 4000, LAK: 21600,
+  LKR: 303, MOP: 8, NPR: 142, QAR: 3.64, RON: 4.3, SAR: 3.75, TZS: 2450, UYU: 40,
 };
 
 export interface CachedRates {

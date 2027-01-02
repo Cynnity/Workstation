@@ -3,9 +3,9 @@ import { buildTripFile, type TripFileTask } from "./tripExport";
 import { keepProgress, mergeBookings, mergeNotes } from "./tripEdits";
 import { mergeExpenses } from "./tripExpenses";
 import { createStarterJapanTrip, parseTripTxt } from "./tripParser";
-import type { JapanTripState } from "@/types/trip";
+import type { TripState } from "@/types/trip";
 
-const trip: JapanTripState = {
+const trip: TripState = {
   version: 1,
   tripName: "Spring | trip",
   totalBudgetUsd: 3000,
@@ -41,7 +41,7 @@ const task = (patch: Partial<TripFileTask>): TripFileTask => ({
 });
 
 /** What the app keeps after importing the file with Replace */
-function importAgain(state: JapanTripState, text: string) {
+function importAgain(state: TripState, text: string) {
   const file = parseTripTxt(text);
   return {
     file,
@@ -71,7 +71,7 @@ describe("trip file export", () => {
     // Only the "|" that separates the fields can't be kept
     expect(after.tripName).toBe("Spring | trip");
     expect(after.bookings).toEqual([trip.bookings![0], { ...trip.bookings![1], title: "To Kyoto / fast" }]);
-    const plain = (days: JapanTripState["days"]) =>
+    const plain = (days: TripState["days"]) =>
       days.map((d) => ({ ...d, id: "", stops: d.stops.map((s) => ({ ...s, id: "", title: s.title.replace("|", "/"), lng: +s.lng.toFixed(6), notes: s.notes })) }));
     expect(plain(after.days)).toEqual(plain(trip.days));
   });

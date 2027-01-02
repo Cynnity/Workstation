@@ -1,3 +1,4 @@
+import { useTripPlace } from "./tripPlaceContext";
 import { useState } from "react";
 import {
   BedDouble,
@@ -11,7 +12,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { getTodayDateKey } from "@/config/widgets";
 import { useNow } from "@/hooks/useNow";
-import type { useJapanTrip } from "@/hooks/useJapanTrip";
+import type { useTrip } from "@/hooks/useTrip";
 import { lookupJapanesePlace } from "@/lib/liveApis";
 import { getCurrentTripStatus } from "@/lib/today";
 import { expenseYen } from "@/lib/tripExpenses";
@@ -43,13 +44,14 @@ const ACTION =
 const pause = (ms: number) => new Promise((done) => setTimeout(done, ms));
 
 interface TravelDayProps {
-  trip: ReturnType<typeof useJapanTrip>;
+  trip: ReturnType<typeof useTrip>;
   onShowTicket: (bookingId: string) => void;
 }
 
 /** One day of the trip at a time, for use while walking around. */
 export function TravelDay({ trip, onShowTicket }: TravelDayProps) {
   const { state, stats } = trip;
+  const { place: where, rate, symbol, word, cents, money: text, round, inUsd } = useTripPlace();
   const now = useNow(30_000);
   const todayKey = getTodayDateKey(new Date(now));
   const status = getCurrentTripStatus(state.days, now);
@@ -59,7 +61,7 @@ export function TravelDay({ trip, onShowTicket }: TravelDayProps) {
   const [openStopId, setOpenStopId] = useState<string | null>(null);
   const [card, setCard] = useState<JapaneseCardContent | null>(null);
   const [preparing, setPreparing] = useState<string | null>(null);
-  const [yen, setYen] = useState("");
+  const [amount, setAmount] = useState("");
   const [what, setWhat] = useState("");
   const [category, setCategory] = useState<TripExpenseCategory>("Food");
 
@@ -78,15 +80,17 @@ export function TravelDay({ trip, onShowTicket }: TravelDayProps) {
 
   const index = state.days.indexOf(day);
   const next = nextStop(day);
-  const tonight = tonightsLastTrain(state.days, now);
+  const tonight = tonightsLastTrain(state.days, now, where.timeZone);
   const visited = day.stops.filter((s) => s.visited).length;
   const bookings = state.bookings ?? [];
   const hotel = hotelFor(bookings, day.date);
   const others = bookingsOn(bookings, day.date).filter((b) => b !== hotel);
+  const typed = Number(amount.replace(/,/g, ""));
+  const typedUsd = inUsd(typed);
   const logDate = travelling || !day.date ? todayKey : day.date;
   const money = dailyYen(
     stats.totalBudgetJpy,
-    state.expenses.map((e) => ({ date: e.date, amountJpy: expenseYen(e, state.jpyPerUsd || 151.5) })),
+    state.expenses.map((e) => ({ date: e.date, amountJpy: expenseYen(e, rate) })),
     state.days,
     logDate,
   );
@@ -215,7 +219,7 @@ export function TravelDay({ trip, onShowTicket }: TravelDayProps) {
             )}
             {next.costJpy > 0 && (
               <p className="mt-2 text-[13px] text-ink-soft">
-                About ¥{next.costJpy.toLocaleString()}
+                About {text(next.costJpy)}
               </p>
             )}
             <div className="mt-4 flex flex-wrap gap-2">
@@ -228,14 +232,12 @@ export function TravelDay({ trip, onShowTicket }: TravelDayProps) {
                 <Navigation className="h-4 w-4" />
                 Directions
               </a>
-              <button
-                type="button"
-                onClick={() => showPlace(next)}
-                className={ACTION}
-              >
-                <Languages className="h-4 w-4" />
-                Show in Japanese
-              </button>
+              {where.japan && (
+                <button type="button" onClick={() => showPlace(next)} className={ACTION}>
+                  <Languages className="h-4 w-4" />
+                  Show in Japanese
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => trip.toggleStopVisited(day.id, next.id)}
@@ -286,7 +288,7 @@ export function TravelDay({ trip, onShowTicket }: TravelDayProps) {
                     >
                       <RotateCcw className="h-3.5 w-3.5" />
                     </button>
-                  ) : (
+                  ) : where.japan && (
                     <button
                       type="button"
                       aria-label={`Show ${stop.title} in Japanese`}
@@ -299,7 +301,7 @@ export function TravelDay({ trip, onShowTicket }: TravelDayProps) {
                   {openStopId === stop.id && (
                     <div className="w-full pb-3 pl-19 text-[13px] leading-relaxed text-ink-soft">
                       {stop.notes && <p className="select-text">{stop.notes}</p>}
-                      {stop.costJpy > 0 && <p>About ¥{stop.costJpy.toLocaleString()}</p>}
+                      {stop.costJpy > 0 && <p>About {text(stop.costJpy)}</p>}
                       <a
                         href={directionsUrl(mapQuery(stop, day.city))}
                         target="_blank"
@@ -339,13 +341,22 @@ export function TravelDay({ trip, onShowTicket }: TravelDayProps) {
                   <p className="mt-0.5 text-[12px] text-ink-soft select-text">{hotel.notes}</p>
                 )}
               </div>
-              <Button
-                variant="outline"
-                onClick={() => showPlace(hotel)}
-                className="h-10"
-              >
-                Show address
-              </Button>
+              {where.japan ? (
+                <Button variant="outline" onClick={() => showPlace(hotel)} className="h-10">
+                  Show address
+                </Button>
+              ) : (
+                <a
+                  href={directionsUrl(mapQuery(hotel, day.city))}
+                  target="_blank"
+                  rel="noreferrer"
+                  aria-label={`Directions to ${hotel.title}`}
+                  className="inline-flex h-10 items-center gap-2 rounded-lg border border-line/[0.12] bg-line/[0.04] px-3 text-[13px] font-medium text-ink hover:bg-line/[0.08]"
+                >
+                  <Navigation className="h-3.5 w-3.5" />
+                  Directions
+                </a>
+              )}
             </div>
           )}
           {others.map((b) => (
@@ -379,16 +390,16 @@ export function TravelDay({ trip, onShowTicket }: TravelDayProps) {
                 money.spent > money.allowance ? "text-danger" : "text-ink"
               }
             >
-              ¥{money.spent.toLocaleString()}
+              {text(money.spent)}
             </span>{" "}
-            of ¥{money.allowance.toLocaleString()} for the day
+            of {text(money.allowance)} for the day
           </p>
         </div>
         <form
           className="mt-3 space-y-2.5"
           onSubmit={(e) => {
             e.preventDefault();
-            const amountJpy = Math.round(Number(yen.replace(/,/g, "")));
+            const amountJpy = round(typed);
             if (!(amountJpy > 0)) return;
             trip.addExpense({
               title: what.trim() || category,
@@ -397,18 +408,18 @@ export function TravelDay({ trip, onShowTicket }: TravelDayProps) {
               date: logDate,
               dayId: day.id,
             });
-            setYen("");
+            setAmount("");
             setWhat("");
           }}
         >
           <div className="grid grid-cols-[8.5rem_minmax(0,1fr)] gap-2">
             <input
               type="text"
-              inputMode="numeric"
-              value={yen}
-              onChange={(e) => setYen(e.target.value)}
-              placeholder="¥"
-              aria-label="Amount in yen"
+              inputMode={cents ? "decimal" : "numeric"}
+              value={amount}
+              onChange={(e) => setAmount(e.target.value)}
+              placeholder={symbol}
+              aria-label={`Amount in ${word}`}
               className={`${FIELD} h-11 text-lg! font-medium`}
             />
             <input
@@ -438,20 +449,16 @@ export function TravelDay({ trip, onShowTicket }: TravelDayProps) {
             ))}
           </div>
           <Button type="submit" variant="outline" className="h-11 w-full">
-            {Number(yen.replace(/,/g, "")) > 0
-              ? `Log ¥${Math.round(Number(yen.replace(/,/g, ""))).toLocaleString()} (about $${(
-                  Number(yen.replace(/,/g, "")) / (state.jpyPerUsd || 151.5)
-                ).toFixed(2)})`
-              : "Log expense"}
+            {typed > 0 ? `Log ${text(typed)}${typedUsd ? ` (about ${typedUsd})` : ""}` : "Log expense"}
           </Button>
         </form>
       </section>
 
-      <PhraseCards onShow={setCard} />
+      {where.japan && <PhraseCards onShow={setCard} />}
 
       {state.notes && <TripNotes notes={state.notes} onSave={trip.setNotes} />}
 
-      {(toPrepare > 0 || preparing) && (
+      {where.japan && (toPrepare > 0 || preparing) && (
         <section className={CARD}>
           <h2 className="text-[14px] font-semibold text-ink">Before you go</h2>
           <p className="mt-0.5 text-[13px] text-ink-soft" role="status">

@@ -10,7 +10,7 @@ import {
 } from "@/components/ui/dialog";
 import { saveCalendarFile } from "@/lib/download";
 import { storage } from "@/lib/storage";
-import { buildTasksIcs } from "@/lib/taskIcs";
+import { buildTasksIcs, type TimeAway } from "@/lib/taskIcs";
 import { formatClock, formatDay } from "@/lib/when";
 import type { WorkspaceItem } from "@/types/records";
 
@@ -34,12 +34,12 @@ interface CalendarAlertsProps {
   /** When the alerts go off */
   description: string;
   fileName: string;
-  /** Dates spent in Japan, where typed times are Japan time */
-  japan?: [string, string] | null;
+  /** Dates spent in another time zone, where typed times are the time over there */
+  away?: TimeAway | null;
 }
 
 /** Puts tasks in the phone's own calendar, which can alert while this app is closed. */
-export function CalendarAlerts({ open, onOpenChange, tasks, description, fileName, japan = null }: CalendarAlertsProps) {
+export function CalendarAlerts({ open, onOpenChange, tasks, description, fileName, away = null }: CalendarAlertsProps) {
   const [added, setAdded] = useState(readAdded);
   const [notes, setNotes] = useState<Record<string, string>>({});
   const ids = tasks.map((t) => t.id).join("|");
@@ -62,7 +62,7 @@ export function CalendarAlerts({ open, onOpenChange, tasks, description, fileNam
   const left = tasks.filter((t) => !isAdded(t));
 
   async function add(list: WorkspaceItem[], name: string) {
-    const text = buildTasksIcs(list, notes, japan);
+    const text = buildTasksIcs(list, notes, away);
     if (!(await saveCalendarFile(name, text))) return;
     const next = { ...added, ...Object.fromEntries(list.map((t) => [t.id, whenOf(t)])) };
     setAdded(next);

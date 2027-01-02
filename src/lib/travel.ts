@@ -1,3 +1,4 @@
+import { placeOf, zonedTime, type TripPlace } from "@/lib/tripPlace";
 import type {
   TripBooking,
   TripDay,
@@ -37,18 +38,18 @@ export function hotelFor(
 
 const MINUTE = 60_000;
 
-/** When it leaves, as a timestamp. Trip days are Japan dates, wherever the phone thinks it is. */
-export function lastTrainAt(day: TripDay): number | null {
+/** When it leaves, as a timestamp. Trip days are dates over there, wherever the phone thinks it is. */
+export function lastTrainAt(day: TripDay, timeZone = "Asia/Tokyo"): number | null {
   if (!day.lastTrain) return null;
-  const at = Date.parse(`${day.date}T${day.lastTrain.time}:00+09:00`);
+  const at = zonedTime(day.date, day.lastTrain.time, timeZone);
   if (!Number.isFinite(at)) return null;
   return day.lastTrain.time < "05:00" ? at + 24 * 60 * MINUTE : at;
 }
 
 /** Tonight's, from six hours before it leaves. It can still belong to yesterday's date. */
-export function tonightsLastTrain(days: TripDay[], now: number): { day: TripDay; minutes: number } | null {
+export function tonightsLastTrain(days: TripDay[], now: number, timeZone?: string): { day: TripDay; minutes: number } | null {
   for (const day of days) {
-    const at = lastTrainAt(day);
+    const at = lastTrainAt(day, timeZone);
     if (at !== null && at - now <= 360 * MINUTE && now - at < 30 * MINUTE) {
       return { day, minutes: Math.floor((at - now) / MINUTE) };
     }
@@ -103,8 +104,17 @@ const STARTER_PACKING: Record<string, string[]> = {
   ],
 };
 
-export function starterPacking(): Omit<TripPackingItem, "id">[] {
-  return Object.entries(STARTER_PACKING).flatMap(([group, items]) =>
+const PACKING_ELSEWHERE: Record<string, string[]> = {
+  ...STARTER_PACKING,
+  Documents: ["ID or passport", ...STARTER_PACKING.Documents.slice(1)],
+  Money: ["Some cash", "Coin purse"],
+  Electronics: ["Phone and charger", "Power bank", "eSIM or roaming, if you need it", "Plug adapter, if the plugs differ"],
+  Clothes: ["Comfortable walking shoes", "Layers and a light rain jacket", "Something for the evening"],
+  Bag: ["Medication", "Toiletries", "Reusable bag", "Space for souvenirs"],
+};
+
+export function starterPacking(place: TripPlace = placeOf({})): Omit<TripPackingItem, "id">[] {
+  return Object.entries(place.japan ? STARTER_PACKING : PACKING_ELSEWHERE).flatMap(([group, items]) =>
     items.map((text) => ({ text, group, packed: false })),
   );
 }

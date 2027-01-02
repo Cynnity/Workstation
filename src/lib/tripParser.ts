@@ -1,3 +1,4 @@
+import { hasPosition, isAtPlace, placeOf, roundMoney, type TripPlace } from "@/lib/tripPlace";
 import { getTodayDateKey } from "@/config/widgets";
 import { idFor, TRIP_PREFIX, type DueItem } from "@/lib/canvasImport";
 import { makeId } from "@/lib/id";
@@ -7,8 +8,7 @@ import {
   ALL_TRIP_CATEGORIES,
   TRIP_BOOKING_TYPES,
   TRIP_DAY_COLORS,
-  isInJapan,
-  type JapanTripState,
+  type TripState,
   type TripBooking,
   type TripCategory,
   type TripDay,
@@ -124,7 +124,12 @@ function normalizeCategory(raw: string, title: string): TripCategory {
 }
 
 /** Reads "¥1,600", "1600 JPY", "~1600" or "1600円". */
-function parseCostJpy(raw: string): number {
+function parseCost(raw: string, currency: string): number {
+  // Elsewhere cents count, and the sign may be in front or behind
+  if (currency !== "JPY") {
+    const other = raw.match(/^\s*~?\s*(?:[A-Z]{0,3}\p{Sc}|[A-Z]{3})?\s*(\d[\d,]*(?:\.\d+)?)\s*(?:\p{Sc}|[A-Za-z]{3})?\s*$/u);
+    return other ? roundMoney(Number(other[1].replace(/,/g, "")), currency) : 0;
+  }
   const match =
     raw.match(/[¥￥]\s*([\d,]+)/) ??
     raw.match(/([\d,]+)\s*(?:円|yen\b|jpy\b)/i) ??
@@ -223,8 +228,37 @@ Rules:
 Here are my trip dates, cities, and things I want to do:
 [PASTE YOUR DATES, INTERESTS, AND MUST-SEE SPOTS HERE]`;
 
-/** Dollars start with "$", anything else is yen. */
-function parseExpense(line: string): ImportedExpense | { unreadable: string } | null {
+/** The same prompt for a trip somewhere else. */
+export function buildPrompt(place: TripPlace): string {
+  if (place.japan) return GEMINI_PROMPT_TEMPLATE;
+  return `Create my trip itinerary for ${place.name} and output it as plain text ONLY in this exact format so I can import it into my travel app (do not add markdown code fences or extra chatter):
+
+TRIP: <Name of the trip>
+BUDGET_USD: <Amount>
+
+DAY 1 | <YYYY-MM-DD> | <City (area)>
+09:00 | <Title> | Sightseeing | 0 | 12.3456,12.3456 | <Short note>
+
+Rules:
+- Each DAY line: DAY <number> | <YYYY-MM-DD> | <City / Area>
+- Each stop line: <HH:MM> | <Title> | <Category> | <Cost in ${place.currency}, number only> | <lat,lng> | <Short note>
+- After the days, list any flights, hotels, trains, buses and event tickets: BOOKING | <Flight, Hotel, Train, Bus, Event or Other> | <Title> | <Confirmation code> | <YYYY-MM-DD> | <HH:MM> | <End date> | <Note> | | | <Seat> | <"not booked" if it still has to be bought>
+- Then things to pack: PACK | <Group> | <Item>
+- Then things to do before and during the trip: TASK | <YYYY-MM-DD> | <HH:MM> | <Title> | <Details>
+- Then anything already paid: EXPENSE | <YYYY-MM-DD> | <Title> | <Category> | <Amount in ${place.currency}${place.currency === "USD" ? "" : ", or in US dollars with a $ in front"}>
+- Then how to divide the budget, in US dollars and including what is already paid: BUDGET | <Hotel, Transit, Food, Fun, Shopping or Emergency> | <Amount>
+- Then rules and ideas: NOTE | <Group> | <Text>
+- Keep days without plans as a DAY line with no stops.
+- Leave a field empty when you don't know it. Never make up a confirmation code.
+- Allowed categories: Sightseeing, Food, Transit, Hotel, Shopping, Activity
+- Use accurate real-world GPS coordinates (lat,lng) for every stop.
+
+Here are my trip dates, cities, and things I want to do:
+[PASTE YOUR DATES, INTERESTS, AND MUST-SEE SPOTS HERE]`;
+}
+
+/** Dollars start with "$", anything else is the trip's currency. */
+function parseExpense(line: string, currency: string): ImportedExpense | { unreadable: string } | null {
   const [, date = "", title = "", category = "", amount = ""] = line.split("|").map((p) => p.trim());
   if (!title) return null;
   const value = Number.parseFloat(amount.replace(/[$¥,\s]/g, ""));
@@ -233,7 +267,7 @@ function parseExpense(line: string): ImportedExpense | { unreadable: string } | 
     date: parseTripDate(date),
     title,
     category: /^emergency$/i.test(category) ? "Emergency" : normalizeCategory(category, title),
-    ...(amount.startsWith("$") ? { amountUsd: value } : { amountJpy: Math.round(value) }),
+    ...(amount.startsWith("$") ? { amountUsd: value } : { amountJpy: roundMoney(value, currency) }),
   };
 }
 
@@ -241,7 +275,7 @@ export interface ParsedTripResult {
   tripName?: string;
   budgetUsd?: number;
   /** USD for each part of the trip */
-  categoryBudgets: NonNullable<JapanTripState["categoryBudgets"]>;
+  categoryBudgets: NonNullable<TripState["categoryBudgets"]>;
   days: TripDay[];
   totalStops: number;
   bookings: TripBooking[];
@@ -249,7 +283,7 @@ export interface ParsedTripResult {
   tasks: DueItem[];
   /** Already paid */
   expenses: ImportedExpense[];
-  /** Same format as `JapanTripState.notes` */
+  /** Same format as `TripState.notes` */
   notes: string;
   /** Things worth a look before importing */
   warnings: string[];
@@ -286,7 +320,9 @@ function parseBooking(line: string): TripBooking | null {
  * Smart parser for both Gemini pipe-delimited .txt itineraries and relaxed
  * bulleted text itineraries.
  */
-export function parseTripTxt(rawText: string): ParsedTripResult {
+export function parseTripTxt(rawText: string, place: TripPlace = placeOf({})): ParsedTripResult {
+  // Without a position a stop in Japan goes near its city. Elsewhere there is no list to guess from.
+  const guess = (text: string, city: string): [number, number] => (place.japan ? guessCoords(text, city) : [0, 0]);
   const lines = rawText
     .replace(/^\uFEFF/, "") // Google Docs starts its .txt files with one
     .replace(/\r\n?|\u000B/g, "\n")
@@ -350,7 +386,7 @@ export function parseTripTxt(rawText: string): ParsedTripResult {
       continue;
     }
     if (/^EXPENSE\s*\|/i.test(line)) {
-      const expense = parseExpense(line);
+      const expense = parseExpense(line, place.currency);
       if (expense && "unreadable" in expense) unreadable.push(expense.unreadable);
       else if (expense) expenses.push(expense);
       continue;
@@ -426,14 +462,14 @@ export function parseTripTxt(rawText: string): ParsedTripResult {
       ensureDay(
         Number.parseInt(dayNatural[1], 10),
         dayNatural[2] || written.date,
-        written.rest || "Japan",
+        written.rest || place.name,
       );
       continue;
     }
 
     if (!currentDay) {
       if (hasDayHeaders) continue;
-      ensureDay(1, "", "Tokyo");
+      ensureDay(1, "", place.japan ? "Tokyo" : place.name);
     }
     const targetDay = currentDay!;
 
@@ -453,15 +489,15 @@ export function parseTripTxt(rawText: string): ParsedTripResult {
       const title = rawTitle || parts[0];
       if (!title) continue;
       const exact = parseLatLng(rawCoords);
-      const coords = exact ?? guessCoords(`${title} ${rawNotes}`, targetDay.city);
-      if (!exact) guessed.push(title);
-      else if (!isInJapan({ lat: exact[0], lng: exact[1] })) outside.push(title);
+      const coords = exact ?? guess(`${title} ${rawNotes}`, targetDay.city);
+      if (!exact || !hasPosition({ lat: exact[0], lng: exact[1] })) guessed.push(title);
+      else if (!isAtPlace(place, { lat: exact[0], lng: exact[1] })) outside.push(title);
       const stop: TripStop = {
         id: makeId("stop"),
         time: parseTime24h(rawTime),
         title,
         category: normalizeCategory(rawCat, title),
-        costJpy: parseCostJpy(rawCost),
+        costJpy: parseCost(rawCost, place.currency),
         lat: coords[0],
         lng: coords[1],
         notes: withBreaks(rawNotes) || undefined,
@@ -483,7 +519,9 @@ export function parseTripTxt(rawText: string): ParsedTripResult {
     const time = timeMatch ? parseTime24h(timeMatch[1]) : "";
     let body = timeMatch ? stripped.slice(timeMatch[0].length) : stripped;
 
-    const costJpy = parseCostJpy(body);
+    const priced = body.match(/\(?\s*([A-Z]{0,3}\p{Sc}\s*\d[\d,]*(?:\.\d+)?)\s*\)?/u);
+    const costJpy = parseCost(place.japan ? body : (priced?.[1] ?? ""), place.currency);
+    if (!place.japan && priced) body = body.replace(priced[0], " ");
     const coords = parseLatLng(body);
     body = body.replace(/\(?[¥￥]\s*[\d,]+\)?/g, "").replace(/\(?\-?\d{2}\.\d+\s*,\s*-?\d{2,3}\.\d+\)?/g, "").trim();
 
@@ -491,7 +529,7 @@ export function parseTripTxt(rawText: string): ParsedTripResult {
     const title = titlePart.trim() || "Stop";
     const notes = noteParts.join(" - ").trim() || undefined;
     if (!coords) guessed.push(title);
-    const finalCoords = coords ?? guessCoords(`${title} ${notes ?? ""}`, targetDay.city);
+    const finalCoords = coords ?? guess(`${title} ${notes ?? ""}`, targetDay.city);
 
     targetDay.stops.push({
       id: makeId("stop"),
@@ -529,7 +567,7 @@ export function parseTripTxt(rawText: string): ParsedTripResult {
     warnings.push(`Map position outside Japan: ${names(outside)}.`);
   }
   if (guessed.length > 0) {
-    warnings.push(`Map position is a guess for ${names(guessed)}.`);
+    warnings.push(place.japan ? `Map position is a guess for ${names(guessed)}.` : `No map position for ${names(guessed)}.`);
   }
 
   return {
@@ -551,7 +589,7 @@ export function guessTripCategory(title: string): TripCategory {
   return normalizeCategory("", title);
 }
 
-export function createStarterJapanTrip(): JapanTripState {
+export function createStarterJapanTrip(): TripState {
   return {
     version: 1,
     tripName: "Japan 2027 · Tokyo → Kyoto → Osaka",

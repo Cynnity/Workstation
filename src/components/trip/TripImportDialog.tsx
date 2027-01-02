@@ -1,3 +1,4 @@
+import { useTripPlace } from "./tripPlaceContext";
 import { useMemo, useRef, useState } from "react";
 import { Check, Copy, FileUp, Sparkles, TriangleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -11,8 +12,8 @@ import {
 import type { DueItem } from "@/lib/canvasImport";
 import { formatClock, formatDay } from "@/lib/when";
 import type { ImportedExpense } from "@/lib/tripExpenses";
-import { GEMINI_PROMPT_TEMPLATE, parseTripTxt } from "@/lib/tripParser";
-import type { JapanTripState, TripBooking, TripDay, TripPackingItem } from "@/types/trip";
+import { buildPrompt, parseTripTxt } from "@/lib/tripParser";
+import type { TripState, TripBooking, TripDay, TripPackingItem } from "@/types/trip";
 
 interface TripImportDialogProps {
   open: boolean;
@@ -25,7 +26,7 @@ interface TripImportDialogProps {
     meta?: {
       tripName?: string;
       budgetUsd?: number;
-      categoryBudgets?: JapanTripState["categoryBudgets"];
+      categoryBudgets?: TripState["categoryBudgets"];
       bookings?: TripBooking[];
       packing?: TripPackingItem[];
       tasks?: DueItem[];
@@ -41,6 +42,7 @@ export function TripImportDialog({
   currentStopCount,
   onImport,
 }: TripImportDialogProps) {
+  const { place, money } = useTripPlace();
   const [rawText, setRawText] = useState("");
   const [mode, setMode] = useState<"replace" | "append">("replace");
   const [copied, setCopied] = useState(false);
@@ -48,8 +50,8 @@ export function TripImportDialog({
 
   const preview = useMemo(() => {
     if (!rawText.trim()) return null;
-    return parseTripTxt(rawText);
-  }, [rawText]);
+    return parseTripTxt(rawText, place);
+  }, [rawText, place]);
 
   const extras = preview
     ? [
@@ -67,7 +69,7 @@ export function TripImportDialog({
 
   async function handleCopyPrompt() {
     try {
-      await navigator.clipboard.writeText(GEMINI_PROMPT_TEMPLATE);
+      await navigator.clipboard.writeText(buildPrompt(place));
       setCopied(true);
       window.setTimeout(() => setCopied(false), 1800);
     } catch {
@@ -172,7 +174,7 @@ export function TripImportDialog({
             onChange={(e) => setRawText(e.target.value)}
             rows={8}
             aria-label="Itinerary text"
-            placeholder={`DAY 1 | 2027-04-10 | Tokyo\n09:00 | Senso-ji Temple | Sightseeing | 0 | 35.7148,139.7967 | Go early\n12:00 | Ichiran Ramen | Food | 1600 | 35.6595,139.7005 | Shibuya`}
+            placeholder={!place.japan ? "DAY 1 | 2027-07-10 | City\n09:00 | Name of the place | Sightseeing | 20 | 12.3456,12.3456 | Go early" : `DAY 1 | 2027-04-10 | Tokyo\n09:00 | Senso-ji Temple | Sightseeing | 0 | 35.7148,139.7967 | Go early\n12:00 | Ichiran Ramen | Food | 1600 | 35.6595,139.7005 | Shibuya`}
             className="w-full rounded-xl border border-line/[0.1] bg-canvas p-3 font-mono text-[11px] leading-relaxed text-ink placeholder:text-ink-muted focus:border-line/[0.25] focus:outline-none"
           />
 
@@ -228,7 +230,7 @@ export function TripImportDialog({
                               </span>
                               <span className="min-w-0 truncate">
                                 {stop.title}
-                                {stop.costJpy > 0 && ` · ¥${stop.costJpy.toLocaleString()}`}
+                                {stop.costJpy > 0 && ` · ${money(stop.costJpy)}`}
                               </span>
                             </li>
                           ))}

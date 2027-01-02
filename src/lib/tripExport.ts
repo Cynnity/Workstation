@@ -1,6 +1,6 @@
 import { idFor, TRIP_PREFIX } from "@/lib/canvasImport";
 import { fileField, fileText } from "@/lib/fileText";
-import type { JapanTripState } from "@/types/trip";
+import type { TripState } from "@/types/trip";
 
 /** A planner to-do with the text of its note */
 export interface TripFileTask {
@@ -57,7 +57,7 @@ function noteLines(notes: string): { lines: string[]; rest: string[] } {
  * The trip in the format `parseTripTxt` reads, to edit as text and import again.
  * Importing it without edits changes nothing.
  */
-export function buildTripFile(trip: JapanTripState, tasks: TripFileTask[]): string {
+export function buildTripFile(trip: TripState, tasks: TripFileTask[], taskPrefix = TRIP_PREFIX): string {
   const sections: string[][] = [
     [
       "# Exported from Workstation. Edit it, then import it with Replace.",
@@ -90,7 +90,7 @@ export function buildTripFile(trip: JapanTripState, tasks: TripFileTask[]): stri
     ),
   );
 
-  const expense = (e: JapanTripState["expenses"][number]) =>
+  const expense = (e: TripState["expenses"][number]) =>
     row("EXPENSE", e.date, e.title, e.category, e.amountUsd === undefined ? e.amountJpy : `$${e.amountUsd}`);
   const paid = trip.expenses.filter((e) => (e.amountUsd ?? e.amountJpy) > 0);
   const byHand = paid.filter((e) => !e.id.startsWith("jpx-file-"));
@@ -100,7 +100,7 @@ export function buildTripFile(trip: JapanTripState, tasks: TripFileTask[]): stri
   }
 
   // A to-do is recognised by its title, so one that was added or renamed by hand would be doubled
-  const ours = (t: TripFileTask) => t.id === idFor(fileField(t.title), TRIP_PREFIX);
+  const ours = (t: TripFileTask) => t.id === idFor(fileField(t.title), taskPrefix);
   const taskLine = (t: TripFileTask) => row("TASK", t.date, t.time, t.title, t.note);
   sections.push(tasks.filter(ours).map(taskLine));
   const own = tasks.filter((t) => t.tag === "Travel" && !ours(t));

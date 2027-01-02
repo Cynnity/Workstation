@@ -4,7 +4,7 @@ import { mapCacheKey, offlineAreaKey } from "./offlineMap";
 import { removeById } from "./removeById";
 import { keepProgress, mergeBookings, mergeNotes, sortBookings, updateTripStop } from "./tripEdits";
 import { buildTripIcs, canExportTripIcs } from "./tripIcs";
-import type { JapanTripState, TripBooking, TripDay } from "@/types/trip";
+import type { TripState, TripBooking, TripDay } from "@/types/trip";
 
 const stop = (id: string) => ({
   id,
@@ -99,7 +99,7 @@ describe("bookings", () => {
   });
 
   it("export as all-day events with an exclusive end date", () => {
-    const trip: JapanTripState = {
+    const trip: TripState = {
       version: 1,
       tripName: "Japan",
       totalBudgetUsd: 0,

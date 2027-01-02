@@ -9,7 +9,7 @@ import type { Habit } from "@/types/life";
 import type { WorkspaceItem } from "@/types/records";
 import type { ShelfState } from "@/types/shelf";
 import type { ShoppingItem } from "@/types/shopping";
-import type { JapanTripState } from "@/types/trip";
+import type { TripState } from "@/types/trip";
 import { formatCurrency } from "@/lib/budget";
 import { STATUS_LABEL } from "@/lib/games";
 import { hostOf } from "@/lib/hub";
@@ -51,7 +51,7 @@ export interface SearchSources {
   journal: WorkspaceItem[];
   cards: CardItem[];
   expenses: ExpenseEntry[];
-  trip: JapanTripState;
+  trip: TripState;
   shopping: ShoppingItem[];
   shelf: Pick<ShelfState, "series" | "volumes" | "merch">;
   flashcards: FlashcardSet[];

@@ -8,9 +8,11 @@ import { deleteTickets, loadTickets, saveTickets } from "@/lib/tickets";
 import { expenseYen, loggedByHand, mergeExpenses, type ImportedExpense } from "@/lib/tripExpenses";
 import { keepProgress, mergeBookings, mergeNotes, sortBookings, updateTripStop, type StopPatch } from "@/lib/tripEdits";
 import { createStarterJapanTrip, guessCoords } from "@/lib/tripParser";
+import { placeOf, rateOf, roundMoney } from "@/lib/tripPlace";
+import { blankTrip, JAPAN_ENTRY } from "@/lib/trips";
 import {
   TRIP_DAY_COLORS,
-  type JapanTripState,
+  type TripState,
   type TripBudgetGroup,
   type TripExpenseCategory,
   type LastTrain,
@@ -24,17 +26,21 @@ import {
 
 const SAMPLE_EXPENSES = ["jpx-1", "jpx-2"];
 
-export function useJapanTrip(onActivity?: () => void) {
+/** Only shows when a trip's file can't be read, as the file is made before the trip is opened */
+const unreadable = () => blankTrip({ name: "Trip", country: "US", currency: "USD", timeZone: "America/New_York", start: "", end: "", budgetUsd: 0, rate: 1 });
+
+/** One trip in a file of its own. The file stays the same for as long as the hook is in use. */
+export function useTrip(onActivity?: () => void, fileName = JAPAN_ENTRY.file) {
   const { state, settled, update: persist } =
-    usePersistedState<JapanTripState>({
-      fileName: "japan-trip.json",
-      createInitial: createStarterJapanTrip,
+    usePersistedState<TripState>({
+      fileName,
+      createInitial: fileName === JAPAN_ENTRY.file ? createStarterJapanTrip : unreadable,
       isValid: (stored) => stored.version === 1 && Array.isArray(stored.days),
     });
 
   const { show, undo } = useToast();
 
-  /** Adopts the latest cached FX rate so ¥ and $ totals agree with the converter */
+  /** Adopts the latest cached FX rate so its totals in both currencies agree with the converter */
   const syncFxRate = useCallback(
     (jpyPerUsd: number | undefined) => {
       if (!jpyPerUsd || !Number.isFinite(jpyPerUsd)) return;
@@ -55,15 +61,16 @@ export function useJapanTrip(onActivity?: () => void) {
       (s, d) => s + d.stops.reduce((acc, st) => acc + st.costJpy, 0),
       0,
     );
-    const jpyPerUsd = state.jpyPerUsd || 151.5;
-    const spentJpy = Math.round(state.expenses.reduce((s, e) => s + expenseYen(e, jpyPerUsd), 0));
-    const totalBudgetJpy = Math.round(state.totalBudgetUsd * jpyPerUsd);
+    const jpyPerUsd = rateOf(state);
+    const round = (amount: number) => roundMoney(amount, placeOf(state).currency);
+    const spentJpy = round(state.expenses.reduce((s, e) => s + expenseYen(e, jpyPerUsd), 0));
+    const totalBudgetJpy = round(state.totalBudgetUsd * jpyPerUsd);
     const remainingJpy = totalBudgetJpy - spentJpy;
     const remainingUsd = remainingJpy / jpyPerUsd;
     const plannedUsd = plannedJpy / jpyPerUsd;
     const spentUsd = spentJpy / jpyPerUsd;
     const perDaySafeJpy =
-      state.days.length > 0 ? Math.round(remainingJpy / state.days.length) : remainingJpy;
+      state.days.length > 0 ? round(remainingJpy / state.days.length) : remainingJpy;
 
     return {
       totalStops,
@@ -98,6 +105,11 @@ export function useJapanTrip(onActivity?: () => void) {
           ? prev
           : { ...prev, categoryBudgets: { ...prev.categoryBudgets, [group]: usd } },
       ),
+    [persist],
+  );
+
+  const rename = useCallback(
+    (tripName: string) => persist((prev) => (tripName.trim() ? { ...prev, tripName: tripName.trim() } : prev)),
     [persist],
   );
 
@@ -141,13 +153,15 @@ export function useJapanTrip(onActivity?: () => void) {
           const coords =
             input.lat != null && input.lng != null
               ? ([input.lat, input.lng] as [number, number])
-              : guessCoords(`${input.title} ${input.notes ?? ""}`, d.city);
+              : placeOf(prev).japan
+                ? guessCoords(`${input.title} ${input.notes ?? ""}`, d.city)
+                : [0, 0];
           const stop: TripStop = {
             id: makeId("stop"),
             time: input.time,
             title: input.title.trim() || "New Stop",
             category: input.category,
-            costJpy: Math.max(0, Math.round(input.costJpy || 0)),
+            costJpy: Math.max(0, roundMoney(input.costJpy || 0, placeOf(prev).currency)),
             lat: coords[0],
             lng: coords[1],
             notes: input.notes?.trim() || undefined,
@@ -298,7 +312,7 @@ export function useJapanTrip(onActivity?: () => void) {
           id: makeId("day"),
           dayNumber: num,
           date,
-          city: city.trim() || "Japan",
+          city: city.trim() || placeOf(prev).name,
           color: TRIP_DAY_COLORS[(num - 1) % TRIP_DAY_COLORS.length],
           stops: [],
         };
@@ -330,6 +344,8 @@ export function useJapanTrip(onActivity?: () => void) {
     [persist],
   );
 
+  const { country, currency: money, timeZone } = state;
+  const place = useMemo(() => ({ country, currency: money, timeZone }), [country, money, timeZone]);
   const addExpense = useCallback(
     (input: {
       title: string;
@@ -338,12 +354,13 @@ export function useJapanTrip(onActivity?: () => void) {
       date: string;
       dayId?: string;
     }) => {
+      const { currency, japan } = placeOf(place);
       const entry: TripExpense = {
         id: makeId("jpx"),
         date: input.date,
-        title: input.title.trim() || "Japan Expense",
+        title: input.title.trim() || (japan ? "Japan Expense" : "Expense"),
         category: input.category,
-        amountJpy: Math.max(0, Math.round(input.amountJpy || 0)),
+        amountJpy: Math.max(0, roundMoney(input.amountJpy || 0, currency)),
         dayId: input.dayId,
         createdAt: Date.now(),
       };
@@ -354,7 +371,7 @@ export function useJapanTrip(onActivity?: () => void) {
       onActivity?.();
       return entry.id;
     },
-    [persist, onActivity],
+    [persist, onActivity, place],
   );
 
   /** Logs an expense that has its own id. The same id again replaces it. */
@@ -394,7 +411,7 @@ export function useJapanTrip(onActivity?: () => void) {
       meta?: {
         tripName?: string;
         budgetUsd?: number;
-        categoryBudgets?: JapanTripState["categoryBudgets"];
+        categoryBudgets?: TripState["categoryBudgets"];
         bookings?: TripBooking[];
         packing?: TripPackingItem[];
         expenses?: ImportedExpense[];
@@ -415,7 +432,7 @@ export function useJapanTrip(onActivity?: () => void) {
         const incoming = meta?.expenses ?? [];
         const own = loggedByHand(spent, incoming).length;
         const extras = {
-          expenses: mergeExpenses(spent, incoming, prev.jpyPerUsd || 151.5),
+          expenses: mergeExpenses(spent, incoming, rateOf(prev), placeOf(prev).currency),
           ...(meta?.bookings?.length && {
             bookings: mergeBookings(prev.bookings ?? [], meta.bookings),
           }),
@@ -484,6 +501,7 @@ export function useJapanTrip(onActivity?: () => void) {
     state,
     stats,
     syncFxRate,
+    rename,
     setTotalBudgetUsd,
     setCategoryBudget,
     toggleStopVisited,
@@ -508,3 +526,5 @@ export function useJapanTrip(onActivity?: () => void) {
     importDays,
   };
 }
+
+export type Trip = ReturnType<typeof useTrip>;

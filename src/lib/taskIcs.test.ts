@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { parseCalendar } from "./canvasImport";
-import { buildTasksIcs, japanDates, upcomingSchoolwork, upcomingTripTasks } from "./taskIcs";
+import { placeOf } from "./tripPlace";
+import { buildTasksIcs, tripDatesAt, upcomingSchoolwork, upcomingTripTasks } from "./taskIcs";
 import type { WorkspaceItem } from "@/types/records";
 import type { TripDay } from "@/types/trip";
 
@@ -27,8 +28,8 @@ describe("trip to-dos in the calendar", () => {
   });
 
   it("uses Japan time only for days that begin there", () => {
-    const japan = japanDates([day("2027-04-09", 40.7, -74), day("2027-04-10", 35.7, 139.7), day("2027-04-12", 35.7, 139.7)]);
-    expect(japan).toEqual(["2027-04-10", "2027-04-12"]);
+    const japan = tripDatesAt([day("2027-04-09", 40.7, -74), day("2027-04-10", 35.7, 139.7), day("2027-04-12", 35.7, 139.7)], placeOf({}));
+    expect(japan).toEqual({ from: "2027-04-10", to: "2027-04-12", timeZone: "Asia/Tokyo" });
     const ics = buildTasksIcs(
       [task("home", { date: "2027-04-09", time: "20:00" }), task("there", { date: "2027-04-11", time: "18:00" })],
       {},
@@ -37,7 +38,7 @@ describe("trip to-dos in the calendar", () => {
     const home = new Date("2027-04-09T20:00:00").toISOString().replace(/[-:]|\.000/g, "");
     expect(ics).toContain(`DTSTART:${home}`);
     expect(ics).toContain("DTSTART:20270411T090000Z");
-    expect(japanDates([])).toBeNull();
+    expect(tripDatesAt([], placeOf({}))).toBeNull();
   });
 
   it("alerts at 9 AM, or before the time", () => {

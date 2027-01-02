@@ -103,8 +103,8 @@ export const TABS: Record<TabId, TabDefinition> = {
   },
   japan: {
     id: "japan",
-    label: "Japan Trip",
-    shortLabel: "Japan",
+    label: "Trips",
+    shortLabel: "Trips",
     icon: MapPin,
     subtitle: "Day plan, map, shopping, packing and budget",
     accent: "#e07a8f",

@@ -1,3 +1,4 @@
+import { useTripPlace } from "./tripPlaceContext";
 import { useEffect, useState } from "react";
 import {
   BedDouble,
@@ -325,6 +326,7 @@ function BookingForm({
   onCancel: () => void;
   onSubmit: (added: TicketImage[]) => Promise<void>;
 }) {
+  const { place } = useTripPlace();
   const set = (patch: Partial<Draft>) => onChange({ ...draft, ...patch });
   const isHotel = draft.type === "Hotel";
   const [saved, setSaved] = useState<TicketImage[]>([]);
@@ -504,7 +506,7 @@ function BookingForm({
           className={`${FIELD} resize-y`}
         />
       </label>
-      {draft.type !== "Flight" && (
+      {place.japan && draft.type !== "Flight" && (
         <JapaneseFields
           query={draft.title}
           city=""

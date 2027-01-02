@@ -1,3 +1,4 @@
+import { useTripPlace } from "./tripPlaceContext";
 import { useState } from "react";
 import { Trash2 } from "lucide-react";
 import { FIELD, LABEL } from "@/components/formStyles";
@@ -28,6 +29,7 @@ export function ShoppingItemDialog({
   onDelete: Shopping["remove"];
   onClose: () => void;
 }) {
+  const { place, word, cents, round } = useTripPlace();
   const [name, setName] = useState(item?.name ?? "");
   const [price, setPrice] = useState(item?.priceJpy === undefined ? "" : String(item.priceJpy));
   const [quantity, setQuantity] = useState(String(item?.quantity ?? 1));
@@ -45,7 +47,7 @@ export function ShoppingItemDialog({
     onSave({
       id: item?.id,
       name: name.trim(),
-      priceJpy: price === "" ? undefined : Math.round(Number(price)),
+      priceJpy: price === "" ? undefined : round(Number(price)),
       store: store.trim(),
       quantity: Math.max(1, Math.round(Number(quantity)) || 1),
       notes: notes.trim() || undefined,
@@ -72,12 +74,12 @@ export function ShoppingItemDialog({
         >
           <label className="block">
             <span className={LABEL}>Name</span>
-            <input type="text" required value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Miku figure" className={FIELD} />
+            <input type="text" required value={name} onChange={(e) => setName(e.target.value)} placeholder={place.japan ? "e.g. Miku figure" : "e.g. A gift for home"} className={FIELD} />
           </label>
           <div className="grid grid-cols-[minmax(0,1fr)_6rem] gap-3">
             <label className="block">
-              <span className={LABEL}>Price for one, in yen</span>
-              <input type="number" inputMode="numeric" min={0} step={1} value={price} onChange={(e) => setPrice(e.target.value)} placeholder="3500" className={FIELD} />
+              <span className={LABEL}>Price for one, in {word}</span>
+              <input type="number" inputMode={cents ? "decimal" : "numeric"} min={0} step={cents ? "any" : 1} value={price} onChange={(e) => setPrice(e.target.value)} placeholder={cents ? "35" : "3500"} className={FIELD} />
             </label>
             <label className="block">
               <span className={LABEL}>How many</span>
@@ -86,7 +88,7 @@ export function ShoppingItemDialog({
           </div>
           <label className="block">
             <span className={LABEL}>Store or area</span>
-            <input type="text" list="shopping-stores" autoComplete="off" value={store} onChange={(e) => setStore(e.target.value)} placeholder="e.g. Nakano Broadway" className={FIELD} />
+            <input type="text" list="shopping-stores" autoComplete="off" value={store} onChange={(e) => setStore(e.target.value)} placeholder={place.japan ? "e.g. Nakano Broadway" : "e.g. The old market"} className={FIELD} />
             <datalist id="shopping-stores">
               {stores.map((s) => (
                 <option key={s} value={s} />

@@ -17,12 +17,15 @@ export function PutOnShelfDialog({
   expense,
   photo,
   shelf,
+  japanese,
   onClose,
 }: {
   item: ShoppingItem;
   expense: TripExpense;
   photo?: string;
   shelf: Shelf;
+  /** Bought in Japan, so most likely in Japanese */
+  japanese: boolean;
   onClose: () => void;
 }) {
   const [manga, setManga] = useState(() => LOOKS_LIKE_MANGA.test(item.name));
@@ -49,8 +52,7 @@ export function PutOnShelfDialog({
       start={{
         title,
         volumes: volume === undefined ? "" : String(volume),
-        // Bought in Japan, so most likely in Japanese
-        language: "ja",
+        language: japanese ? "ja" : "en",
         paid: each,
         boughtOn: expense.date,
         notes: item.notes,

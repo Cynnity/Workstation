@@ -167,6 +167,17 @@ describe("the weekly backup", () => {
   });
 });
 
+describe("other trips in a backup", () => {
+  const trip = (name: string, days: number) => ({ tripName: name, days: Array.from({ length: days }, (_, i) => ({ id: `day-${i}`, city: "x".repeat(90) })) });
+  it("counts the days of every trip", () => {
+    expect(summarize(parseBackup(backup({ "japan-trip.json": trip("Japan", 2), "trip-t-1.json": trip("Seoul", 3), "trips.json": { trips: [] } })))).toBe("5 trip days");
+  });
+  it("names the trip that lost its days", () => {
+    const now = parseBackup(backup({ "trip-t-1.json": trip("Seoul", 1) }));
+    expect(shrunkSections(parseBackup(backup({ "trip-t-1.json": trip("Seoul", 30) })), now)).toEqual(["Seoul"]);
+  });
+});
+
 describe("noticing lost data", () => {
   const compare = (a: string, b: string) => shrunkSections(parseBackup(a), parseBackup(b));
   it("sees a section or the notes disappear, even next to big pictures", () => {

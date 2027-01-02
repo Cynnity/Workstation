@@ -1,3 +1,4 @@
+import { useTripPlace } from "./tripPlaceContext";
 import { useState } from "react";
 import { Moon, Navigation, Pencil, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -41,6 +42,7 @@ interface LastTrainBannerProps {
 /** Stays at the top of the Day page in the evening, counting down. */
 export function LastTrainBanner({ dayId, lastTrain, minutes }: LastTrainBannerProps) {
   const [homeOn, setHomeOn] = useState(readHome);
+  const { place } = useTripPlace();
   if (homeOn === dayId) return null;
   const gone = minutes < 0;
   const hurry = minutes <= HURRY_MINUTES;
@@ -58,7 +60,9 @@ export function LastTrainBanner({ dayId, lastTrain, minutes }: LastTrainBannerPr
         </p>
         <p className="text-[13px] text-ink-soft">
           {gone
-            ? "Trains start again around 5 AM."
+            ? place.japan
+              ? "Trains start again around 5 AM."
+              : "Look for a night bus or a taxi."
             : `${formatClock(lastTrain.time)} from ${lastTrain.from}${hurry ? ". Head to the station now." : ""}`}
         </p>
       </div>
@@ -100,6 +104,7 @@ interface LastTrainRowProps {
 export function LastTrainRow({ day, onSave }: LastTrainRowProps) {
   const [draft, setDraft] = useState<LastTrain | null>(null);
   const { lastTrain } = day;
+  const { place } = useTripPlace();
 
   return (
     <div className="mt-3 border-t border-line/[0.07] pt-2">
@@ -150,7 +155,7 @@ export function LastTrainRow({ day, onSave }: LastTrainRowProps) {
             >
               <div className="grid grid-cols-2 gap-3">
                 <label className="block min-w-0">
-                  <span className={LABEL}>Leaves at (Japan time)</span>
+                  <span className={LABEL}>Leaves at ({place.name} time)</span>
                   <input
                     type="time"
                     required

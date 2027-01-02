@@ -3,10 +3,11 @@ import { CalendarPlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CalendarAlerts } from "@/components/workspace/CalendarAlerts";
 import { useTodayKey } from "@/hooks/useNow";
-import { japanDates, upcomingTripTasks } from "@/lib/taskIcs";
+import { tripDatesAt, upcomingTripTasks } from "@/lib/taskIcs";
 import { formatDay } from "@/lib/when";
 import type { WorkspaceItem } from "@/types/records";
 import type { TripDay } from "@/types/trip";
+import { useTripPlace } from "./tripPlaceContext";
 
 interface TripTodosProps {
   tasks: WorkspaceItem[];
@@ -16,6 +17,7 @@ interface TripTodosProps {
 /** The trip's open to-dos, with a way into the phone's own calendar for alerts. */
 export function TripTodos({ tasks, days }: TripTodosProps) {
   const upcoming = upcomingTripTasks(tasks, useTodayKey());
+  const { place } = useTripPlace();
   const [open, setOpen] = useState(false);
   if (upcoming.length === 0) return null;
 
@@ -43,7 +45,7 @@ export function TripTodos({ tasks, days }: TripTodosProps) {
         tasks={upcoming}
         description="You get an alert 15 minutes before, or at 9 AM when there’s no time."
         fileName="trip-to-dos.ics"
-        japan={japanDates(days)}
+        away={tripDatesAt(days, place)}
       />
     </section>
   );

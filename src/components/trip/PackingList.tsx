@@ -1,3 +1,4 @@
+import { useTripPlace } from "./tripPlaceContext";
 import { useState } from "react";
 import { Check, Luggage, Plus, RotateCcw, Trash2 } from "lucide-react";
 import { EmptyState } from "@/components/EmptyState";
@@ -21,6 +22,7 @@ export function PackingList({
   onDelete,
   onReset,
 }: PackingListProps) {
+  const { place } = useTripPlace();
   const [text, setText] = useState("");
   const [group, setGroup] = useState("");
   const groups = [...new Set(items.map((i) => i.group))];
@@ -32,9 +34,9 @@ export function PackingList({
         <EmptyState
           icon={Luggage}
           title="No packing list yet"
-          hint="Start with the usual things for Japan, then add and remove what you like."
+          hint={`Start with the usual things for ${place.japan ? "Japan" : "a trip"}, then add and remove what you like.`}
         >
-          <Button variant="accent" onClick={() => onAdd(starterPacking())}>
+          <Button variant="accent" onClick={() => onAdd(starterPacking(place))}>
             Use the starter list
           </Button>
         </EmptyState>

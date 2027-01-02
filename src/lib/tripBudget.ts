@@ -4,7 +4,7 @@ import type { TripBudgetGroup, TripExpense, TripExpenseCategory } from "@/types/
 /** In the order they are shown */
 export const BUDGET_GROUPS: { group: TripBudgetGroup; label: string; color: string; hint: string; matches: RegExp }[] = [
   { group: "Hotel", label: "Hotels", color: "#a98fd1", hint: "Every place you stay", matches: /^(hotels?|stays?|lodging)$/i },
-  { group: "Transit", label: "Flights & trains", color: "#5fa8c9", hint: "Flights, trains, buses, Suica", matches: /^(transit|transport(ation)?|flights?|trains?)$/i },
+  { group: "Transit", label: "Flights & trains", color: "#5fa8c9", hint: "Flights, trains, buses", matches: /^(transit|transport(ation)?|flights?|trains?)$/i },
   { group: "Food", label: "Food", color: "#d99b43", hint: "Meals, snacks, drinks", matches: /^(food|meals?)$/i },
   { group: "Fun", label: "Fun", color: "#d4735a", hint: "Sightseeing and activities", matches: /^(fun|sightseeing|activity|activities)$/i },
   { group: "Shopping", label: "Shopping", color: "#62b587", hint: "Gifts, collecting, clothes", matches: /^(shopping|gifts?)$/i },

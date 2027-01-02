@@ -1,4 +1,5 @@
 import { fileField } from "@/lib/fileText";
+import { roundMoney } from "@/lib/tripPlace";
 import type { TripExpense } from "@/types/trip";
 
 /** An expense from a trip file, in the currency it was paid in */
@@ -24,6 +25,7 @@ export function mergeExpenses(
   current: TripExpense[],
   incoming: ImportedExpense[],
   jpyPerUsd: number,
+  currency = "JPY",
 ): TripExpense[] {
   const skipped = new Set(loggedByHand(current, incoming));
   const seen = new Map<string, number>();
@@ -40,7 +42,7 @@ export function mergeExpenses(
       title: e.title,
       category: e.category,
       // Devices that haven't updated yet only read the yen
-      amountJpy: Math.round(e.amountJpy ?? e.amountUsd * jpyPerUsd),
+      amountJpy: roundMoney(e.amountJpy ?? e.amountUsd * jpyPerUsd, currency),
       ...(e.amountUsd !== undefined && { amountUsd: e.amountUsd }),
       createdAt: current.find((c) => c.id === id)?.createdAt ?? Date.now(),
     });

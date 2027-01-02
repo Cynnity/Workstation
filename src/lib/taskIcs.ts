@@ -1,6 +1,7 @@
 import { escapeIcs, foldLine, formatStamp } from "@/lib/tripIcs";
 import { isFromCanvas } from "@/lib/canvasImport";
-import { isInJapan, type TripDay } from "@/types/trip";
+import { isAtPlace, zonedTime, type TripPlace } from "@/lib/tripPlace";
+import type { TripDay } from "@/types/trip";
 import type { WorkspaceItem } from "@/types/records";
 
 /** For timed to-dos without a reminder of their own */
@@ -34,23 +35,30 @@ export function upcomingTripTasks(items: WorkspaceItem[], today: string): Worksp
   return soonestFirst(items.filter((i) => i.tag === "Travel" && i.status !== "Done" && i.date >= today));
 }
 
-/** First and last date that begin in Japan. */
-export function japanDates(days: TripDay[]): [string, string] | null {
+/** The dates of a trip, when typed times mean the time over there */
+export interface TimeAway {
+  from: string;
+  to: string;
+  timeZone: string;
+}
+
+/** First and last date that begin at the place itself. Outside Japan every day of the trip counts. */
+export function tripDatesAt(days: TripDay[], place: TripPlace): TimeAway | null {
   const dates = days
-    .filter((d) => d.date && d.stops.length > 0 && isInJapan(d.stops[0]))
+    .filter((d) => d.date && (!place.japan || (d.stops.length > 0 && isAtPlace(place, d.stops[0]))))
     .map((d) => d.date)
     .sort();
-  return dates.length > 0 ? [dates[0], dates[dates.length - 1]] : null;
+  return dates.length > 0 ? { from: dates[0], to: dates[dates.length - 1], timeZone: place.timeZone } : null;
 }
 
 /**
  * One event with an alert per to-do. A time is meant where you are that day, so
- * it's Japan time during the trip and the device's own before it.
+ * it's the time over there during the trip and the device's own before it.
  */
 export function buildTasksIcs(
   tasks: WorkspaceItem[],
   notes: Record<string, string>,
-  japan: [string, string] | null,
+  away: TimeAway | null,
   now = Date.now(),
 ): string {
   const lines = [
@@ -60,9 +68,11 @@ export function buildTasksIcs(
     "CALSCALE:GREGORIAN",
   ];
   for (const task of tasks) {
-    const abroad = japan !== null && task.date >= japan[0] && task.date <= japan[1];
+    const abroad = away !== null && task.date >= away.from && task.date <= away.to;
     const at = task.dueAt ?? (task.time
-      ? Date.parse(`${task.date}T${task.time}:00${abroad ? "+09:00" : ""}`)
+      ? abroad
+        ? zonedTime(task.date, task.time, away.timeZone)
+        : Date.parse(`${task.date}T${task.time}:00`)
       : Date.parse(`${task.date}T00:00:00Z`));
     if (!Number.isFinite(at)) continue;
     // Every class has a "Quiz 1"

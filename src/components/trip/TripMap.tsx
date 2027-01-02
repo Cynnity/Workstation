@@ -3,16 +3,17 @@ import { formatClock } from "@/lib/when";
 import { useEffect, useRef } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
-import { googleMapsUrl, isInJapan, type TripDay, type TripStop } from "@/types/trip";
+import { framePoints, hasPosition, isAtPlace } from "@/lib/tripPlace";
+import { googleMapsUrl, type TripDay, type TripStop } from "@/types/trip";
+import { useTripPlace } from "./tripPlaceContext";
 
 const VECTOR_ATTRIBUTION =
   '<a href="https://openfreemap.org" target="_blank" rel="noreferrer">OpenFreeMap</a> &copy; <a href="https://www.openmaptiles.org/" target="_blank" rel="noreferrer">OpenMapTiles</a> Data from <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a>';
 
-interface JapanMapProps {
+interface TripMapProps {
   days: TripDay[];
   selectedDayId: string | null;
   focusedStopId: string | null;
-  jpyPerUsd: number;
   onSelectStop: (stopId: string) => void;
 }
 
@@ -44,7 +45,7 @@ function createPinIcon(
 function createPopup(
   day: TripDay,
   stop: TripStop,
-  jpyPerUsd: number,
+  cost: string,
 ): HTMLElement {
   const root = document.createElement("div");
   root.className = "ws-map-popup";
@@ -66,9 +67,7 @@ function createPopup(
   addLine("ws-map-popup-title", stop.title);
   addLine(
     "ws-map-popup-cost",
-    stop.costJpy > 0
-      ? `¥${stop.costJpy.toLocaleString()} (~$${(stop.costJpy / (jpyPerUsd || 151.5)).toFixed(2)})`
-      : "Free",
+    cost,
   );
   if (stop.notes) addLine("ws-map-popup-notes", stop.notes);
 
@@ -85,13 +84,13 @@ function createPopup(
 /** On its own, so an unreachable map server isn't mistaken for an outdated app */
 const loadVectorLayer = () => import("./vectorBaseLayer");
 
-export function JapanMap({
+export function TripMap({
   days,
   selectedDayId,
   focusedStopId,
-  jpyPerUsd,
   onSelectStop,
-}: JapanMapProps) {
+}: TripMapProps) {
+  const { place, money, inUsd } = useTripPlace();
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<L.Map | null>(null);
   const layerRef = useRef<L.LayerGroup | null>(null);
@@ -112,8 +111,9 @@ export function JapanMap({
     if (!containerRef.current || mapRef.current) return;
 
     const map = L.map(containerRef.current, {
-      center: [35.6762, 139.73],
-      zoom: 11,
+      // Tokyo, or the whole world until there are stops to show
+      center: place.japan ? [35.6762, 139.73] : [25, 10],
+      zoom: place.japan ? 11 : 1,
       zoomControl: false,
     });
     // Bottom corner, so popups on the short phone map don't cover the buttons
@@ -152,10 +152,13 @@ export function JapanMap({
     return () => {
       cancelled = true;
       observer.disconnect();
+      // Leaflet finishes a zoom a moment later, and by then the map is gone
+      (map as L.Map & { _animatingZoom?: boolean })._animatingZoom = false;
       map.remove();
       mapRef.current = null;
       layerRef.current = null;
     };
+    // The view is for one trip, and made anew for another
   }, []);
 
   // Re-render markers & route polylines whenever days or day filter changes
@@ -170,6 +173,9 @@ export function JapanMap({
       if (selectedDayId && day.id !== selectedDayId) continue;
 
       day.stops.forEach((stop, idx) => {
+        if (!hasPosition(stop)) return;
+        const usd = inUsd(stop.costJpy);
+        const cost = stop.costJpy > 0 ? `${money(stop.costJpy)}${usd ? ` (~${usd})` : ""}` : "Free";
         const marker = L.marker([stop.lat, stop.lng], {
           icon: createPinIcon(
             day,
@@ -178,7 +184,7 @@ export function JapanMap({
             stop.id === focusedStopIdRef.current,
           ),
           title: `Day ${day.dayNumber}, stop ${idx + 1}: ${stop.title}`,
-        }).bindPopup(createPopup(day, stop, jpyPerUsd), {
+        }).bindPopup(createPopup(day, stop, cost), {
           className: "ws-dark-popup",
           autoPanPadding: [10, 10],
         });
@@ -193,7 +199,7 @@ export function JapanMap({
         });
       });
 
-      const route = day.stops.filter(isInJapan);
+      const route = day.stops.filter((s) => isAtPlace(place, s));
       if (route.length > 1) {
         L.polyline(
           route.map((s): [number, number] => [s.lat, s.lng]),
@@ -201,12 +207,12 @@ export function JapanMap({
         ).addTo(group);
       }
     }
-  }, [days, selectedDayId, jpyPerUsd]);
+  }, [days, selectedDayId, place, money, inUsd]);
 
   // Frame the visible stops, but only when that set changes or focus is cleared
   const boundsKey = days
     .filter((d) => !selectedDayId || d.id === selectedDayId)
-    .flatMap((d) => d.stops.map((s) => `${s.lat},${s.lng}`))
+    .flatMap((d) => d.stops.filter(hasPosition).map((s) => `${s.lat},${s.lng}`))
     .sort()
     .join("|");
   const hasFocus = focusedStopId !== null;
@@ -216,9 +222,9 @@ export function JapanMap({
       .split("|")
       .map((p) => p.split(",").map(Number) as [number, number]);
     // An airport back home would zoom the map out to half the world
-    const inJapan = points.filter(([lat, lng]) => isInJapan({ lat, lng }));
-    mapRef.current?.fitBounds(inJapan.length > 0 ? inJapan : points, { padding: [36, 36], maxZoom: 13 });
-  }, [boundsKey, hasFocus]);
+    const near = framePoints(place, points.map(([lat, lng]) => ({ lat, lng })));
+    mapRef.current?.fitBounds(near.map((p): [number, number] => [p.lat, p.lng]), { padding: [36, 36], maxZoom: 13 });
+  }, [boundsKey, hasFocus, place]);
 
   // Highlight and fly to a stop when it's picked from the itinerary list
   useEffect(() => {

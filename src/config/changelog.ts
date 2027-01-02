@@ -15,6 +15,17 @@ export interface Release {
  */
 export const RELEASES: Release[] = [
   {
+    version: "1.10.0",
+    date: "2027-01-01",
+    title: "All trips",
+    changes: [
+      ["new", "Plan any trip, not only Japan. Each one has its own plan, map, bookings, packing list, shopping list and budget"],
+      ["new", "New trips use the money and the clock of the country you’re going to"],
+      ["new", "Deleting a trip hides it. You can put it back from the list of trips"],
+      ["better", "Today, search, quick add and the countdown follow the trip that’s on now or comes next"],
+    ],
+  },
+  {
     version: "1.9.0",
     date: "2027-01-01",
     title: "Manga and merch shelf",

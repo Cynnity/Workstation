@@ -1,3 +1,4 @@
+import { useTripPlace } from "./tripPlaceContext";
 import { useState } from "react";
 import { motion } from "motion/react";
 import { Check, Pencil, Plus, Trash2, Wallet } from "lucide-react";
@@ -8,7 +9,7 @@ import { expenseYen } from "@/lib/tripExpenses";
 import {
   ALL_EXPENSE_CATEGORIES,
   TRIP_CATEGORY_COLORS,
-  type JapanTripState,
+  type TripState,
   type TripBudgetGroup,
   type TripDay,
   type TripExpense,
@@ -35,7 +36,7 @@ interface TripBudgetPanelProps {
   };
   expenses: TripExpense[];
   days: TripDay[];
-  categoryBudgets: JapanTripState["categoryBudgets"];
+  categoryBudgets: TripState["categoryBudgets"];
   onSetCategoryBudget: (group: TripBudgetGroup, usd: number | undefined) => void;
   onSetBudgetUsd: (usd: number) => void;
   onAddExpense: (input: {
@@ -59,6 +60,7 @@ export function TripBudgetPanel({
   onAddExpense,
   onDeleteExpense,
 }: TripBudgetPanelProps) {
+  const { place, symbol, word, cents, money, inUsd } = useTripPlace();
   const [editingBudget, setEditingBudget] = useState(false);
   const [budgetDraft, setBudgetDraft] = useState(String(totalBudgetUsd));
   const [title, setTitle] = useState("");
@@ -78,11 +80,11 @@ export function TripBudgetPanel({
 
   function handleAddExpense(e: React.FormEvent) {
     e.preventDefault();
-    const yen = Number.parseFloat(amountJpy);
-    if (!Number.isFinite(yen) || yen <= 0) return;
+    const amount = Number.parseFloat(amountJpy);
+    if (!Number.isFinite(amount) || amount <= 0) return;
     onAddExpense({
       title: title.trim() || `${category} Expense`,
-      amountJpy: yen,
+      amountJpy: amount,
       category,
       date,
     });
@@ -104,7 +106,8 @@ export function TripBudgetPanel({
         <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
           <div>
             <div className="text-[11px] font-medium tracking-wider text-ink-soft uppercase">
-              Remaining Japan Budget (1 USD ≈ ¥{jpyPerUsd.toFixed(1)})
+              Remaining {place.name} Budget
+              {place.currency !== "USD" && ` (1 USD ≈ ${symbol}${jpyPerUsd.toFixed(place.japan ? 1 : jpyPerUsd < 10 ? 2 : 1)})`}
             </div>
             <div className="mt-1.5 flex flex-wrap items-baseline gap-3">
               <span
@@ -113,9 +116,9 @@ export function TripBudgetPanel({
               >
                 {isOver ? "-" : ""}${Math.abs(Math.round(stats.remainingUsd)).toLocaleString()}
               </span>
-              <span className="font-mono text-lg text-ink-soft">
-                ¥{Math.abs(stats.remainingJpy).toLocaleString()}
-              </span>
+              {place.currency !== "USD" && (
+                <span className="font-mono text-lg text-ink-soft">{money(Math.abs(stats.remainingJpy))}</span>
+              )}
               <span
                 className="rounded-full px-2.5 py-0.5 font-mono text-[11px] font-medium"
                 style={{
@@ -125,7 +128,7 @@ export function TripBudgetPanel({
                   color: isOver ? "var(--danger)" : "var(--ws-accent)",
                 }}
               >
-                ¥{Math.max(0, stats.perDaySafeJpy).toLocaleString()} / day safe
+                {money(Math.max(0, stats.perDaySafeJpy))} / day safe
               </span>
             </div>
           </div>
@@ -144,7 +147,7 @@ export function TripBudgetPanel({
                       setBudgetDraft(String(totalBudgetUsd));
                       setEditingBudget(true);
                     }}
-                    aria-label="Edit Japan trip budget"
+                    aria-label={`Edit ${place.name} trip budget`}
                     className="relative before:absolute before:-inset-2.5"
                   >
                     <Pencil className="h-2.5 w-2.5 hover:text-ink" />
@@ -156,7 +159,7 @@ export function TripBudgetPanel({
                   <input
                     type="number"
                     inputMode="decimal"
-                    aria-label="Japan trip budget in dollars"
+                    aria-label={`${place.name} trip budget in dollars`}
                     autoFocus
                     min={0}
                     value={budgetDraft}
@@ -240,7 +243,7 @@ export function TripBudgetPanel({
           </span>
           <span className="inline-flex items-center gap-1.5">
             <span className="h-2 w-2 rounded-full bg-[#d99b43]/55" />
-            Itinerary est. (¥{stats.plannedJpy.toLocaleString()})
+            Itinerary est. ({money(stats.plannedJpy)})
           </span>
         </div>
       </section>
@@ -248,7 +251,6 @@ export function TripBudgetPanel({
       <CategoryBudgets
         budgets={categoryBudgets ?? {}}
         totalBudgetUsd={totalBudgetUsd}
-        jpyPerUsd={jpyPerUsd}
         expenses={expenses}
         days={days}
         onSet={onSetCategoryBudget}
@@ -262,30 +264,32 @@ export function TripBudgetPanel({
           style={{ backgroundColor: "var(--bg-card)" }}
         >
           <h3 className="text-[14px] font-semibold text-ink">
-            Log Japan Expense (¥)
+            Log {place.name} Expense ({symbol})
           </h3>
           <div className="grid grid-cols-5 gap-2">
             <div className="relative col-span-2">
               <span className="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 font-mono text-[12px] text-ink-muted">
-                ¥
+                {symbol}
               </span>
               <input
                 type="number"
-                inputMode="numeric"
+                inputMode={cents ? "decimal" : "numeric"}
                 required
-                min={1}
+                min={cents ? 0.01 : 1}
+                step={cents ? "any" : 1}
                 value={amountJpy}
                 onChange={(e) => setAmountJpy(e.target.value)}
-                placeholder="1500"
-                aria-label="Amount in yen"
-                className="w-full rounded-lg border border-line/[0.09] bg-canvas py-2 pr-2 pl-6 font-mono text-[13px] text-ink outline-none"
+                placeholder={cents ? "15" : "1500"}
+                aria-label={`Amount in ${word}`}
+                style={{ paddingLeft: `${1.05 + symbol.length * 0.5}rem` }}
+                className="w-full rounded-lg border border-line/[0.09] bg-canvas py-2 pr-2 font-mono text-[13px] text-ink outline-none"
               />
             </div>
             <input
               type="text"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder="Ichiran, Suica, 7-Eleven…"
+              placeholder={place.japan ? "Ichiran, Suica, 7-Eleven…" : "Lunch, tickets, taxi…"}
               aria-label="What it was for"
               className="col-span-3 rounded-lg border border-line/[0.09] bg-canvas px-2.5 py-2 text-[12px] text-ink placeholder:text-ink-muted outline-none"
             />
@@ -315,9 +319,7 @@ export function TripBudgetPanel({
           <Button variant="accent" type="submit" className="w-full">
             <Plus className="h-4 w-4" />
             Add Expense
-            {Number.parseFloat(amountJpy) > 0
-              ? ` (~$${Math.round(Number.parseFloat(amountJpy) / jpyPerUsd)})`
-              : ""}
+            {Number.parseFloat(amountJpy) > 0 && place.currency !== "USD" && ` (~${inUsd(Number.parseFloat(amountJpy), false)})`}
           </Button>
         </form>
 
@@ -332,7 +334,7 @@ export function TripBudgetPanel({
             <EmptyState
               icon={Wallet}
               title="Nothing spent yet"
-              hint="Log what you pay in yen and see what’s left per day."
+              hint={`Log what you pay in ${word} and see what’s left per day.`}
             />
           ) : (
             <div className="space-y-1.5">
@@ -361,10 +363,10 @@ export function TripBudgetPanel({
                   <div className="flex shrink-0 items-center gap-2.5">
                     <div className="text-right font-mono">
                       <div className="text-[12px] font-semibold text-ink">
-                        ¥{Math.round(expenseYen(exp, jpyPerUsd)).toLocaleString()}
+                        {money(expenseYen(exp, jpyPerUsd))}
                       </div>
                       <div className="text-[11px] text-ink-muted">
-                        ${(expenseYen(exp, jpyPerUsd) / jpyPerUsd).toFixed(2)}
+                        {inUsd(expenseYen(exp, jpyPerUsd))}
                       </div>
                     </div>
                     <button
