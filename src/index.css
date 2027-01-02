@@ -237,6 +237,11 @@ body {
   overscroll-behavior: none;
 }
 
+/* Messages stay above the tools of a page over the whole screen */
+:root:has([data-full-page]) {
+  --toast-rise: 7rem;
+}
+
 /* Pop-ups on a phone sit at the bottom, above the keyboard, with the X in reach of a thumb */
 @media (max-width: 639px), (pointer: coarse) and (max-height: 500px) {
   :root {

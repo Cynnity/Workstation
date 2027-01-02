@@ -77,6 +77,13 @@ export function useFlashcards(onStudy: (sessionId: string, cards: number) => voi
           };
           return { ...s, cards: id ? s.cards.map((c) => (c.id === id ? card : c)) : [...s.cards, card] };
         }),
+      /** Adds a card made from something else, whose id says what. Made twice, it only changes. */
+      putCard: (setId: string, card: CardText & { id: string }) =>
+        changeSet(setId, (s) => {
+          const old = s.cards.find((c) => c.id === card.id);
+          const next: Flashcard = { ...old, id: card.id, term: tidy(card.term), definition: tidy(card.definition) };
+          return { ...s, cards: old ? s.cards.map((c) => (c === old ? next : c)) : [...s.cards, next] };
+        }),
       removeCard(setId: string, card: Flashcard) {
         const ids = card.picture ? [card.picture] : [];
         const pictures = flashcardPictures.load(ids);

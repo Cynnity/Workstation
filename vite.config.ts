@@ -74,9 +74,17 @@ export default defineConfig(({ mode }) => {
         },
         workbox: {
           globPatterns: ["**/*.{js,mjs,css,html,svg,png,ico,woff2}"],
+          // Only for those who open a PDF, see below
+          globIgnores: ["**/node_modules/**", "assets/PdfReader-*", "assets/pdfEngine-*", "assets/pdf.worker*"],
           navigateFallback: `${base}index.html`,
           // Pictures seen once stay available offline
           runtimeCaching: [
+            {
+              // The PDF viewer and the fonts some PDFs need: fetched with the first PDF, then also there offline
+              urlPattern: /\/assets\/((PdfReader|pdfEngine|pdf\.worker)[^/]*|[^/]+\.(bcmap|pfb|ttf)|(jbig2|openjpeg|qcms_bg)[^/]*\.wasm)$/,
+              handler: "CacheFirst",
+              options: { cacheName: "pdf-viewer", expiration: { maxEntries: 60 } },
+            },
             {
               // The barcode scanner: fetched when it's first opened, then also there offline
               urlPattern: /\/assets\/zxing_reader-[^/]+\.wasm$/,

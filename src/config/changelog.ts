@@ -15,6 +15,17 @@ export interface Release {
  */
 export const RELEASES: Release[] = [
   {
+    version: "1.13.0",
+    date: "2027-01-02",
+    title: "Lecture PDFs",
+    changes: [
+      ["new", "Add a PDF to a class’s notebook and read it in the app, also without internet"],
+      ["new", "Select words to highlight them in four colors, and add notes to a highlight or a page"],
+      ["new", "Turn a highlight into a flashcard in the set you choose"],
+      ["new", "Highlights and notes sync. On another device you pick the same PDF once more, and they’re back in their place"],
+    ],
+  },
+  {
     version: "1.12.0",
     date: "2027-01-02",
     title: "Class notebooks",

@@ -23,7 +23,7 @@ export function EmptyState({ icon: Icon, title, hint, children }: EmptyStateProp
           {hint}
         </p>
       )}
-      {children && <div className="mt-4 flex items-center gap-2">{children}</div>}
+      {children && <div className="mt-4 flex flex-wrap items-start justify-center gap-2">{children}</div>}
     </div>
   );
 }

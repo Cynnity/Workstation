@@ -938,6 +938,7 @@ function Workstation() {
                 <NotebooksView
                   key="notebooks"
                   notebooks={notebooks}
+                  flashcards={flashcards}
                   onOpenHub={() => handleSelectTab("hub")}
                   openRequest={openRequest?.tab === "notebooks" ? openRequest.id : null}
                   onOpenHandled={clearOpenRequest}

@@ -20,9 +20,9 @@ export function useNotebooks(classes: HubClass[], onActivity?: () => void) {
 
   const actions = useMemo(
     () => ({
-      add(book: Notebook, kind: PageKind): string {
+      add(book: Notebook, kind: PageKind, file?: Pick<NotebookPage, "title" | "pdf">): string {
         const id = makeId("page");
-        update((prev) => addPage(prev, book, { id, kind, title: newTitle(kind, getTodayDateKey()), createdAt: Date.now() }));
+        update((prev) => addPage(prev, book, { id, kind, title: newTitle(kind, getTodayDateKey()), createdAt: Date.now(), ...file }));
         if (kind === "note") void storage.writeMarkdown(id, "");
         onActivity?.();
         return id;

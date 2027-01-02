@@ -6,7 +6,7 @@ export const emptyNotebooks = (): NotebooksState => ({ version: 1, updatedAt: 0,
 
 export const sketchFile = (pageId: string) => `sketch-${pageId}.json`;
 
-const KIND_TITLE: Record<PageKind, string> = { note: "Notes", sketch: "Sketch" };
+const KIND_TITLE: Record<PageKind, string> = { note: "Notes", sketch: "Sketch", pdf: "PDF" };
 export const newTitle = (kind: PageKind, today: string) => `${KIND_TITLE[kind]}, ${shortDate(today)}`;
 
 export const previewOf = (text: string) => text.replace(/\s+/g, " ").trim().slice(0, 200);
@@ -14,7 +14,7 @@ export const previewOf = (text: string) => text.replace(/\s+/g, " ").trim().slic
 export function addPage(
   state: NotebooksState,
   book: Notebook,
-  page: Pick<NotebookPage, "id" | "kind" | "title" | "createdAt">,
+  page: Pick<NotebookPage, "id" | "kind" | "title" | "createdAt" | "pdf">,
 ): NotebooksState {
   const { id, name } = book;
   return {

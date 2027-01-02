@@ -1,7 +1,7 @@
 {
   "name": "my-workstation",
   "private": true,
-  "version": "1.12.0",
+  "version": "1.13.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -31,6 +31,7 @@
     "lucide-react": "^1.96.0",
     "maplibre-gl": "^6.23.1",
     "motion": "^15.0.3",
+    "pdfjs-dist": "^6.5.438",
     "radix-ui": "^1.9.1",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",

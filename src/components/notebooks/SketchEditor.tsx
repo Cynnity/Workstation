@@ -1,8 +1,6 @@
-import { useEffect, useRef, useState, type ComponentType, type ReactNode } from "react";
-import { createPortal } from "react-dom";
+import { useEffect, useRef, useState, type ComponentType } from "react";
 import {
   ArrowUpRight,
-  Check,
   Circle,
   CircuitBoard,
   Copy,
@@ -19,13 +17,13 @@ import {
   ZoomIn,
   ZoomOut,
 } from "lucide-react";
-import { useFocusTrap } from "@/hooks/useFocusTrap";
 import { usePersistedState } from "@/hooks/usePersistedState";
 import { makeId } from "@/lib/id";
 import { sketchFile } from "@/lib/notebooks";
 import { boundsOf, emptySketch, GRID, movedBy, PART_KINDS, PARTS, redo, snap, turned, undo, withSteps, type Step } from "@/lib/sketch";
 import type { InkColor, Mark, NotebookPage, PartKind, ShapeKind, SketchState } from "@/types/notebooks";
 import { INK } from "./drawMarks";
+import { DoneButton, FullPage, ToolButton } from "./FullPage";
 import { SketchCanvas, type SketchHandle, type Tool } from "./SketchCanvas";
 
 type Icon = ComponentType<{ className?: string }>;
@@ -55,38 +53,6 @@ const SIZES = [
   { size: 26, label: "Thick" },
 ];
 
-function ToolButton({
-  label,
-  pressed,
-  disabled,
-  onClick,
-  className = "",
-  children,
-}: {
-  label: string;
-  pressed?: boolean;
-  disabled?: boolean;
-  onClick: () => void;
-  className?: string;
-  children: ReactNode;
-}) {
-  return (
-    <button
-      type="button"
-      aria-label={label}
-      title={label}
-      aria-pressed={pressed}
-      disabled={disabled}
-      onClick={onClick}
-      className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl disabled:opacity-35 max-[359px]:w-9 ${
-        pressed ? "bg-[var(--ws-accent-soft)] text-[var(--ws-accent)]" : "text-ink-soft enabled:hover:bg-line/[0.07] enabled:hover:text-ink"
-      } ${className}`}
-    >
-      {children}
-    </button>
-  );
-}
-
 /** One sketch, over the whole screen. Every line is saved as soon as it's drawn. */
 export function SketchEditor({
   page,
@@ -114,8 +80,6 @@ export function SketchEditor({
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [steps, setSteps] = useState<{ done: Step[]; undone: Step[] }>({ done: [], undone: [] });
   const canvas = useRef<SketchHandle>(null);
-  const panel = useRef<HTMLDivElement>(null);
-  useFocusTrap(panel, true);
 
   const selected = marks.find((m) => m.id === selectedId);
   const change = (next: (marks: Mark[]) => Mark[]) => update((prev) => ({ ...prev, marks: next(prev.marks) }));
@@ -181,49 +145,14 @@ export function SketchEditor({
   );
   const divider = <span aria-hidden className="mx-1 h-6 w-px shrink-0 bg-line/[0.12]" />;
 
-  return createPortal(
-    <div
-      ref={panel}
-      role="dialog"
-      aria-modal="true"
-      aria-label={`Sketch: ${page.title || "Untitled"}`}
-      tabIndex={-1}
-      className="fixed inset-0 z-50 flex flex-col bg-sidebar pt-[env(safe-area-inset-top)] outline-none"
-    >
-      <div className="flex h-12 shrink-0 items-center gap-3 border-b border-line/[0.08] px-4">
-        <input
-          type="text"
-          value={page.title}
-          onChange={(e) => onRename(e.target.value)}
-          aria-label="Title"
-          placeholder="Untitled"
-          className="h-10 min-w-0 flex-1 bg-transparent text-[16px] font-semibold text-ink placeholder:text-ink-muted focus:outline-none"
-        />
-        <span className="max-w-[40%] truncate text-[12.5px] text-ink-soft">{className}</span>
-      </div>
-
-      <div className="min-h-0 flex-1">
-        {hydrated && (
-          <SketchCanvas
-            marks={marks}
-            tool={tool}
-            color={color}
-            size={size}
-            shape={shape}
-            part={part}
-            selected={selectedId}
-            onSelect={(id) => {
-              setSelectedId(id);
-              if (id) setTool("move");
-            }}
-            onStep={run}
-            handle={canvas}
-          />
-        )}
-      </div>
-
-      <div className="shrink-0 border-t border-line/[0.08] pb-[max(var(--sheet-bottom,0px),0.25rem)]">
-        <div className="mx-auto max-w-3xl px-2">
+  return (
+    <FullPage
+      page={page}
+      kind="Sketch"
+      className={className}
+      onRename={onRename}
+      tools={
+        <>
           <div className="flex min-h-14 items-center overflow-x-auto [scrollbar-width:none]">
             {tool === "pen" && inks}
             {tool === "shape" && (
@@ -307,19 +236,28 @@ export function SketchEditor({
             <span aria-hidden className="h-6 w-px shrink-0 bg-line/[0.12]" />
             <ToolButton label="Undo" disabled={steps.done.length === 0} onClick={goBack}><Undo2 className="h-5 w-5" /></ToolButton>
             <ToolButton label="Redo" disabled={steps.undone.length === 0} onClick={goForward}><Redo2 className="h-5 w-5" /></ToolButton>
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label="Done"
-              title="Done"
-              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[var(--ws-accent)] text-on-accent max-[359px]:w-9"
-            >
-              <Check className="h-5 w-5" />
-            </button>
+            <DoneButton onClick={onClose} />
           </div>
-        </div>
-      </div>
-    </div>,
-    document.body,
+        </>
+      }
+    >
+      {hydrated && (
+          <SketchCanvas
+            marks={marks}
+            tool={tool}
+            color={color}
+            size={size}
+            shape={shape}
+            part={part}
+            selected={selectedId}
+            onSelect={(id) => {
+              setSelectedId(id);
+              if (id) setTool("move");
+            }}
+            onStep={run}
+            handle={canvas}
+          />
+        )}
+    </FullPage>
   );
 }
