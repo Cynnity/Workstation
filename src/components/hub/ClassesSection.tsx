@@ -1,10 +1,11 @@
 import { useState } from "react";
-import { GraduationCap, Plus } from "lucide-react";
+import { Brain, GraduationCap, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { Hub } from "@/hooks/useHub";
 import { useNow } from "@/hooks/useNow";
 import { classesOn } from "@/lib/hub";
 import { formatClock, WEEK, weekdayName } from "@/lib/when";
+import type { FlashcardFolder } from "@/types/flashcards";
 import type { HubClass } from "@/types/hub";
 import { ClassDialog } from "./ClassDialog";
 import { ClassRow } from "./ClassRow";
@@ -13,7 +14,16 @@ import { Panel, QUIET_BUTTON } from "./parts";
 const daysText = (days: number[]) =>
   WEEK.filter((d) => days.includes(d)).map((d) => weekdayName(d)).join(", ");
 
-export function ClassesSection({ hub }: { hub: Hub }) {
+export function ClassesSection({
+  hub,
+  folders,
+  onOpenFlashcards,
+}: {
+  hub: Hub;
+  folders: FlashcardFolder[];
+  onOpenFlashcards: (folderId: string) => void;
+}) {
+  const linked = folders.filter((f) => hub.classes.some((c) => c.id === f.classId));
   const now = useNow(30_000);
   const [dialog, setDialog] = useState<HubClass | null | undefined>();
   const today = classesOn(hub.classes, new Date(now).getDay());
@@ -42,6 +52,22 @@ export function ClassesSection({ hub }: { hub: Hub }) {
             </ul>
           ) : (
             <p className="text-[13px] text-ink-soft">No classes today.</p>
+          )}
+          {linked.length > 0 && (
+            <div className="mt-3 flex flex-wrap gap-1.5">
+              {linked.map((folder) => (
+                <Button
+                  key={folder.id}
+                  size="sm"
+                  variant="outline"
+                  onClick={() => onOpenFlashcards(folder.id)}
+                  aria-label={`Flashcards: ${folder.name}`}
+                  className={`${QUIET_BUTTON} max-w-full`}
+                >
+                  <Brain /> <span className="truncate">{folder.name}</span>
+                </Button>
+              ))}
+            </div>
           )}
           <details className="mt-3 border-t border-line/[0.07] pt-2">
             <summary className="cursor-pointer py-1 text-[12.5px] font-medium text-ink-soft hover:text-ink">

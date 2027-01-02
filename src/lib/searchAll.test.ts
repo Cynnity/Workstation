@@ -15,6 +15,7 @@ const sources = {
   expenses: [{ id: "e", merchant: "Ramen bar", amount: 14, date: "2026-12-05" }],
   trip: { days: [], bookings: [{ id: "b", title: "Hotel Gracery", type: "Hotel", confirmation: "X7Q2", date: "" }] },
   shopping: [{ id: "s1", name: "Miku figure", store: "Mandarake", quantity: 1, createdAt: 0 }],
+  flashcards: [{ id: "set1", title: "Cell biology", cards: [{ id: "k1", term: "Ribosome", definition: "makes proteins" }], createdAt: 0 }],
   shows: [],
   habits: [],
   games: [{ id: "g1", title: "Hollow Knight", status: "want", addedAt: 0 }],
@@ -35,4 +36,8 @@ it("ignores accents and finds details such as booking codes", () => {
 });
 it("finds things to buy by name or store", () => {
   expect(searchAll("mandarake", sources)).toMatchObject([{ kind: "buy", id: "s1", detail: "Mandarake" }]);
+});
+it("finds sets of flashcards, and cards by either side", () => {
+  expect(searchAll("cell bio", sources)).toMatchObject([{ kind: "flashcards", id: "set1", detail: "1 card" }]);
+  expect(searchAll("proteins", sources)).toMatchObject([{ kind: "flashcard", id: "k1", title: "Ribosome", detail: "Cell biology" }]);
 });

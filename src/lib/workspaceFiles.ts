@@ -21,7 +21,7 @@ export interface ActivityState {
   days: Record<string, Record<string, number>>;
 }
 
-export const LAYOUT_SEED_VERSION = 8;
+export const LAYOUT_SEED_VERSION = 9;
 
 /** Widgets each built-in layout gained in version 6 */
 const ADDED_IN_6: Record<string, WidgetType[]> = {
@@ -33,6 +33,8 @@ const ADDED_IN_6: Record<string, WidgetType[]> = {
 const LINKS_IN_7 = ["default", "school"];
 /** Built-in layouts that got the games widget in version 8 */
 const GAMES_IN_8 = ["default", "chill"];
+/** Built-in layouts that got the Flashcards section and widget in version 9 */
+const FLASHCARDS_IN_9 = ["default", "school"];
 const MODE_ORDER = ["default", "school", "chill"];
 
 export function createLayouts(): LayoutsState {
@@ -74,7 +76,8 @@ export function upgradeModes(
         : [];
     const added = [
       ...(from < 6 ? (ADDED_IN_6[mode.id] ?? []) : []),
-      ...(GAMES_IN_8.includes(mode.id) ? (["games"] as const) : []),
+      ...(from < 8 && GAMES_IN_8.includes(mode.id) ? (["games"] as const) : []),
+      ...(FLASHCARDS_IN_9.includes(mode.id) ? (["flashcards"] as const) : []),
     ]
       .filter((type) => !before.some((w) => w.type === type))
       .map(
@@ -90,7 +93,8 @@ export function upgradeModes(
     if (from < 3 && everything && !tabs.includes("japan")) tabs.push("japan");
     if (from < 5 && everything && !tabs.includes("cards")) tabs.push("cards");
     if (from < 5 && !tabs.includes("today")) tabs.splice(tabs.indexOf("homescreen") + 1, 0, "today");
-    if (everything && !tabs.includes("games")) tabs.push("games");
+    if (from < 8 && everything && !tabs.includes("games")) tabs.push("games");
+    if (FLASHCARDS_IN_9.includes(mode.id) && !tabs.includes("flashcards")) tabs.push("flashcards");
     if (from < 7 && !tabs.includes("hub")) {
       tabs.splice(tabs.indexOf(tabs.includes("today") ? "today" : "homescreen") + 1, 0, "hub");
     }

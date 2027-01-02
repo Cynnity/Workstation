@@ -1,5 +1,6 @@
 import {
   BookOpen,
+  Brain,
   CalendarDays,
   Compass,
   Dumbbell,
@@ -87,6 +88,17 @@ export const TABS: Record<TabId, TabDefinition> = {
     bannerStyle:
       "radial-gradient(ellipse 88% 76% at 22% 16%, rgba(169, 143, 209, 0.30), transparent 62%), radial-gradient(ellipse 72% 86% at 82% 20%, rgba(72, 52, 102, 0.40), transparent 65%), linear-gradient(135deg, #1c1724 0%, #18151d 48%, #151417 78%, #141414 100%)",
     bannerTexture: "dots",
+  },
+  flashcards: {
+    id: "flashcards",
+    label: "Flashcards",
+    shortLabel: "Study",
+    icon: Brain,
+    subtitle: "Learn it once, remember it for the exam",
+    accent: "#d6b04c",
+    bannerStyle:
+      "radial-gradient(ellipse 86% 78% at 18% 20%, rgba(214, 176, 76, 0.30), transparent 62%), radial-gradient(ellipse 72% 86% at 84% 16%, rgba(96, 80, 30, 0.42), transparent 65%), linear-gradient(135deg, #242013 0%, #1d1b14 46%, #171614 76%, #141414 100%)",
+    bannerTexture: "lines",
   },
   japan: {
     id: "japan",

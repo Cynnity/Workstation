@@ -3,6 +3,7 @@ import { motion } from "motion/react";
 import {
   ArrowRight,
   BookOpen,
+  Brain,
   CalendarCheck,
   Check,
   Dumbbell,
@@ -19,6 +20,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { AnimatedNumber } from "@/components/AnimatedNumber";
+import type { DueCards } from "@/components/flashcards/FlashcardsWidget";
 import { HabitList } from "@/components/habits/HabitList";
 import { ClassRow } from "@/components/hub/ClassRow";
 import { recapYear } from "@/lib/yearRecap";
@@ -68,6 +70,9 @@ interface TodayViewProps {
   onEditHabit: (habit: Habit | null) => void;
   classes: HubClass[];
   onOpenRecap: () => void;
+  dueCards: DueCards;
+  /** With an id it opens that, such as today's review */
+  onOpenFlashcards: (id?: string) => void;
   cards: CardCollection;
   anime: AnimeShows;
   onOpenAnime: () => void;
@@ -226,6 +231,8 @@ export function TodayView({
   onEditHabit,
   classes,
   onOpenRecap,
+  dueCards,
+  onOpenFlashcards,
   cards,
   anime,
   onOpenAnime,
@@ -379,6 +386,22 @@ export function TodayView({
               </p>
             )}
           </Card>
+
+          {dueCards.total > 0 && (
+            <Card
+              icon={Brain}
+              title="Flashcards"
+              action={<LinkButton onClick={() => onOpenFlashcards()}>All sets</LinkButton>}
+            >
+              <div className="flex items-center justify-between gap-3">
+                <p className="text-[14px] text-ink">
+                  {dueCards.total} {plural(dueCards.total, "card")} to review
+                  {dueCards.fresh > 0 && <span className="text-ink-soft"> · {dueCards.fresh} new</span>}
+                </p>
+                <Button variant="accent" size="sm" onClick={() => onOpenFlashcards("review")}>Review</Button>
+              </div>
+            </Card>
+          )}
 
           <Card
             icon={Repeat}

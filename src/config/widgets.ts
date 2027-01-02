@@ -114,6 +114,14 @@ export const WIDGET_CATALOG: Record<WidgetType, WidgetDefinition> = {
     defaultSize: "2x1",
     allowedSizes: ["1x1", "2x1"],
   },
+  flashcards: {
+    type: "flashcards",
+    title: "Flashcards",
+    category: "Cross-Tab",
+    description: "How many cards to go over today.",
+    defaultSize: "1x1",
+    allowedSizes: ["1x1", "2x1"],
+  },
   games: {
     type: "games",
     title: "Games",

@@ -1,5 +1,6 @@
 import {
   BookOpen,
+  Brain,
   CalendarCheck,
   Gamepad2,
   Gift,
@@ -31,6 +32,8 @@ const ICONS: Record<FoundKind, typeof Tv> = {
   wish: Gift,
   game: Gamepad2,
   buy: ShoppingBag,
+  flashcards: Brain,
+  flashcard: Brain,
 };
 
 /** Already matched by the search itself, so the menu shouldn't filter them. */

@@ -1,5 +1,6 @@
 import { motion } from "motion/react";
 import type { Hub } from "@/hooks/useHub";
+import type { FlashcardFolder } from "@/types/flashcards";
 import type { DueItem } from "@/lib/canvasImport";
 import type { Idea } from "@/lib/me";
 import type { DeadlockPlayer } from "@/types/games";
@@ -27,6 +28,8 @@ export function HubView({
   onImportDue,
   onOpenTask,
   onSaveFor,
+  folders,
+  onOpenFlashcards,
 }: {
   hub: Hub;
   tasks: WorkspaceItem[];
@@ -37,6 +40,9 @@ export function HubView({
   onImportDue: (due: DueItem[]) => { added: number; changed: number };
   onOpenTask: (id: string) => void;
   onSaveFor: (goal: Omit<SavingsGoal, "id" | "saved">) => void;
+  /** Of Flashcards, linked to classes */
+  folders: FlashcardFolder[];
+  onOpenFlashcards: (folderId: string) => void;
 }) {
   return (
     <motion.div
@@ -51,7 +57,7 @@ export function HubView({
         </div>
       </motion.div>
       <motion.div variants={COLUMN} className={`${COLUMN_CLASS} lg:col-span-5`}>
-        <ClassesSection hub={hub} />
+        <ClassesSection hub={hub} folders={folders} onOpenFlashcards={onOpenFlashcards} />
         <CanvasSection tasks={tasks} onImport={onImportDue} onOpenTask={onOpenTask} />
         <FinalGrade />
         <MeSection hub={hub} ideas={ideas} player={player} />

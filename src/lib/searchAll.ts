@@ -2,6 +2,7 @@ import { plain } from "@/lib/cards";
 import type { AnimeShow } from "@/types/anime";
 import type { ExpenseEntry } from "@/types/budget";
 import type { CardItem } from "@/types/cards";
+import type { FlashcardSet } from "@/types/flashcards";
 import type { HubState } from "@/types/hub";
 import type { Game } from "@/types/games";
 import type { Habit } from "@/types/life";
@@ -21,6 +22,8 @@ export type FoundKind =
   | "stop"
   | "booking"
   | "buy"
+  | "flashcards"
+  | "flashcard"
   | "show"
   | "habit"
   | "link"
@@ -46,6 +49,7 @@ export interface SearchSources {
   expenses: ExpenseEntry[];
   trip: JapanTripState;
   shopping: ShoppingItem[];
+  flashcards: FlashcardSet[];
   shows: AnimeShow[];
   habits: Habit[];
   hub: Pick<HubState, "links" | "classes" | "wishes">;
@@ -113,6 +117,13 @@ export function searchAll(query: string, from: SearchSources, limit = 8): Found[
   }
   for (const i of from.shopping) {
     consider({ kind: "buy", id: i.id, title: i.name, detail: i.store || "Shopping list" }, `${i.store} ${i.notes ?? ""}`);
+  }
+  for (const set of from.flashcards) {
+    const cards = set.cards.length;
+    consider({ kind: "flashcards", id: set.id, title: set.title, detail: `${cards} ${cards === 1 ? "card" : "cards"}` });
+    for (const c of set.cards) {
+      consider({ kind: "flashcard", id: c.id, title: c.term, detail: set.title }, c.definition);
+    }
   }
   for (const s of from.shows) {
     consider({ kind: "show", id: s.id, title: s.title, detail: "Anime" });

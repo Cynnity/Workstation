@@ -1,10 +1,10 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback } from "react";
 import { useUndo } from "@/components/ToastProvider";
 import { usePersistedState } from "@/hooks/usePersistedState";
+import { usePictures } from "@/hooks/usePictures";
 import { makeId } from "@/lib/id";
 import { removeById } from "@/lib/removeById";
 import { shoppingPhotos } from "@/lib/shopping";
-import { onFileChange } from "@/lib/sync/fileEvents";
 import type { ShoppingItem, ShoppingState } from "@/types/shopping";
 
 export function useShopping() {
@@ -61,21 +61,5 @@ export function useShopping() {
 export type Shopping = ReturnType<typeof useShopping>;
 
 /** The photos of these items, by photo id. Ones not synced yet are missing. */
-export function useShoppingPhotos(items: ShoppingItem[]): Record<string, string> {
-  const [photos, setPhotos] = useState<Record<string, string>>({});
-  const ids = items.flatMap((i) => i.photo ?? []).join(",");
-  useEffect(() => {
-    let current = true;
-    const load = () =>
-      void shoppingPhotos.load(ids ? ids.split(",") : []).then((found) => {
-        if (current) setPhotos(Object.fromEntries(found.map((p) => [p.id, p.image])));
-      });
-    load();
-    const stop = onFileChange(({ path }) => shoppingPhotos.isFile(path) && load());
-    return () => {
-      current = false;
-      stop();
-    };
-  }, [ids]);
-  return photos;
-}
+export const useShoppingPhotos = (items: ShoppingItem[]) =>
+  usePictures(shoppingPhotos, items.flatMap((i) => i.photo ?? []));

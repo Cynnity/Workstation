@@ -3,6 +3,7 @@ import {
   lazy,
   useCallback,
   useEffect,
+  useMemo,
   useRef,
   useState,
 } from "react";
@@ -19,6 +20,7 @@ import { getCurrentTripStatus } from "@/lib/today";
 import { watchForUpdates } from "@/lib/appUpdate";
 import { coverUrl } from "@/lib/games";
 import { useTheme } from "@/hooks/useTheme";
+import { reviewSummary } from "@/lib/flashcardReview";
 import { searchAll, type Found } from "@/lib/searchAll";
 import type { Habit } from "@/types/life";
 import type { MonthKey } from "@/types/budget";
@@ -35,11 +37,13 @@ import {
 } from "@/lib/liveApis";
 import { useAnimeShows } from "@/hooks/useAnimeShows";
 import { useBudgetState } from "@/hooks/useBudgetState";
+import { useFlashcards } from "@/hooks/useFlashcards";
 import { useShifts } from "@/hooks/useShifts";
 import { useFocusTimer } from "@/hooks/useFocusTimer";
 import { useCardCollection } from "@/hooks/useCardCollection";
 import { useJapanTrip } from "@/hooks/useJapanTrip";
 import { useShopping } from "@/hooks/useShopping";
+import { useTodayKey } from "@/hooks/useNow";
 import { useModuleRecords } from "@/hooks/useModuleRecords";
 import { useCountdowns } from "@/hooks/useCountdowns";
 import { useFocusSound } from "@/hooks/useFocusSound";
@@ -92,6 +96,8 @@ const loadYearRecap = () => import("@/components/today/YearRecap");
 const YearRecap = lazy(() => loadYearRecap().then((m) => ({ default: m.YearRecap })));
 const loadHubView = () => import("@/components/hub/HubView");
 const HubView = lazy(() => loadHubView().then((m) => ({ default: m.HubView })));
+const loadFlashcardsView = () => import("@/components/flashcards/FlashcardsView");
+const FlashcardsView = lazy(() => loadFlashcardsView().then((m) => ({ default: m.FlashcardsView })));
 const loadCardsView = () => import("@/components/cards/CardsView");
 const CardsView = lazy(() =>
   loadCardsView().then((m) => ({ default: m.CardsView })),
@@ -130,6 +136,7 @@ function preloadViews() {
   for (const load of [
     loadTodayView,
     loadHubView,
+    loadFlashcardsView,
     loadGamesView,
     loadYearRecap,
     loadModuleWorkspace,
@@ -216,6 +223,17 @@ function Workstation() {
 
   const shopping = useShopping();
   const shifts = useShifts();
+  const flashcards = useFlashcards(() => {
+    void bumpActivity(1, false);
+  });
+  const today = useTodayKey();
+  const dueCards = useMemo(
+    () => ({
+      ...reviewSummary(flashcards.sets, flashcards.progress, records.byCollection.planner, today),
+      any: flashcards.sets.length > 0,
+    }),
+    [flashcards.sets, flashcards.progress, records.byCollection.planner, today],
+  );
 
   const cardCollection = useCardCollection(() => {
     void bumpActivity(1, false);
@@ -332,6 +350,7 @@ function Workstation() {
     japanTrip.settled &&
     shopping.settled &&
     shifts.settled &&
+    flashcards.settled &&
     cardCollection.settled &&
     hub.settled &&
     games.settled &&
@@ -401,6 +420,11 @@ function Workstation() {
     setOpenRequest({ tab, id });
   }
   const openTask = (id: string) => openItem("planner", id);
+  /** A set, a card, a folder, or today's review */
+  function openFlashcards(id?: string) {
+    handleSelectTab("flashcards");
+    if (id) setOpenRequest({ tab: "flashcards", id });
+  }
 
   const search = (text: string) =>
     searchAll(text, {
@@ -410,6 +434,7 @@ function Workstation() {
       expenses: budget.state.expenses,
       trip: japanTrip.state,
       shopping: shopping.items,
+      flashcards: flashcards.sets,
       shows: anime.shows,
       habits: habits.habits,
       hub,
@@ -440,6 +465,9 @@ function Workstation() {
       case "buy":
         handleSelectTab("japan");
         return setOpenRequest({ tab: "japan", id });
+      case "flashcards":
+      case "flashcard":
+        return openFlashcards(id);
       case "show":
         return setAnimeOpen(true);
       case "habit":
@@ -662,6 +690,8 @@ function Workstation() {
                       onOpenCountdowns: () => setCountdownsOpen(true),
                       games,
                       onOpenGames: () => handleSelectTab("games"),
+                      dueCards,
+                      onOpenFlashcards: openFlashcards,
                       links: hub.links,
                       onOpenHub: () => handleSelectTab("hub"),
                       cardCollection,
@@ -706,6 +736,8 @@ function Workstation() {
                   onEditHabit={editHabit}
                   classes={hub.classes}
                   onOpenRecap={() => setRecapOpen(true)}
+                  dueCards={dueCards}
+                  onOpenFlashcards={openFlashcards}
                   cards={cardCollection}
                   anime={anime}
                   onOpenAnime={() => setAnimeOpen(true)}
@@ -767,6 +799,18 @@ function Workstation() {
                   onImportDue={records.importDueItems}
                   onOpenTask={openTask}
                   onSaveFor={budget.addGoal}
+                  folders={flashcards.folders}
+                  onOpenFlashcards={openFlashcards}
+                />
+              ) : activeTab === "flashcards" ? (
+                <FlashcardsView
+                  key="flashcards"
+                  flashcards={flashcards}
+                  classes={hub.classes}
+                  tasks={records.byCollection.planner}
+                  due={dueCards}
+                  openRequest={openRequest?.tab === "flashcards" ? openRequest.id : null}
+                  onOpenHandled={clearOpenRequest}
                 />
               ) : activeTab === "games" ? (
                 <GamesView key="games" games={games} />

@@ -125,6 +125,22 @@ describe("wishes and layouts", () => {
     }
     expect(next[0].layout[0].type).toBe("links");
     expect(upgradeModes(next, LAYOUT_SEED_VERSION)).toBe(next);
+  });
+
+  it("adds Flashcards once, without bringing back what was removed", () => {
+    const old = cloneFocusModes().map((m) => ({
+      ...m,
+      visibleTabs: m.visibleTabs.filter((t) => t !== "flashcards"),
+      layout: m.layout.filter((w) => w.type !== "flashcards" && w.type !== "games"),
+    }));
+    const next = upgradeModes(old, 8);
+    for (const mode of next) expect(mode.layout.some((w) => w.type === "games")).toBe(false);
+    const has = (id: string) => next.find((m) => m.id === id)!;
+    for (const id of ["default", "school"]) {
+      expect(has(id).visibleTabs).toContain("flashcards");
+      expect(has(id).layout.filter((w) => w.type === "flashcards")).toHaveLength(1);
+    }
+    expect(has("chill").visibleTabs).not.toContain("flashcards");
     expect(upgradeModes(cloneFocusModes(), 6)).toEqual(cloneFocusModes());
   });
 });

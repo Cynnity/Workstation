@@ -24,6 +24,7 @@ import {
   type ImportRow,
   type SpendingSign,
 } from "@/lib/csvImport";
+import { readTextFile } from "@/lib/textFile";
 import type { BudgetCategory, ExpenseEntry } from "@/types/budget";
 import { formatDay } from "@/lib/when";
 
@@ -61,16 +62,6 @@ function guessSettings(table: CsvTable, columns: CsvColumns): Settings {
     orderCertain: certain,
     sign: guessSpendingSign(table, columns),
   };
-}
-
-/** Banks still export in older encodings, which UTF-8 decoding garbles. */
-async function readText(file: File): Promise<string> {
-  const bytes = await file.arrayBuffer();
-  try {
-    return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
-  } catch {
-    return new TextDecoder("windows-1252").decode(bytes);
-  }
 }
 
 export function CsvImportDialog({
@@ -128,7 +119,7 @@ export function CsvImportDialog({
       return;
     }
     try {
-      const parsed = toTable(parseCsv(await readText(file)));
+      const parsed = toTable(parseCsv(await readTextFile(file)));
       if (parsed.rows.length === 0) {
         setError(
           "No transactions found. Choose the CSV export from your bank, not a PDF or Excel file.",

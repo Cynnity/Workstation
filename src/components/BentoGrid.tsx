@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { LayoutGrid, Plus, RotateCcw, SlidersHorizontal } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { WIDGET_LIST } from "@/config/widgets";
+import { WIDGET_CATALOG, WIDGET_LIST } from "@/config/widgets";
 import type {
   FocusModeConfig,
   GridDensity,
@@ -44,7 +44,8 @@ export function BentoGrid({
   onCycleSize,
   onResetLayout,
 }: BentoGridProps) {
-  const layout = focusMode.layout;
+  // Another device may already have a newer version with widgets this one doesn't know
+  const layout = focusMode.layout.filter((w) => w.type in WIDGET_CATALOG);
 
   return (
     <div className="space-y-5">

@@ -120,6 +120,8 @@ const SECTIONS: Record<string, string> = {
   "shifts.json": "Shifts",
   "cards.json": "Cards",
   "hub.json": "My Hub",
+  "flashcards.json": "Flashcards",
+  "flashcard-progress.json": "Flashcard progress",
   "anime.json": "Anime",
   "games.json": "Games",
   "habits.json": "Habits",

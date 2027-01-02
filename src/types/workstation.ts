@@ -8,6 +8,7 @@ export type TabId =
   | "budget"
   | "workouts"
   | "journal"
+  | "flashcards"
   | "japan"
   | "cards"
   | "games";
@@ -32,6 +33,7 @@ export type WidgetType =
   | "countdowns"
   | "cards"
   | "games"
+  | "flashcards"
   | "streak-heatmap";
 
 export type GridDensity = "cozy" | "compact";

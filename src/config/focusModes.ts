@@ -23,6 +23,7 @@ export const DEFAULT_FOCUS_MODES: FocusModeConfig[] = [
       { id: "default-countdowns", type: "countdowns", size: "1x1" },
       { id: "default-cards", type: "cards", size: "1x1" },
       { id: "default-games", type: "games", size: "2x1" },
+      { id: "default-flashcards", type: "flashcards", size: "1x1" },
     ],
   },
   {
@@ -30,7 +31,7 @@ export const DEFAULT_FOCUS_MODES: FocusModeConfig[] = [
     label: "School",
     description: "Classes, tasks, notes and a timer",
     accent: "#5fa8c9",
-    visibleTabs: ["homescreen", "today", "hub", "planner", "journal"],
+    visibleTabs: ["homescreen", "today", "hub", "planner", "journal", "flashcards"],
     layout: [
       { id: "school-links", type: "links", size: "2x1" },
       { id: "sch-planner", type: "planner-queue", size: "2x2" },
@@ -40,6 +41,7 @@ export const DEFAULT_FOCUS_MODES: FocusModeConfig[] = [
       { id: "sch-capture", type: "quick-capture", size: "2x1" },
       { id: "sch-journal", type: "journal-prompt", size: "2x1" },
       { id: "school-habits", type: "habits", size: "2x1" },
+      { id: "school-flashcards", type: "flashcards", size: "1x1" },
     ],
   },
   {

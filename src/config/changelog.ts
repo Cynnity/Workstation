@@ -15,6 +15,19 @@ export interface Release {
  */
 export const RELEASES: Release[] = [
   {
+    version: "1.6.0",
+    date: "2027-01-01",
+    title: "Flashcards",
+    changes: [
+      ["new", "A Flashcards section: make sets, put them in folders for your classes, and add pictures"],
+      ["new", "Import a whole list from a text file or by pasting it, and export it again"],
+      ["new", "Five ways to study: Flashcards, Learn, Test, Match and Review"],
+      ["new", "Review brings each card back just before you’d forget it, and Home and Today show how many are waiting"],
+      ["new", "Set an exam date, or pick one from Canvas, and your cards are spread over the days left"],
+      ["new", "Cards can be read aloud, and search finds them too"],
+    ],
+  },
+  {
     version: "1.5.0",
     date: "2027-01-01",
     title: "Take your trip out, edit it, put it back",
