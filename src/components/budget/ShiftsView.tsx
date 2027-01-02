@@ -12,6 +12,7 @@ import { describeRepeat, formatHours, formatRange, hoursIn, weekOf, weeksOfMonth
 import { shortDate } from "@/lib/when";
 import type { BudgetState, MonthKey } from "@/types/budget";
 import type { ShiftRule } from "@/types/shifts";
+import { HolidaysCard } from "./HolidaysCard";
 import { IncomeOffer } from "./IncomeOffer";
 import { PaydaysCard } from "./PaydaysCard";
 import { PaySettingsDialog } from "./PaySettingsDialog";
@@ -105,7 +106,7 @@ export function ShiftsView({
 
       <div className="grid gap-4 lg:grid-cols-12">
         <div className="space-y-4 lg:col-span-7">
-          <ShiftCalendar state={state} month={month} onPickDay={(day) => setOpen({ day })} />
+          <ShiftCalendar shifts={shifts} month={month} onPickDay={(day) => setOpen({ day })} />
 
           <section className={CARD}>
             <h2 className={HEADING}>Hours by week</h2>
@@ -160,6 +161,8 @@ export function ShiftsView({
               </ul>
             )}
           </section>
+
+          <HolidaysCard shifts={shifts} />
         </div>
       </div>
 

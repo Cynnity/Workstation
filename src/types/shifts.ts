@@ -90,6 +90,8 @@ export interface ShiftsState {
   rates: HourlyRate[];
   paychecks: Paycheck[];
   periods?: PayPeriods;
+  /** Ids from HOLIDAYS without regular shifts; Christmas and New Year when missing */
+  holidays?: string[];
   /** Hours a week that shouldn't be passed */
   weekLimit?: number;
   /** Like Date.getDay(); Sunday when missing */

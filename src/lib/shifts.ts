@@ -73,9 +73,11 @@ export interface DayShift extends ShiftHours {
 export interface ShiftDay {
   date: string;
   shifts: DayShift[];
-  /** Regular shifts dropped on this day only */
+  /** Regular shifts that are off on this day only */
   dropped: DayShift[];
   timeOff?: TimeOff;
+  /** Regular shifts are off for this one, except any put back */
+  holiday?: string;
   extraTime: ExtraTime[];
   /** Different from the regular schedule */
   changed: boolean;
@@ -92,6 +94,50 @@ const sameHours = (a: ShiftHours, b: ShiftHours) =>
 
 const exceptionId = (ruleId: string, date: string) => `${ruleId}@${date}`;
 
+/** The nth weekday of a month as a date, or the last one with -1. */
+function nthWeekday(year: number, month: number, weekday: number, nth: number): string {
+  const key = `${year}-${String(month).padStart(2, "0")}`;
+  const first = firstOn(`${key}-01`, weekday);
+  if (nth > 0) return shiftDateKey(first, (nth - 1) * 7);
+  const last = `${key}-${new Date(year, month, 0).getDate()}`;
+  return shiftDateKey(last, -((weekdayOf(last) - weekday + 7) % 7));
+}
+
+/** Easter Sunday, by the anonymous Gregorian method. */
+function easter(year: number): string {
+  const a = year % 19;
+  const b = Math.floor(year / 100);
+  const c = year % 100;
+  const h = (19 * a + b - Math.floor(b / 4) - Math.floor((b - Math.floor((b + 8) / 25) + 1) / 3) + 15) % 30;
+  const l = (32 + 2 * (b % 4) + 2 * Math.floor(c / 4) - h - (c % 4)) % 7;
+  const m = Math.floor((a + 11 * h + 22 * l) / 451);
+  const days = h + l - 7 * m + 114;
+  return `${year}-${String(Math.floor(days / 31)).padStart(2, "0")}-${String((days % 31) + 1).padStart(2, "0")}`;
+}
+
+/** The ids are saved, so they can't change. */
+export const HOLIDAYS: { id: string; name: string; on: (year: number) => string }[] = [
+  { id: "christmas-eve", name: "Christmas Eve", on: (y) => `${y}-12-24` },
+  { id: "christmas", name: "Christmas Day", on: (y) => `${y}-12-25` },
+  { id: "new-years-eve", name: "New Year’s Eve", on: (y) => `${y}-12-31` },
+  { id: "new-year", name: "New Year’s Day", on: (y) => `${y}-01-01` },
+  { id: "easter", name: "Easter Sunday", on: easter },
+  { id: "memorial", name: "Memorial Day", on: (y) => nthWeekday(y, 5, 1, -1) },
+  { id: "july-4", name: "July 4th", on: (y) => `${y}-07-04` },
+  { id: "labor", name: "Labor Day", on: (y) => nthWeekday(y, 9, 1, 1) },
+  { id: "thanksgiving", name: "Thanksgiving", on: (y) => nthWeekday(y, 11, 4, 4) },
+];
+const USUALLY_OFF = ["christmas-eve", "christmas", "new-years-eve", "new-year"];
+
+export const holidaysOff = (state: Pick<ShiftsState, "holidays">) => state.holidays ?? USUALLY_OFF;
+
+/** The name of the holiday that takes regular shifts off this day. */
+export function holidayOn(state: Pick<ShiftsState, "holidays">, date: string): string | undefined {
+  const off = holidaysOff(state);
+  const year = Number(date.slice(0, 4));
+  return HOLIDAYS.find((h) => off.includes(h.id) && h.on(year) === date)?.name;
+}
+
 /** What a day looks like after every change to it. An overnight shift belongs to the day it starts. */
 export function dayOf(state: ShiftsState, date: string): ShiftDay {
   const timeOff = state.timeOff.filter((t) => t.from <= date && date <= t.to).sort((a, b) => b.createdAt - a.createdAt)[0];
@@ -104,12 +150,14 @@ export function dayOf(state: ShiftsState, date: string): ShiftDay {
   const shifts: DayShift[] = [];
   const dropped: DayShift[] = [];
   const regular = state.rules.filter((r) => fallsOn(r, date));
+  const holiday = timeOff || regular.length === 0 ? undefined : holidayOn(state, date);
   if (!timeOff) {
     for (const rule of regular) {
       const exception = state.exceptions.find((e) => e.id === exceptionId(rule.id, date));
       const base = { key: rule.id, ruleId: rule.id };
-      if (!exception) shifts.push(make(rule, { ...base, kind: "regular" }));
-      else if (exception.hours) shifts.push(make(exception.hours, { ...base, kind: "changed" }));
+      // On a holiday an exception can also hold the usual hours, for working it after all
+      const hours = exception ? exception.hours : holiday ? undefined : rule;
+      if (hours) shifts.push(make(hours, { ...base, kind: sameHours(hours, rule) ? "regular" : "changed" }));
       else dropped.push(make(rule, { ...base, kind: "regular" }));
     }
   }
@@ -124,8 +172,10 @@ export function dayOf(state: ShiftsState, date: string): ShiftDay {
     shifts,
     dropped,
     ...(timeOff && { timeOff }),
+    ...(holiday && { holiday }),
     extraTime,
     changed:
+      holiday !== undefined ||
       dropped.length > 0 ||
       extraTime.length > 0 ||
       shifts.some((s) => s.kind !== "regular") ||
@@ -188,6 +238,42 @@ export function weeksOfMonth(month: string, weekStartsOn = 0): DateRange[] {
   return weeks;
 }
 
+/** Takes every shift off these days. Extra time stays. */
+export function dropDays(state: ShiftsState, dates: string[]): ShiftsState {
+  let next = state;
+  for (const date of dates) {
+    for (const shift of dayOf(state, date).shifts) {
+      next = shift.ruleId
+        ? setDay(next, shift.ruleId, date, undefined)
+        : { ...next, added: next.added.filter((a) => a.id !== shift.key) };
+    }
+  }
+  return next;
+}
+
+/** Puts the regular shifts that are off on these days back, with their usual hours. */
+export function putBackDays(state: ShiftsState, dates: string[]): ShiftsState {
+  let next = state;
+  for (const date of dates) {
+    for (const shift of dayOf(state, date).dropped) next = setDay(next, shift.ruleId!, date, "usual");
+  }
+  return next;
+}
+
+/** Moves every shift on these days by a number of days, just this once. */
+export function moveDays(state: ShiftsState, dates: string[], by: number, newId: () => string, now: number): ShiftsState {
+  const moving = dates.flatMap((date) => dayOf(state, date).shifts.map((shift) => ({ shift, to: shiftDateKey(date, by) })));
+  let next = dropDays(state, dates);
+  for (const { shift, to } of moving) {
+    // A day that moved away itself, or an earlier move taken back
+    const same = dayOf(next, to).dropped.find((d) => sameHours(d, shift));
+    next = same
+      ? setDay(next, same.ruleId!, to, "usual")
+      : addShift(next, { ...pickHours(shift), id: newId(), date: to, createdAt: now });
+  }
+  return next;
+}
+
 /** Changes, drops (no hours) or puts back one day of a regular shift. The rule itself stays as it is. */
 export function setDay(
   state: ShiftsState,
@@ -198,8 +284,11 @@ export function setDay(
   const id = exceptionId(ruleId, date);
   const rest = state.exceptions.filter((e) => e.id !== id);
   const rule = state.rules.find((r) => r.id === ruleId);
-  if (hours === "usual" || (hours && rule && sameHours(hours, rule))) return { ...state, exceptions: rest };
-  const exception: ShiftException = { id, ruleId, date, ...(hours && { hours: pickHours(hours) }) };
+  const want = hours === "usual" ? rule : hours;
+  // Nothing to remember when the day would be like this anyway
+  const same = holidayOn(state, date) ? !want : want && (!rule || sameHours(want, rule));
+  if (same || (hours === "usual" && !rule)) return { ...state, exceptions: rest };
+  const exception: ShiftException = { id, ruleId, date, ...(want && { hours: pickHours(want) }) };
   return { ...state, exceptions: [...rest, exception] };
 }
 

@@ -4,7 +4,7 @@ import { usePersistedState } from "@/hooks/usePersistedState";
 import { makeId } from "@/lib/id";
 import { setPaycheck } from "@/lib/pay";
 import { removeById } from "@/lib/removeById";
-import { addShift, changeRule, emptyShifts, makeRule, setDay, stopRule, type DateRange, type RuleInput } from "@/lib/shifts";
+import { addShift, changeRule, dropDays, emptyShifts, holidaysOff, makeRule, moveDays, putBackDays, setDay, stopRule, type DateRange, type RuleInput } from "@/lib/shifts";
 import { shortDate } from "@/lib/when";
 import type { Paycheck, ShiftHours, ShiftsState } from "@/types/shifts";
 
@@ -64,6 +64,23 @@ export function useShifts() {
           if (removed) undo(name, () => update((now) => ({ ...now, [list]: restore(now[list]) })));
           return { ...s, [list]: rest };
         }),
+      /** Several days at once, with one Undo for all of them */
+      changeDays: (dates: string[], what: "drop" | "putBack" | { moveBy: number }) => {
+        const count = dates.length === 1 ? "1 day" : `${dates.length} days`;
+        update((s) => {
+          show({
+            key: "undo",
+            message: what === "drop" ? `Dropped the shifts on ${count}` : what === "putBack" ? `Put back the shifts on ${count}` : `Moved the shifts on ${count}`,
+            action: { label: "Undo", run: () => update((now) => ({ ...now, exceptions: s.exceptions, added: s.added })) },
+            durationMs: 8_000,
+          });
+          if (what === "drop") return dropDays(s, dates);
+          if (what === "putBack") return putBackDays(s, dates);
+          return moveDays(s, dates, what.moveBy, () => makeId("extra"), Date.now());
+        });
+      },
+      setHoliday: (id: string, off: boolean) =>
+        update((s) => ({ ...s, holidays: [...holidaysOff(s).filter((h) => h !== id), ...(off ? [id] : [])] })),
       savePaycheck: (periodFrom: string, paid: Omit<Paycheck, "id">) => update((s) => setPaycheck(s, periodFrom, paid)),
     }),
     [update, undo, show],

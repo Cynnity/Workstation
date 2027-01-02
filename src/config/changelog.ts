@@ -15,6 +15,17 @@ export interface Release {
  */
 export const RELEASES: Release[] = [
   {
+    version: "1.16.0",
+    date: "2027-01-02",
+    title: "Change many shifts at once",
+    changes: [
+      ["new", "Hold a day in the shift calendar to select it, tap more, then drop, move or put back all of them, with Undo"],
+      ["new", "Christmas and New Year, with their eves, are off by themselves every year. Tap one to work it after all"],
+      ["new", "Holidays off in Shifts and pay: choose which days, such as Thanksgiving or July 4th"],
+      ["better", "Pay settings ask if you’re paid every week or every 2 weeks"],
+    ],
+  },
+  {
     version: "1.15.1",
     date: "2027-01-02",
     title: "Shifts and pay, easier to find",

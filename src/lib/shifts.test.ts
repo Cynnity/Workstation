@@ -3,12 +3,16 @@ import type { ShiftRule, ShiftsState } from "@/types/shifts";
 import {
   changeRule,
   dayOf,
+  dropDays,
   emptyShifts,
   formatHours,
   hoursIn,
+  holidayOn,
   makeRule,
+  moveDays,
   nextDates,
   paidMinutes,
+  putBackDays,
   setDay,
   shiftDates,
   stopRule,
@@ -176,5 +180,76 @@ describe("weeks", () => {
     expect(weeks[0].from).toBe("2030-02-24");
     expect(weeks[5].to).toBe("2030-04-06");
     expect(weeks).toHaveLength(6);
+  });
+});
+
+describe("holidays", () => {
+  // Every day of the week
+  const rules = [0, 1, 2, 3, 4, 5, 6].map((weekday) => rule({ id: `r${weekday}`, weekday, from: "2029-01-01" }));
+  const s = state({ rules });
+
+  it("fall on the right dates", () => {
+    const all = ["new-year", "easter", "memorial", "july-4", "labor", "thanksgiving", "christmas-eve", "christmas", "new-years-eve"];
+    const names = shiftDates("2027-01-01", "2027-12-31").flatMap((d) => (holidayOn({ holidays: all }, d) ? [d] : []));
+    expect(names).toEqual(["2027-01-01", "2027-03-28", "2027-05-31", "2027-07-04", "2027-09-06", "2027-11-25", "2027-12-24", "2027-12-25", "2027-12-31"]);
+  });
+
+  it("are off for Christmas and New Year, with their eves, unless chosen otherwise", () => {
+    expect(shiftDates("2029-12-22", "2030-01-03").filter((d) => !dates(s, d, d).length)).toEqual(["2029-12-24", "2029-12-25", "2029-12-31", "2030-01-01"]);
+    expect(dates(state({ rules, holidays: [] }), "2029-12-25", "2029-12-25")).toHaveLength(1);
+    expect(dayOf(s, "2029-12-25")).toMatchObject({ holiday: "Christmas Day", changed: true, shifts: [] });
+    expect(hoursIn(s, "2029-12-25", "2029-12-25").total).toBe(0);
+  });
+
+  it("can be worked on one day, and taken off again", () => {
+    const works = setDay(s, "r2", "2029-12-25", "usual");
+    expect(dayOf(works, "2029-12-25").shifts).toMatchObject([{ start: "09:00", minutes: 480 }]);
+    expect(dates(works, "2029-12-24", "2029-12-24")).toEqual([]);
+    expect(setDay(works, "r2", "2029-12-25", undefined).exceptions).toEqual([]);
+    const shorter = setDay(s, "r2", "2029-12-25", { start: "09:00", end: "12:00" });
+    expect(dayOf(shorter, "2029-12-25").shifts).toMatchObject([{ minutes: 180, kind: "changed" }]);
+  });
+
+  it("don't touch a shift added on purpose, or days without one", () => {
+    const added = [{ id: "a", date: "2029-12-25", start: "09:00", end: "12:00", createdAt: 1 }];
+    expect(dates(state({ rules, added }), "2029-12-25", "2029-12-25")).toHaveLength(1);
+    expect(dayOf(state(), "2029-12-25").changed).toBe(false);
+  });
+});
+
+describe("several days at once", () => {
+  const s = state({
+    rules: [rule({ id: "thu", weekday: 4 }), rule({ id: "fri" })],
+    added: [{ id: "a", date: "2030-02-09", start: "10:00", end: "12:00", createdAt: 1 }],
+  });
+  const ids = () => {
+    let n = 0;
+    return () => `new${++n}`;
+  };
+
+  it("drops every kind of shift, and puts regular ones back", () => {
+    const week = ["2030-02-07", "2030-02-08", "2030-02-09"];
+    const dropped = dropDays(s, week);
+    expect(dates(dropped, "2030-02-03", "2030-02-16")).toEqual(["2030-02-14", "2030-02-15"]);
+    expect(dates(putBackDays(dropped, week), "2030-02-03", "2030-02-09")).toEqual(["2030-02-07", "2030-02-08"]);
+  });
+
+  it("moves them all by the same number of days", () => {
+    const moved = moveDays(s, ["2030-02-08", "2030-02-09"], 2, ids(), 5);
+    expect(dates(moved, "2030-02-03", "2030-02-16")).toEqual(["2030-02-07", "2030-02-10", "2030-02-11", "2030-02-14", "2030-02-15"]);
+    expect(dayOf(moved, "2030-02-10").shifts).toMatchObject([{ start: "09:00", end: "17:00", kind: "added" }]);
+    expect(hoursIn(moved, "2030-02-03", "2030-02-16").total).toBe(hoursIn(s, "2030-02-03", "2030-02-16").total);
+  });
+
+  it("doesn't count a day twice when days move onto each other", () => {
+    const moved = moveDays(s, ["2030-02-07", "2030-02-08"], 1, ids(), 5);
+    expect(dayOf(moved, "2030-02-08")).toMatchObject({ dropped: [], shifts: [{ kind: "regular" }] });
+    expect(dates(moved, "2030-02-07", "2030-02-07")).toEqual([]);
+    expect(dayOf(moved, "2030-02-09").shifts).toHaveLength(2);
+  });
+
+  it("still counts on a day that is time off", () => {
+    const off = { ...s, timeOff: [{ id: "o", from: "2030-02-11", to: "2030-02-12", createdAt: 3 }] };
+    expect(dates(moveDays(off, ["2030-02-08"], 3, ids(), 5), "2030-02-11", "2030-02-11")).toHaveLength(1);
   });
 });

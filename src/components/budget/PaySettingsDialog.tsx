@@ -68,11 +68,11 @@ export function PaySettingsDialog({ shifts, onClose }: { shifts: Shifts; onClose
               <input type="date" value={start} onChange={(e) => setStart(e.target.value)} className={FIELD} />
             </label>
             <label className="block min-w-0">
-              <span className={LABEL}>It lasts</span>
+              <span className={LABEL}>You’re paid</span>
               <select value={weeks} onChange={(e) => setWeeks(Number(e.target.value))} className={FIELD}>
                 {[1, 2, 3, 4].map((n) => (
                   <option key={n} value={n}>
-                    {n === 1 ? "1 week" : `${n} weeks`}
+                    {n === 1 ? "Every week" : `Every ${n} weeks`}
                   </option>
                 ))}
               </select>

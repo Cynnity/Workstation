@@ -85,6 +85,7 @@ export function ShiftDayDialog({ date, shifts, onClose }: { date: string; shifts
                 }
               />
             )}
+            {day.holiday && <p className="text-[12.5px] text-ink-soft">{day.holiday}: your regular shifts are off, unless you put them back.</p>}
             {day.shifts.map((shift) => (
               <Row
                 key={shift.key}
@@ -116,10 +117,10 @@ export function ShiftDayDialog({ date, shifts, onClose }: { date: string; shifts
               <Row
                 key={shift.key}
                 title={<s>{clockRange(shift)}</s>}
-                detail="Dropped"
+                detail={day.holiday ? `Off for ${day.holiday}` : "Dropped"}
                 actions={
                   <Button variant="outline" size="sm" onClick={() => shifts.setDay(shift.ruleId!, date, "usual")}>
-                    Put back
+                    {day.holiday ? "I’m working" : "Put back"}
                   </Button>
                 }
               />
