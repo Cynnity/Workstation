@@ -15,6 +15,16 @@ export interface Release {
  */
 export const RELEASES: Release[] = [
   {
+    version: "1.14.0",
+    date: "2027-01-02",
+    title: "Patterns",
+    changes: [
+      ["new", "See what tends to go together: workouts, habits, spending, focus time, hours at work and mood, week by week"],
+      ["new", "A pattern only shows with at least 8 weeks behind it, and says how many"],
+      ["new", "“How’s today?” in Today keeps your mood in one tap"],
+    ],
+  },
+  {
     version: "1.13.0",
     date: "2027-01-02",
     title: "Lecture PDFs",

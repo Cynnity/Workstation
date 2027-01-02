@@ -4,6 +4,7 @@ import {
   ArrowLeftRight,
   CheckCircle2,
   Database,
+  ChartNoAxesCombined,
   MessageCircleQuestion,
   LayoutGrid,
   Palette,
@@ -73,6 +74,7 @@ interface CommandPaletteProps {
   onCheckIn: () => void;
   onResetLayout: () => void;
   onOpenCurrency: () => void;
+  onOpenPatterns: () => void;
   onOpenSync: () => void;
   onOpenWhatsNew: () => void;
   onAskClaude: () => void;
@@ -113,6 +115,7 @@ export function CommandPalette({
   onCheckIn,
   onResetLayout,
   onOpenCurrency,
+  onOpenPatterns,
   onOpenSync,
   onOpenWhatsNew,
   onAskClaude,
@@ -180,6 +183,10 @@ export function CommandPalette({
           <CommandItem onSelect={() => run(onAskClaude)}>
             <MessageCircleQuestion className="h-4 w-4 text-[var(--ws-accent)]" />
             <span>Ask Claude</span>
+          </CommandItem>
+          <CommandItem onSelect={() => run(onOpenPatterns)}>
+            <ChartNoAxesCombined className="h-4 w-4" />
+            <span>Patterns</span>
           </CommandItem>
           <CommandItem onSelect={() => run(onOpenSync)}>
             <Database className="h-4 w-4" />

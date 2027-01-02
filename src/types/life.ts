@@ -30,3 +30,19 @@ export interface CountdownsState {
   updatedAt: number;
   items: Countdown[];
 }
+
+/** From 1, a bad day, to 5, a great one */
+export type Mood = 1 | 2 | 3 | 4 | 5;
+
+export interface MoodDay {
+  /** The day itself, YYYY-MM-DD, so two devices can't both add one */
+  id: string;
+  mood: Mood;
+}
+
+/** How each day was, in `data/moods.json`. */
+export interface MoodsState {
+  version: 1;
+  updatedAt: number;
+  days: MoodDay[];
+}

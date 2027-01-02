@@ -17,6 +17,7 @@ import {
   Plus,
   Receipt,
   Repeat,
+  Smile,
   Tv,
   Wallet,
 } from "lucide-react";
@@ -27,6 +28,8 @@ import type { DueCards } from "@/components/flashcards/FlashcardsWidget";
 import { HabitList } from "@/components/habits/HabitList";
 import { ClassRow } from "@/components/hub/ClassRow";
 import { recapYear } from "@/lib/yearRecap";
+import type { Moods } from "@/hooks/useMoods";
+import { MoodRow } from "./MoodRow";
 import { classesOn } from "@/lib/hub";
 import type { HubClass } from "@/types/hub";
 import { CardsSummary } from "@/components/home/CardsSummary";
@@ -76,6 +79,8 @@ interface TodayViewProps {
   onEditHabit: (habit: Habit | null) => void;
   classes: HubClass[];
   onOpenRecap: () => void;
+  moods: Moods;
+  onOpenPatterns: () => void;
   dueCards: DueCards;
   /** With an id it opens that, such as today's review */
   onOpenFlashcards: (id?: string) => void;
@@ -242,6 +247,8 @@ export function TodayView({
   onEditHabit,
   classes,
   onOpenRecap,
+  moods,
+  onOpenPatterns,
   dueCards,
   onOpenFlashcards,
   onOpenNotebook,
@@ -442,6 +449,14 @@ export function TodayView({
             }
           >
             <HabitList habits={habits} onEdit={onEditHabit} />
+          </Card>
+
+          <Card
+            icon={Smile}
+            title="How’s today?"
+            action={<LinkButton onClick={onOpenPatterns}>Patterns</LinkButton>}
+          >
+            <MoodRow moods={moods} today={today} />
           </Card>
 
           <Card

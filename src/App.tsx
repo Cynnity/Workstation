@@ -58,6 +58,7 @@ import { useShopping } from "@/hooks/useShopping";
 import { useTodayKey } from "@/hooks/useNow";
 import { useModuleRecords } from "@/hooks/useModuleRecords";
 import { useCountdowns } from "@/hooks/useCountdowns";
+import { useMoods } from "@/hooks/useMoods";
 import { useFocusSound } from "@/hooks/useFocusSound";
 import { useHabits } from "@/hooks/useHabits";
 import { SectionBoundary } from "@/components/SectionBoundary";
@@ -104,6 +105,8 @@ const TripsView = lazy(() =>
 );
 const loadGamesView = () => import("@/components/games/GamesView");
 const GamesView = lazy(() => loadGamesView().then((m) => ({ default: m.GamesView })));
+const loadPatterns = () => import("@/components/today/PatternsDialog");
+const PatternsDialog = lazy(() => loadPatterns().then((m) => ({ default: m.PatternsDialog })));
 const loadYearRecap = () => import("@/components/today/YearRecap");
 const YearRecap = lazy(() => loadYearRecap().then((m) => ({ default: m.YearRecap })));
 const loadAskClaude = () => import("@/components/AskClaudeDialog");
@@ -159,6 +162,7 @@ function preloadViews() {
     loadFlashcardsView,
     loadGamesView,
     loadYearRecap,
+    loadPatterns,
     loadAskClaude,
     loadModuleWorkspace,
     loadBudgetView,
@@ -284,6 +288,7 @@ function Workstation() {
     void bumpActivity(1, false);
   });
   const [recapOpen, setRecapOpen] = useState(false);
+  const [patternsOpen, setPatternsOpen] = useState(false);
   const [askOpen, setAskOpen] = useState(false);
   const anime = useAnimeShows();
   const [animeOpen, setAnimeOpen] = useState(false);
@@ -297,6 +302,7 @@ function Workstation() {
   const [habitOpen, setHabitOpen] = useState<string | null>(null);
   const editHabit = (habit: Habit | null) => setHabitOpen(habit?.id ?? "");
   const countdowns = useCountdowns();
+  const moods = useMoods();
   const [countdownsOpen, setCountdownsOpen] = useState(false);
   const tripStart = tripDates(currentTrip.state.days).start;
   const tripCountdown = tripStart
@@ -402,6 +408,7 @@ function Workstation() {
     music.settled &&
     habits.settled &&
     countdowns.settled &&
+    moods.settled &&
     practice.settled &&
     notebooks.settled &&
     rpgFile.settled;
@@ -855,6 +862,8 @@ function Workstation() {
                   onEditHabit={editHabit}
                   classes={hub.classes}
                   onOpenRecap={() => setRecapOpen(true)}
+                  moods={moods}
+                  onOpenPatterns={() => setPatternsOpen(true)}
                   dueCards={dueCards}
                   onOpenNotebook={openNotebook}
                   onOpenFlashcards={openFlashcards}
@@ -1062,6 +1071,7 @@ function Workstation() {
         onCheckIn={() => void bumpActivity(1, true)}
         onResetLayout={() => void handleResetLayout()}
         onOpenCurrency={openCurrency}
+        onOpenPatterns={() => setPatternsOpen(true)}
         onOpenSync={() => setSyncOpen(true)}
         onOpenWhatsNew={whatsNew.openIt}
         onAskClaude={() => setAskOpen(true)}
@@ -1097,6 +1107,20 @@ function Workstation() {
               wifi: hub.wifi ?? [],
             }}
             onClose={() => setAskOpen(false)}
+          />
+        )}
+        {patternsOpen && (
+          <PatternsDialog
+            data={{
+              workouts: workouts.state.history,
+              sessions: practice.sessions,
+              habits: habits.habits,
+              expenses: budget.state.expenses,
+              shifts: shifts.state,
+              moods: moods.days,
+              tripDays: trips.open.flatMap((t) => t.trip.state.days.map((d) => d.date)),
+            }}
+            onClose={() => setPatternsOpen(false)}
           />
         )}
         {recapOpen && (
