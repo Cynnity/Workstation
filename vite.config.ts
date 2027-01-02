@@ -78,6 +78,12 @@ export default defineConfig(({ mode }) => {
           // Pictures seen once stay available offline
           runtimeCaching: [
             {
+              // The barcode scanner: fetched when it's first opened, then also there offline
+              urlPattern: /\/assets\/zxing_reader-[^/]+\.wasm$/,
+              handler: "CacheFirst",
+              options: { cacheName: "scanner", expiration: { maxEntries: 2 } },
+            },
+            {
               urlPattern:
                 /^https:\/\/(assets\.tcgdex\.net|cards\.scryfall\.io|tcgplayer-cdn\.tcgplayer\.com)\//,
               handler: "CacheFirst",

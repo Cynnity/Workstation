@@ -6,6 +6,7 @@ import {
   Gift,
   GraduationCap,
   Layers,
+  Library,
   Link2,
   MapPin,
   ReceiptText,
@@ -32,6 +33,8 @@ const ICONS: Record<FoundKind, typeof Tv> = {
   wish: Gift,
   game: Gamepad2,
   buy: ShoppingBag,
+  manga: Library,
+  merch: Library,
   flashcards: Brain,
   flashcard: Brain,
 };

@@ -7,11 +7,13 @@ import type { HubState } from "@/types/hub";
 import type { Game } from "@/types/games";
 import type { Habit } from "@/types/life";
 import type { WorkspaceItem } from "@/types/records";
+import type { ShelfState } from "@/types/shelf";
 import type { ShoppingItem } from "@/types/shopping";
 import type { JapanTripState } from "@/types/trip";
 import { formatCurrency } from "@/lib/budget";
 import { STATUS_LABEL } from "@/lib/games";
 import { hostOf } from "@/lib/hub";
+import { formatRanges, LANGUAGES, progressOf, volumesOf } from "@/lib/shelf";
 import { formatDay } from "@/lib/when";
 
 export type FoundKind =
@@ -22,6 +24,8 @@ export type FoundKind =
   | "stop"
   | "booking"
   | "buy"
+  | "manga"
+  | "merch"
   | "flashcards"
   | "flashcard"
   | "show"
@@ -49,6 +53,7 @@ export interface SearchSources {
   expenses: ExpenseEntry[];
   trip: JapanTripState;
   shopping: ShoppingItem[];
+  shelf: Pick<ShelfState, "series" | "volumes" | "merch">;
   flashcards: FlashcardSet[];
   shows: AnimeShow[];
   habits: Habit[];
@@ -117,6 +122,15 @@ export function searchAll(query: string, from: SearchSources, limit = 8): Found[
   }
   for (const i of from.shopping) {
     consider({ kind: "buy", id: i.id, title: i.name, detail: i.store || "Shopping list" }, `${i.store} ${i.notes ?? ""}`);
+  }
+  for (const s of from.shelf.series) {
+    // Enough to know in a store whether you have it
+    const owned = LANGUAGES.map((l) => [l.label, formatRanges(progressOf(volumesOf(from.shelf.volumes, s.id, l.id)).owned)]);
+    const detail = owned.filter(([, numbers]) => numbers).map(([label, numbers]) => `${label} ${numbers}`).join(", ");
+    consider({ kind: "manga", id: s.id, title: s.title, detail: detail || "Shelf" }, `${s.titleJa ?? ""} ${(s.aliases ?? []).join(" ")}`);
+  }
+  for (const m of from.shelf.merch) {
+    consider({ kind: "merch", id: m.id, title: m.name, detail: m.from || "Merch" }, `${m.from ?? ""} ${m.maker ?? ""} ${m.notes ?? ""}`);
   }
   for (const set of from.flashcards) {
     const cards = set.cards.length;

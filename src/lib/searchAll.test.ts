@@ -15,6 +15,11 @@ const sources = {
   expenses: [{ id: "e", merchant: "Ramen bar", amount: 14, date: "2026-12-05" }],
   trip: { days: [], bookings: [{ id: "b", title: "Hotel Gracery", type: "Hotel", confirmation: "X7Q2", date: "" }] },
   shopping: [{ id: "s1", name: "Miku figure", store: "Mandarake", quantity: 1, createdAt: 0 }],
+  shelf: {
+    series: [{ id: "m1", title: "Frieren", titleJa: "葬送のフリーレン", addedAt: 0 }],
+    volumes: [1, 2, 4].map((number) => ({ id: `v${number}`, seriesId: "m1", language: "ja", number, addedAt: 0 })),
+    merch: [{ id: "p1", name: "Acrylic stand", from: "Hatsune", quantity: 1, addedAt: 0 }],
+  },
   flashcards: [{ id: "set1", title: "Cell biology", cards: [{ id: "k1", term: "Ribosome", definition: "makes proteins" }], createdAt: 0 }],
   shows: [],
   habits: [],
@@ -40,4 +45,11 @@ it("finds things to buy by name or store", () => {
 it("finds sets of flashcards, and cards by either side", () => {
   expect(searchAll("cell bio", sources)).toMatchObject([{ kind: "flashcards", id: "set1", detail: "1 card" }]);
   expect(searchAll("proteins", sources)).toMatchObject([{ kind: "flashcard", id: "k1", title: "Ribosome", detail: "Cell biology" }]);
+});
+
+it("finds manga by either title and says which volumes you have", () => {
+  for (const words of ["frieren", "フリーレン"]) {
+    expect(searchAll(words, sources)[0]).toMatchObject({ kind: "manga", id: "m1", detail: "Japanese 1–2, 4" });
+  }
+  expect(searchAll("hatsune", sources)[0]).toMatchObject({ kind: "merch", id: "p1" });
 });

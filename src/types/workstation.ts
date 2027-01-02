@@ -11,6 +11,7 @@ export type TabId =
   | "flashcards"
   | "japan"
   | "cards"
+  | "shelf"
   | "games";
 
 export type BuiltInFocusModeId = "default" | "school" | "chill";

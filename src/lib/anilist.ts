@@ -7,7 +7,8 @@ interface Media {
   format: string | null;
   siteUrl: string;
   isAdult: boolean;
-  title: { english?: string | null; romaji: string };
+  title: { english?: string | null; romaji: string; native?: string | null };
+  volumes?: number | null;
   coverImage: { large: string };
   startDate: { year: number | null; month: number | null };
   nextAiringEpisode: { episode: number; airingAt: number } | null;
@@ -73,6 +74,34 @@ export async function searchAnime(text: string): Promise<AnimeResult[]> {
         addedAt: 0,
       },
       info: toInfo(media),
+    }));
+}
+
+export interface MangaResult {
+  /** AniList id */
+  id: string;
+  title: string;
+  titleJa?: string;
+  /** Only known once a series is finished */
+  total?: number;
+  image: string;
+}
+
+export async function searchManga(text: string): Promise<MangaResult[]> {
+  const found = await ask(
+    `query ($text: String) { Page(perPage: 8) {
+      media(search: $text, type: MANGA, format_not: NOVEL, sort: [SEARCH_MATCH]) {
+        id isAdult volumes title { english romaji native } coverImage { large } } } }`,
+    { text },
+  );
+  return found
+    .filter((media) => !media.isAdult)
+    .map(({ id, title, volumes, coverImage }) => ({
+      id: String(id),
+      title: title.english || title.romaji,
+      ...(title.native && { titleJa: title.native }),
+      ...(volumes && { total: volumes }),
+      image: coverImage.large,
     }));
 }
 

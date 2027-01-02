@@ -3,6 +3,7 @@ import { useUndo } from "@/components/ToastProvider";
 import { usePersistedState } from "@/hooks/usePersistedState";
 import { usePictures } from "@/hooks/usePictures";
 import { makeId } from "@/lib/id";
+import { removePictures } from "@/lib/pictures";
 import { removeById } from "@/lib/removeById";
 import { shoppingPhotos } from "@/lib/shopping";
 import type { ShoppingItem, ShoppingState } from "@/types/shopping";
@@ -37,16 +38,13 @@ export function useShopping() {
   const remove = useCallback(
     (id: string) => {
       const photo = items.find((i) => i.id === id)?.photo;
-      const pictures = shoppingPhotos.load(photo ? [photo] : []);
-      const cleared = pictures.then(() => shoppingPhotos.remove(photo ? [photo] : []));
+      const putBack = removePictures(shoppingPhotos, photo ? [photo] : []);
       update((prev) => {
         const { removed, rest, restore } = removeById(prev.items, id);
         if (removed) {
           undo(removed.name, () => {
             // The photo first, so it's there when the item shows up again
-            void cleared
-              .then(async () => shoppingPhotos.save(await pictures))
-              .finally(() => update((now) => ({ ...now, items: restore(now.items) })));
+            void putBack().finally(() => update((now) => ({ ...now, items: restore(now.items) })));
           });
         }
         return { ...prev, items: rest };

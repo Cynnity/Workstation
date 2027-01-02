@@ -143,4 +143,14 @@ describe("wishes and layouts", () => {
     expect(has("chill").visibleTabs).not.toContain("flashcards");
     expect(upgradeModes(cloneFocusModes(), 6)).toEqual(cloneFocusModes());
   });
+
+  it("adds the Shelf once, without bringing back what was removed", () => {
+    const old = cloneFocusModes().map((m) => ({ ...m, visibleTabs: m.visibleTabs.filter((t) => t !== "shelf" && t !== "flashcards") }));
+    const next = upgradeModes(old, 9);
+    const tabs = (id: string) => next.find((m) => m.id === id)!.visibleTabs;
+    expect(tabs("default").filter((t) => t === "shelf")).toHaveLength(1);
+    expect(tabs("chill")).toContain("shelf");
+    expect(tabs("school")).not.toContain("shelf");
+    for (const mode of next) expect(mode.visibleTabs).not.toContain("flashcards");
+  });
 });

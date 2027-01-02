@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Check, Plus, RotateCcw, ShoppingBag } from "lucide-react";
+import { Check, Library, Plus, RotateCcw, ShoppingBag } from "lucide-react";
 import { EmptyState } from "@/components/EmptyState";
 import { FIELD, LABEL } from "@/components/formStyles";
 import { useToast } from "@/components/ToastProvider";
@@ -7,22 +7,27 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { getTodayDateKey } from "@/config/widgets";
 import type { useJapanTrip } from "@/hooks/useJapanTrip";
+import type { Shelf } from "@/hooks/useShelf";
 import { useShoppingPhotos, type Shopping } from "@/hooks/useShopping";
+import { isOnShelf } from "@/lib/shelf";
 import { byStore, expectedJpy, purchaseExpense, shoppingSummary, storeKey } from "@/lib/shopping";
 import { budgetRows } from "@/lib/tripBudget";
 import { expenseYen } from "@/lib/tripExpenses";
 import { formatDay } from "@/lib/when";
 import type { ShoppingItem } from "@/types/shopping";
+import { PutOnShelfDialog } from "@/components/shelf/PutOnShelfDialog";
+import type { TripExpense } from "@/types/trip";
 import { ShoppingItemDialog } from "./ShoppingItemDialog";
 
 interface ShoppingListProps {
   shopping: Shopping;
   trip: ReturnType<typeof useJapanTrip>;
+  shelf: Shelf;
 }
 
 const yen = (n: number) => `¥${Math.round(n).toLocaleString()}`;
 
-export function ShoppingList({ shopping, trip }: ShoppingListProps) {
+export function ShoppingList({ shopping, trip, shelf }: ShoppingListProps) {
   const { items } = shopping;
   const { expenses, categoryBudgets, days } = trip.state;
   const rate = trip.state.jpyPerUsd || 151.5;
@@ -33,6 +38,7 @@ export function ShoppingList({ shopping, trip }: ShoppingListProps) {
   const [editing, setEditing] = useState<ShoppingItem | "new" | null>(null);
   const [buying, setBuying] = useState<ShoppingItem | null>(null);
   const [viewing, setViewing] = useState<ShoppingItem | null>(null);
+  const [shelving, setShelving] = useState<{ item: ShoppingItem; expense: TripExpense } | null>(null);
   const [pickedStore, setPickedStore] = useState<string | null>(null);
 
   const { toBuy, bought, totalJpy, unpriced } = shoppingSummary(items, expenses);
@@ -209,15 +215,33 @@ export function ShoppingList({ shopping, trip }: ShoppingListProps) {
                     {expense.date && ` · ${formatDay(expense.date)}`}
                   </span>
                 </button>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => trip.removeExpense(expense.id)}
-                  aria-label={`Put ${item.name} back on the list`}
-                >
-                  <RotateCcw className="h-3.5 w-3.5" />
-                  Put back
-                </Button>
+                <div className="flex shrink-0 flex-col items-stretch gap-1 sm:flex-row sm:items-center">
+                  {isOnShelf(shelf.state, item) ? (
+                    <span className="inline-flex items-center justify-center gap-1 px-2 text-[12px] text-good">
+                      <Check aria-hidden className="h-3.5 w-3.5" />
+                      On your shelf
+                    </span>
+                  ) : (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setShelving({ item, expense })}
+                      aria-label={`Put ${item.name} on shelf`}
+                    >
+                      <Library className="h-3.5 w-3.5" />
+                      Put on shelf
+                    </Button>
+                  )}
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => trip.removeExpense(expense.id)}
+                    aria-label={`Put ${item.name} back on the list`}
+                  >
+                    <RotateCcw className="h-3.5 w-3.5" />
+                    Put back
+                  </Button>
+                </div>
               </li>
             ))}
           </ul>
@@ -241,6 +265,15 @@ export function ShoppingList({ shopping, trip }: ShoppingListProps) {
           dollars={dollars}
           onBuy={(paid) => buy(buying, paid)}
           onClose={() => setBuying(null)}
+        />
+      )}
+      {shelving && (
+        <PutOnShelfDialog
+          item={shelving.item}
+          expense={shelving.expense}
+          photo={shelving.item.photo && photos[shelving.item.photo]}
+          shelf={shelf}
+          onClose={() => setShelving(null)}
         />
       )}
       {viewing?.photo && (

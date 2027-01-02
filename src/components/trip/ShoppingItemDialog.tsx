@@ -1,13 +1,13 @@
 import { useState } from "react";
-import { Trash2, X } from "lucide-react";
+import { Trash2 } from "lucide-react";
 import { FIELD, LABEL } from "@/components/formStyles";
+import { PhotoField } from "@/components/PhotoField";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import type { Shopping } from "@/hooks/useShopping";
 import type { Picture } from "@/lib/pictures";
 import { readShoppingPhoto, shoppingPhotos } from "@/lib/shopping";
 import type { ShoppingItem } from "@/types/shopping";
-import { PicturePicker } from "./PicturePicker";
 
 export function ShoppingItemDialog({
   item,
@@ -97,33 +97,16 @@ export function ShoppingItemDialog({
             <span className={LABEL}>Notes</span>
             <textarea rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Size, color, who it's for" className={`${FIELD} resize-y`} />
           </label>
-          <div className="flex items-center gap-4">
-            {image && (
-              <div className="relative">
-                <img src={image} alt="Photo of the item" className="h-20 w-20 rounded-lg object-cover" />
-                <button
-                  type="button"
-                  onClick={() => {
-                    setAdded(null);
-                    setKeepsPhoto(false);
-                  }}
-                  aria-label="Remove photo"
-                  className="absolute -top-2 -right-2 flex h-8 w-8 items-center justify-center rounded-full border border-line/[0.16] bg-canvas text-ink"
-                >
-                  <X className="h-3.5 w-3.5" />
-                </button>
-              </div>
-            )}
-            <div>
-              <PicturePicker
-                label={image ? "Change photo" : "Add a photo"}
-                room={1}
-                read={readShoppingPhoto}
-                onPick={([picked]) => setAdded(picked)}
-                className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-line/[0.12] px-3 text-[12px] font-medium text-ink hover:bg-line/[0.05]"
-              />
-            </div>
-          </div>
+          <PhotoField
+            image={image}
+            alt="Photo of the item"
+            read={readShoppingPhoto}
+            onPick={setAdded}
+            onRemove={() => {
+              setAdded(null);
+              setKeepsPhoto(false);
+            }}
+          />
           {problem && <p role="alert" className="text-[12px] text-danger">{problem}</p>}
           <div className="flex items-center gap-2 pt-1">
             {item && (

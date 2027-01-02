@@ -45,6 +45,13 @@ export async function shrinkPicture(
   }
 }
 
+/** Removes pictures of something that was deleted. The function it returns puts them back. */
+export function removePictures(files: ReturnType<typeof pictureFiles>, ids: string[]): () => Promise<void> {
+  const pictures = files.load(ids);
+  const cleared = pictures.then(() => files.remove(ids));
+  return () => cleared.then(async () => files.save(await pictures));
+}
+
 /** Pictures saved one per file, as `data/<prefix>-<id>.json`, so they sync one by one. */
 export function pictureFiles(prefix: string) {
   const fileName = (id: string) => `${prefix}-${id}.json`;

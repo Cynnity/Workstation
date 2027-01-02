@@ -40,6 +40,7 @@ import { ticketsOn } from "@/lib/tickets";
 import { directionsUrl } from "@/lib/travel";
 import { canExportTripIcs, downloadTripIcs } from "@/lib/tripIcs";
 import type { useJapanTrip } from "@/hooks/useJapanTrip";
+import type { Shelf } from "@/hooks/useShelf";
 import type { Shopping } from "@/hooks/useShopping";
 import {
   ALL_TRIP_CATEGORIES,
@@ -67,6 +68,7 @@ import { TripTodos } from "./TripTodos";
 interface JapanTripViewProps {
   trip: ReturnType<typeof useJapanTrip>;
   shopping: Shopping;
+  shelf: Shelf;
   tasks: WorkspaceItem[];
   /** Puts to-dos in the planner and returns how to undo that */
   onImportTasks: (tasks: DueItem[]) => () => void;
@@ -88,6 +90,7 @@ const TRIP_TABS: SectionTab<TripTab>[] = [
 export function JapanTripView({
   trip,
   shopping,
+  shelf,
   tasks,
   onImportTasks,
   openShopping,
@@ -310,7 +313,7 @@ export function JapanTripView({
       {subTab === "travel" ? (
         <TravelDay trip={trip} onShowTicket={setTicketId} />
       ) : subTab === "shopping" ? (
-        <ShoppingList shopping={shopping} trip={trip} />
+        <ShoppingList shopping={shopping} trip={trip} shelf={shelf} />
       ) : subTab === "packing" ? (
         <PackingList
           items={state.packing ?? []}

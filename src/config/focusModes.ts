@@ -49,7 +49,7 @@ export const DEFAULT_FOCUS_MODES: FocusModeConfig[] = [
     label: "Chill",
     description: "Anime, music and winding down",
     accent: "#a98fd1",
-    visibleTabs: ["homescreen", "today", "hub", "workouts", "journal", "japan", "cards", "games"],
+    visibleTabs: ["homescreen", "today", "hub", "workouts", "journal", "japan", "cards", "shelf", "games"],
     layout: [
       { id: "chl-anime", type: "anime", size: "2x2" },
       { id: "chl-spotify", type: "spotify", size: "2x1" },

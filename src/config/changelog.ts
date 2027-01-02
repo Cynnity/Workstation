@@ -15,6 +15,17 @@ export interface Release {
  */
 export const RELEASES: Release[] = [
   {
+    version: "1.9.0",
+    date: "2027-01-01",
+    title: "Manga and merch shelf",
+    changes: [
+      ["new", "Shelf: keep track of the manga you own, which volumes are missing and what you paid, in English and Japanese"],
+      ["new", "Scan the barcode on a book to add it. You’re warned when you already have that volume"],
+      ["new", "Merch with photos, makers and prices"],
+      ["new", "Put something you bought from the trip’s shopping list on your shelf with one tap"],
+    ],
+  },
+  {
     version: "1.8.0",
     date: "2027-01-01",
     title: "Ask Claude",

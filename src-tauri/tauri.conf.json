@@ -23,11 +23,11 @@
     "security": {
       "csp": {
         "default-src": "'self'",
-        "script-src": "'self'",
+        "script-src": "'self' 'wasm-unsafe-eval'",
         "style-src": "'self' 'unsafe-inline'",
         "font-src": "'self' data:",
         "img-src": "'self' data: blob: https:",
-        "connect-src": "'self' ipc: http://ipc.localhost https://api.open-meteo.com https://geocoding-api.open-meteo.com https://graphql.anilist.co https://nominatim.openstreetmap.org https://open.er-api.com https://api.dropboxapi.com https://content.dropboxapi.com https://tiles.openfreemap.org https://api.tcgdex.net https://api.scryfall.com https://cynnity.github.io https://open.spotify.com https://api.deadlock-api.com https://www.cheapshark.com https://shared.fastly.steamstatic.com https://assets-bucket.deadlock-api.com",
+        "connect-src": "'self' ipc: http://ipc.localhost https://api.open-meteo.com https://geocoding-api.open-meteo.com https://graphql.anilist.co https://nominatim.openstreetmap.org https://open.er-api.com https://api.dropboxapi.com https://content.dropboxapi.com https://tiles.openfreemap.org https://api.tcgdex.net https://api.scryfall.com https://cynnity.github.io https://open.spotify.com https://api.deadlock-api.com https://www.cheapshark.com https://shared.fastly.steamstatic.com https://assets-bucket.deadlock-api.com https://api.openbd.jp https://openlibrary.org",
         "frame-src": "'self' https://open.spotify.com",
         "worker-src": "'self' blob:",
         "object-src": "'none'",

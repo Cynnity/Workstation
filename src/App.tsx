@@ -46,6 +46,7 @@ import { useDayHours } from "@/hooks/useDayHours";
 import { useFocusTimer } from "@/hooks/useFocusTimer";
 import { useCardCollection } from "@/hooks/useCardCollection";
 import { useJapanTrip } from "@/hooks/useJapanTrip";
+import { useShelf } from "@/hooks/useShelf";
 import { useShopping } from "@/hooks/useShopping";
 import { useTodayKey } from "@/hooks/useNow";
 import { useModuleRecords } from "@/hooks/useModuleRecords";
@@ -104,6 +105,8 @@ const loadHubView = () => import("@/components/hub/HubView");
 const HubView = lazy(() => loadHubView().then((m) => ({ default: m.HubView })));
 const loadFlashcardsView = () => import("@/components/flashcards/FlashcardsView");
 const FlashcardsView = lazy(() => loadFlashcardsView().then((m) => ({ default: m.FlashcardsView })));
+const loadShelfView = () => import("@/components/shelf/ShelfView");
+const ShelfView = lazy(() => loadShelfView().then((m) => ({ default: m.ShelfView })));
 const loadCardsView = () => import("@/components/cards/CardsView");
 const CardsView = lazy(() =>
   loadCardsView().then((m) => ({ default: m.CardsView })),
@@ -151,6 +154,7 @@ function preloadViews() {
     loadWorkoutsView,
     loadJapanTripView,
     loadCardsView,
+    loadShelfView,
     loadAnimeDialog,
     loadMusicDialog,
     loadHabitDialog,
@@ -229,6 +233,9 @@ function Workstation() {
   });
 
   const shopping = useShopping();
+  const shelf = useShelf(() => {
+    void bumpActivity(1, false);
+  });
   const shifts = useShifts();
   const dayHours = useDayHours();
   const flashcards = useFlashcards(() => {
@@ -358,6 +365,7 @@ function Workstation() {
     workouts.settled &&
     japanTrip.settled &&
     shopping.settled &&
+    shelf.settled &&
     shifts.settled &&
     dayHours.settled &&
     flashcards.settled &&
@@ -462,6 +470,7 @@ function Workstation() {
       expenses: budget.state.expenses,
       trip: japanTrip.state,
       shopping: shopping.items,
+      shelf: shelf.state,
       flashcards: flashcards.sets,
       shows: anime.shows,
       habits: habits.habits,
@@ -493,6 +502,10 @@ function Workstation() {
       case "buy":
         handleSelectTab("japan");
         return setOpenRequest({ tab: "japan", id });
+      case "manga":
+      case "merch":
+        handleSelectTab("shelf");
+        return setOpenRequest({ tab: "shelf", id });
       case "flashcards":
       case "flashcard":
         return openFlashcards(id);
@@ -813,6 +826,7 @@ function Workstation() {
                   key="japan"
                   trip={japanTrip}
                   shopping={shopping}
+                  shelf={shelf}
                   tasks={records.byCollection.planner}
                   onImportTasks={records.importTripTasks}
                   openShopping={openRequest?.tab === "japan"}
@@ -844,6 +858,13 @@ function Workstation() {
                 />
               ) : activeTab === "games" ? (
                 <GamesView key="games" games={games} />
+              ) : activeTab === "shelf" ? (
+                <ShelfView
+                  key="shelf"
+                  shelf={shelf}
+                  openRequest={openRequest?.tab === "shelf" ? openRequest.id : null}
+                  onOpenHandled={clearOpenRequest}
+                />
               ) : activeTab === "cards" ? (
                 <CardsView key="cards" collection={cardCollection} />
               ) : (
