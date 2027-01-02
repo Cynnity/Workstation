@@ -12,6 +12,7 @@ import {
   History,
   Layers,
   MapPin,
+  MessageCircleQuestion,
   Play,
   Plus,
   Receipt,
@@ -67,6 +68,7 @@ interface TodayViewProps {
   onOpenTask: (id: string) => void;
   /** Opens the Day view of the planner */
   onPlanDay: () => void;
+  onAskClaude: () => void;
   onQuickAdd: () => void;
   onStartWorkout: (template: WorkoutTemplate) => void;
   onOpenTab: (tab: TabId) => void;
@@ -231,6 +233,7 @@ export function TodayView({
   onToggleTask,
   onOpenTask,
   onPlanDay,
+  onAskClaude,
   onQuickAdd,
   onStartWorkout,
   onOpenTab,
@@ -310,19 +313,25 @@ export function TodayView({
             </span>
           </p>
         </div>
-        <button
-          type="button"
-          onClick={onQuickAdd}
-          className="flex h-11 w-full items-center gap-2.5 rounded-xl border border-line/[0.1] bg-card px-3.5 text-left text-[13px] text-ink-muted hover:border-line/[0.2] sm:w-80"
-        >
-          <Plus className="h-4 w-4 shrink-0 text-[var(--ws-accent)]" />
-          <span className="min-w-0 flex-1 truncate">
-            Add “gym tomorrow 6pm”
-          </span>
-          <kbd className="hidden rounded border border-line/[0.1] px-1.5 font-mono text-[11px] sm:inline">
-            {COMMAND_KEY_LABEL}
-          </kbd>
-        </button>
+        <div className="flex items-center gap-2 sm:w-[28rem]">
+          <button
+            type="button"
+            onClick={onQuickAdd}
+            className="flex h-11 min-w-0 flex-1 items-center gap-2.5 rounded-xl border border-line/[0.1] bg-card px-3.5 text-left text-[13px] text-ink-muted hover:border-line/[0.2]"
+          >
+            <Plus className="h-4 w-4 shrink-0 text-[var(--ws-accent)]" />
+            <span className="min-w-0 flex-1 truncate">
+              Add “gym tomorrow 6pm”
+            </span>
+            <kbd className="hidden rounded border border-line/[0.1] px-1.5 font-mono text-[11px] sm:inline">
+              {COMMAND_KEY_LABEL}
+            </kbd>
+          </button>
+          <Button variant="outline" onClick={onAskClaude} className="h-11 rounded-xl">
+            <MessageCircleQuestion className="h-4 w-4 text-[var(--ws-accent)]" />
+            Ask Claude
+          </Button>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:items-start">

@@ -4,6 +4,7 @@ import {
   ArrowLeftRight,
   CheckCircle2,
   Database,
+  MessageCircleQuestion,
   LayoutGrid,
   Palette,
   Pause,
@@ -68,6 +69,7 @@ interface CommandPaletteProps {
   onOpenCurrency: () => void;
   onOpenSync: () => void;
   onOpenWhatsNew: () => void;
+  onAskClaude: () => void;
   onOpenQuickExpense: () => void;
   onQuickAdd: (entry: QuickEntry) => void;
   expenseCategoryOf: (merchant: string) => string;
@@ -104,6 +106,7 @@ export function CommandPalette({
   onOpenCurrency,
   onOpenSync,
   onOpenWhatsNew,
+  onAskClaude,
   onOpenQuickExpense,
   onQuickAdd,
   expenseCategoryOf,
@@ -164,6 +167,10 @@ export function CommandPalette({
             <ReceiptText className="h-4 w-4 text-good" />
             <span>Log an expense</span>
             <CommandShortcut>Budget</CommandShortcut>
+          </CommandItem>
+          <CommandItem onSelect={() => run(onAskClaude)}>
+            <MessageCircleQuestion className="h-4 w-4 text-[var(--ws-accent)]" />
+            <span>Ask Claude</span>
           </CommandItem>
           <CommandItem onSelect={() => run(onOpenSync)}>
             <Database className="h-4 w-4" />

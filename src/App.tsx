@@ -98,6 +98,8 @@ const loadGamesView = () => import("@/components/games/GamesView");
 const GamesView = lazy(() => loadGamesView().then((m) => ({ default: m.GamesView })));
 const loadYearRecap = () => import("@/components/today/YearRecap");
 const YearRecap = lazy(() => loadYearRecap().then((m) => ({ default: m.YearRecap })));
+const loadAskClaude = () => import("@/components/AskClaudeDialog");
+const AskClaudeDialog = lazy(() => loadAskClaude().then((m) => ({ default: m.AskClaudeDialog })));
 const loadHubView = () => import("@/components/hub/HubView");
 const HubView = lazy(() => loadHubView().then((m) => ({ default: m.HubView })));
 const loadFlashcardsView = () => import("@/components/flashcards/FlashcardsView");
@@ -143,6 +145,7 @@ function preloadViews() {
     loadFlashcardsView,
     loadGamesView,
     loadYearRecap,
+    loadAskClaude,
     loadModuleWorkspace,
     loadBudgetView,
     loadWorkoutsView,
@@ -249,6 +252,7 @@ function Workstation() {
     void bumpActivity(1, false);
   });
   const [recapOpen, setRecapOpen] = useState(false);
+  const [askOpen, setAskOpen] = useState(false);
   const anime = useAnimeShows();
   const [animeOpen, setAnimeOpen] = useState(false);
   const music = useMusic();
@@ -751,6 +755,7 @@ function Workstation() {
                   }}
                   onOpenTask={openTask}
                   onPlanDay={() => openTask(DAY_VIEW)}
+                  onAskClaude={() => setAskOpen(true)}
                   onQuickAdd={() => setCommandOpen(true)}
                   onStartWorkout={(template) => {
                     workouts.startTemplate(template);
@@ -943,6 +948,7 @@ function Workstation() {
         onOpenCurrency={openCurrency}
         onOpenSync={() => setSyncOpen(true)}
         onOpenWhatsNew={whatsNew.openIt}
+        onAskClaude={() => setAskOpen(true)}
         onOpenQuickExpense={() => setQuickExpenseOpen(true)}
         onQuickAdd={quickAdd.add}
         expenseCategoryOf={quickAdd.categoryOf}
@@ -959,6 +965,24 @@ function Workstation() {
 
       <Suspense fallback={null}>
         {whatsNew.open && <WhatsNewDialog onClose={whatsNew.close} />}
+        {askOpen && (
+          <AskClaudeDialog
+            data={{
+              tasks: records.byCollection.planner,
+              journal: records.byCollection.journal,
+              shifts: shifts.state,
+              workouts: workouts.state,
+              habits: habits.habits,
+              trip: japanTrip.state,
+              classes: hub.classes,
+              folders: flashcards.folders,
+              sets: flashcards.sets,
+              budget: { metrics: budget.currentMonthMetrics, bills: budget.state.recurringBills },
+              wifi: hub.wifi ?? [],
+            }}
+            onClose={() => setAskOpen(false)}
+          />
+        )}
         {recapOpen && (
           <YearRecap
             data={{

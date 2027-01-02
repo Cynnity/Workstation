@@ -15,6 +15,16 @@ export interface Release {
  */
 export const RELEASES: Release[] = [
   {
+    version: "1.8.0",
+    date: "2027-01-01",
+    title: "Ask Claude",
+    changes: [
+      ["new", "Ask Claude, on Today and in search: tick what to share, such as tasks, shifts, workouts or your trip, and get it as text to paste into Claude"],
+      ["new", "You see and can edit the exact text before you copy it. Nothing is ever sent by itself"],
+      ["new", "Booking codes, seats, tickets, links and Wi-Fi passwords are left out, and Budget and Journal start unticked every time"],
+    ],
+  },
+  {
     version: "1.7.0",
     date: "2027-01-01",
     title: "Day planner",
