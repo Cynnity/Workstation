@@ -85,6 +85,11 @@ describe("getUpcomingBills", () => {
     ]);
     expect(getUpcomingBills([bill("card", 31)], "2027-02-25")[0].date).toBe("2027-02-28");
   });
+  it("leaves out what was ticked as paid, but not next month's", () => {
+    const rent = { ...bill("rent", 30), paid: { "2030-04": true as const } };
+    expect(getUpcomingBills([rent], "2030-04-28")).toEqual([]);
+    expect(getUpcomingBills([rent], "2030-05-28")).toHaveLength(1);
+  });
 });
 
 describe("getTripStatus", () => {

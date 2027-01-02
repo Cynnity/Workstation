@@ -895,6 +895,7 @@ function Workstation() {
                   onAddCategory={budget.addCategory}
                   onDeleteCategory={budget.deleteCategory}
                   onToggleBill={budget.toggleBillActive}
+                  onPayBill={budget.toggleBillPaid}
                   onAddBill={budget.addBill}
                   onUpdateBill={budget.updateBill}
                   onDeleteBill={budget.deleteBill}

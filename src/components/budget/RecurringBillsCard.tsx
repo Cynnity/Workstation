@@ -1,13 +1,14 @@
 import { inkOf } from "@/lib/utils";
 import { useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { CalendarClock, Pencil, Plus, Trash2, X } from "lucide-react";
+import { CalendarClock, Check, Pencil, Plus, Trash2, X } from "lucide-react";
 import { EmptyState } from "@/components/EmptyState";
 import { LABEL } from "@/components/formStyles";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
-import { formatCurrency, formatDueDay } from "@/lib/budget";
-import type { BudgetCategory, RecurringBill } from "@/types/budget";
+import { useTodayKey } from "@/hooks/useNow";
+import { billsPaid, formatCurrency, formatDueDay, formatMonthLabel, isLate, isPaid } from "@/lib/budget";
+import type { BudgetCategory, MonthKey, RecurringBill } from "@/types/budget";
 
 type BillInput = Omit<RecurringBill, "id" | "active">;
 
@@ -129,7 +130,10 @@ function BillForm({ bill, categories, onSave, onCancel, onDelete }: BillFormProp
 interface RecurringBillsCardProps {
   bills: RecurringBill[];
   categories: BudgetCategory[];
+  /** The month on screen, which a tick is for */
+  month: MonthKey;
   onToggleBill: (id: string) => void;
+  onPayBill: (id: string, month: MonthKey) => void;
   onAddBill: (bill: BillInput) => void;
   onUpdateBill: (id: string, bill: BillInput) => void;
   onDeleteBill: (id: string) => void;
@@ -138,7 +142,9 @@ interface RecurringBillsCardProps {
 export function RecurringBillsCard({
   bills,
   categories,
+  month,
   onToggleBill,
+  onPayBill,
   onAddBill,
   onUpdateBill,
   onDeleteBill,
@@ -146,6 +152,8 @@ export function RecurringBillsCard({
   const [adding, setAdding] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
 
+  const today = useTodayKey();
+  const progress = billsPaid(bills, month);
   const activeTotal = bills
     .filter((b) => b.active)
     .reduce((sum, b) => sum + b.amount, 0);
@@ -163,6 +171,13 @@ export function RecurringBillsCard({
           <p className="text-[11px] text-ink-muted">
             {formatCurrency(activeTotal, true)} taken off every month
           </p>
+          {progress.of > 0 && (
+            <p role="status" className="mt-1 text-[12px] text-ink-soft">
+              {progress.left > 0
+                ? `${progress.paid} of ${progress.of} paid in ${formatMonthLabel(month)}, ${formatCurrency(progress.left, true)} to go`
+                : `All paid in ${formatMonthLabel(month)}`}
+            </p>
+          )}
         </div>
 
         <Button
@@ -224,41 +239,62 @@ export function RecurringBillsCard({
               );
             }
 
+            const paid = isPaid(bill, month);
             return (
               <div
                 key={bill.id}
-                className={`flex items-center justify-between gap-3 rounded-xl border border-line/[0.06] px-3 py-2.5 transition-opacity ${
-                  bill.active ? "bg-line/[0.025]" : "bg-line/[0.01] opacity-55"
+                className={`flex items-center justify-between gap-2 rounded-xl border border-line/[0.06] py-2.5 pr-3 pl-1.5 transition-opacity ${
+                  bill.active ? "bg-line/[0.025]" : "bg-line/[0.01]"
                 }`}
               >
+                {bill.active ? (
+                  <button
+                    type="button"
+                    aria-pressed={paid}
+                    aria-label={`${bill.name} is paid in ${formatMonthLabel(month)}`}
+                    title={paid ? "Paid. Tap to undo" : "Tick when it’s paid"}
+                    onClick={() => onPayBill(bill.id, month)}
+                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full"
+                  >
+                    <span
+                      className={`flex h-6 w-6 items-center justify-center rounded-full border-2 transition-colors ${
+                        paid ? "border-[var(--ws-accent)] bg-[var(--ws-accent)] text-on-accent" : "border-ink-muted hover:border-ink"
+                      }`}
+                    >
+                      {paid && <Check className="h-4 w-4" strokeWidth={3} />}
+                    </span>
+                  </button>
+                ) : (
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center">
+                    <CalendarClock className="h-4 w-4 text-ink-muted" />
+                  </span>
+                )}
                 <button
                   type="button"
                   onClick={() => {
                     setEditingId(bill.id);
                     setAdding(false);
                   }}
-                  aria-label={`Edit ${bill.name}, ${formatCurrency(bill.amount, true)}, due ${formatDueDay(bill.dueDay)}`}
+                  aria-label={`Edit ${bill.name}, ${formatCurrency(bill.amount, true)}, ${!bill.active ? "off" : paid ? "paid" : `due ${formatDueDay(bill.dueDay)}`}`}
                   className="flex min-h-9 min-w-0 flex-1 items-center gap-2.5 rounded-lg text-left"
                 >
-                  <div
-                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-line/[0.07]"
-                    style={{ backgroundColor: "var(--bg-sidebar)" }}
-                  >
-                    <CalendarClock
-                      className="h-3.5 w-3.5"
-                      style={{ color: inkOf(cat?.color ?? "#d4a574") }}
-                    />
-                  </div>
                   <div className="min-w-0 flex-1">
-                    <div className="truncate text-[13px] font-medium text-ink">
+                    <div className={`truncate text-[13px] font-medium ${bill.active ? "text-ink" : "text-ink-soft"}`}>
                       {bill.name}
                     </div>
                     <div className="truncate text-[11px] text-ink-muted">
-                      Due {formatDueDay(bill.dueDay)}
-                      {cat ? ` · ${cat.name}` : ""}
+                      <span className={paid && bill.active ? "font-medium text-[var(--ws-accent)]" : ""}>
+                        {!bill.active ? "Off" : paid ? "Paid" : isLate(bill, month, today) ? `Was due ${formatDueDay(bill.dueDay)}` : `Due ${formatDueDay(bill.dueDay)}`}
+                      </span>
+                      {cat && (
+                        <>
+                          {" · "}
+                          <span style={{ color: inkOf(cat.color) }}>{cat.name}</span>
+                        </>
+                      )}
                     </div>
                   </div>
-                  <span className="shrink-0 font-mono text-[13px] font-medium text-ink">
+                  <span className={`shrink-0 font-mono text-[13px] font-medium ${bill.active ? "text-ink" : "text-ink-soft"}`}>
                     {formatCurrency(bill.amount, bill.amount % 1 !== 0)}
                   </span>
                   <Pencil className="h-3.5 w-3.5 shrink-0 text-ink-muted" />

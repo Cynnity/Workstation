@@ -2,6 +2,9 @@ import * as React from "react"
 import { cn } from "cn"
 import { Popover as PopoverPrimitive } from "radix-ui"
 
+import { Button } from "@/components/ui/button"
+import { XIcon } from "lucide-react"
+
 function Popover({
   ...props
 }: React.ComponentProps<typeof PopoverPrimitive.Root>) {
@@ -18,6 +21,7 @@ function PopoverContent({
   className,
   align = "center",
   sideOffset = 4,
+  children,
   ...props
 }: React.ComponentProps<typeof PopoverPrimitive.Content>) {
   return (
@@ -31,7 +35,16 @@ function PopoverContent({
           className
         )}
         {...props}
-      />
+      >
+        {children}
+        {/* On a phone it's a sheet with the X below it, like the other pop-ups. See index.css */}
+        <PopoverPrimitive.Close asChild>
+          <Button variant="ghost" size="icon-sm" className="sheet-close absolute top-2 right-2">
+            <XIcon />
+            <span className="sr-only">Close</span>
+          </Button>
+        </PopoverPrimitive.Close>
+      </PopoverPrimitive.Content>
     </PopoverPrimitive.Portal>
   )
 }

@@ -1,4 +1,4 @@
-import { formatCurrency, formatDueDay } from "@/lib/budget";
+import { formatCurrency, formatDueDay, isPaid } from "@/lib/budget";
 import { classFor, formatLength, isDeadline, lengthOf } from "@/lib/dayPlan";
 import { COMMERCIAL_EXERCISES } from "@/lib/exercises";
 import { isPlanned } from "@/lib/life";
@@ -258,7 +258,7 @@ function budgetText({ budget: { metrics, bills } }: AskSources): string {
   const active = bills.filter((b) => b.active).sort((a, b) => a.dueDay - b.dueDay);
   return blocks([
     `Income: ${money(metrics.predictedIncome)}\nLeft to spend this month: ${money(metrics.safeToSpend)}`,
-    headed("Bills", active.map((b) => `${b.name}: ${money(b.amount)}, due on the ${formatDueDay(b.dueDay)}`)),
+    headed("Bills", active.map((b) => `${b.name}: ${money(b.amount)}, due on the ${formatDueDay(b.dueDay)}${isPaid(b, metrics.monthKey) ? ", paid this month" : ""}`)),
     headed(
       "Spent by category",
       metrics.categoryBreakdowns

@@ -73,6 +73,7 @@ interface BudgetViewProps {
   onAddCategory: (name: string, limit: number, color: string) => void;
   onDeleteCategory: (categoryId: string) => void;
   onToggleBill: (id: string) => void;
+  onPayBill: (id: string, month: MonthKey) => void;
   onAddBill: (bill: Omit<RecurringBill, "id" | "active">) => void;
   onUpdateBill: (id: string, bill: Omit<RecurringBill, "id" | "active">) => void;
   onDeleteBill: (id: string) => void;
@@ -106,6 +107,7 @@ export function BudgetView({
   onAddCategory,
   onDeleteCategory,
   onToggleBill,
+  onPayBill,
   onAddBill,
   onUpdateBill,
   onDeleteBill,
@@ -381,7 +383,9 @@ export function BudgetView({
               <RecurringBillsCard
                 bills={recurringBills}
                 categories={categories}
+                month={selectedMonth}
                 onToggleBill={onToggleBill}
+                onPayBill={onPayBill}
                 onAddBill={onAddBill}
                 onUpdateBill={onUpdateBill}
                 onDeleteBill={onDeleteBill}

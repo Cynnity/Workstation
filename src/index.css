@@ -278,6 +278,7 @@ body {
     width: 3rem;
     height: 3rem;
     margin-left: -1.5rem;
+    translate: none;
     border: 1px solid rgb(var(--line-rgb) / 0.16);
     border-radius: 9999px;
     background: var(--bg-card);
@@ -287,6 +288,34 @@ body {
   .sheet-close svg {
     width: 1.25rem;
     height: 1.25rem;
+  }
+  /* Beside the side menu instead, which is 264px wide */
+  .sheet-close-beside {
+    left: calc(264px + (100vw - 264px) / 2);
+  }
+
+  /* Small menus become a sheet too */
+  [data-radix-popper-content-wrapper]:has(> [data-slot="popover-content"]) {
+    inset: auto 0 calc(var(--sheet-bottom) + 4rem) !important;
+    min-width: 0 !important;
+    /* Either of these would drag the X along */
+    transform: none !important;
+    will-change: auto !important;
+  }
+  [data-slot="popover-content"] {
+    width: calc(100% - 1.5rem);
+    max-width: 32rem;
+    max-height: calc(var(--visible-height, 100dvh) - env(safe-area-inset-top) - var(--sheet-bottom) + var(--keyboard, 0px) - 4.75rem);
+    margin-inline: auto;
+    overflow-y: auto;
+    border-radius: 1.25rem;
+    overscroll-behavior: contain;
+    animation-name: sheet-fade;
+    animation-duration: 160ms;
+    box-shadow: 0 0 0 1px rgb(var(--line-rgb) / 0.12), 0 12px 48px rgb(0 0 0 / 0.6);
+  }
+  [data-slot="popover-content"][data-state="closed"] {
+    animation-direction: reverse;
   }
 }
 

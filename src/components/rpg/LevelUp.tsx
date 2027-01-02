@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { X } from "lucide-react";
 import { SKILLS, type RpgNews } from "@/lib/rpg";
 
 const SHOW_MS = 5_500;
@@ -38,6 +39,11 @@ export function LevelUp({ news, onClose }: { news: RpgNews | null; onClose: () =
             transition={{ type: "spring", stiffness: 260, damping: 18 }}
             className="pointer-events-auto relative w-full max-w-[17rem] rounded-3xl border border-line/[0.12] bg-card px-6 py-8 text-center shadow-2xl"
           >
+            {/* Tapping anywhere on it closes it */}
+            <span aria-hidden className="absolute top-3 right-3 flex h-8 w-8 items-center justify-center rounded-full bg-line/[0.07] text-ink-soft">
+              <X className="h-4 w-4" />
+            </span>
+            <span className="sr-only">Close. </span>
             {!still && SPARKS.map(({ angle, far, color }, i) => (
               <motion.span
                 key={i}

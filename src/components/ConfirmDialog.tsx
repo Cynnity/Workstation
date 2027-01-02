@@ -61,7 +61,6 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
       <Dialog open={open} onOpenChange={(next) => !next && settle(false)}>
         <DialogContent
           role="alertdialog"
-          showCloseButton={false}
           className="sm:max-w-sm"
         >
           <DialogHeader>

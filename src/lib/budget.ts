@@ -3,6 +3,7 @@ import type {
   BudgetState,
   CategoryBreakdown,
   MonthKey,
+  RecurringBill,
   SavingsGoal,
   ExpenseEntry,
 } from "@/types/budget";
@@ -56,6 +57,27 @@ export function formatDueDay(day: number): string {
   else if (j === 3 && k !== 13) suffix = "rd";
   return `${day}${suffix}`;
 }
+
+/* Ticking bills as paid. Their price already comes off the month, so this never changes what's safe to spend. */
+
+export const isPaid = (bill: RecurringBill, monthKey: string) => Boolean(bill.paid?.[monthKey]);
+
+export function togglePaid(bill: RecurringBill, monthKey: string): RecurringBill {
+  const paid = { ...bill.paid };
+  if (paid[monthKey]) delete paid[monthKey];
+  else paid[monthKey] = true;
+  return { ...bill, paid };
+}
+
+export function billsPaid(bills: RecurringBill[], monthKey: string): { paid: number; of: number; left: number } {
+  const active = bills.filter((b) => b.active);
+  const open = active.filter((b) => !isPaid(b, monthKey));
+  return { paid: active.length - open.length, of: active.length, left: open.reduce((sum, b) => sum + b.amount, 0) };
+}
+
+/** Its day this month has passed and it isn't ticked. Earlier months are left alone. */
+export const isLate = (bill: RecurringBill, monthKey: MonthKey, today: string) =>
+  today.startsWith(monthKey) && !isPaid(bill, monthKey) && Number(today.slice(8)) > Math.min(bill.dueDay, getDaysInMonth(monthKey));
 
 export function getDaysInMonth(monthKey: MonthKey): number {
   const [y, m] = monthKey.split("-").map(Number);

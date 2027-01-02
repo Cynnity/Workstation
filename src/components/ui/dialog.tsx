@@ -49,6 +49,7 @@ function DialogContent({
   className,
   children,
   showCloseButton = true,
+  onScroll,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
   showCloseButton?: boolean
@@ -64,6 +65,11 @@ function DialogContent({
           "fixed top-1/2 left-1/2 z-50 grid max-h-[calc(100dvh-2rem)] w-full max-w-[calc(100%-2rem)] overflow-y-auto -translate-x-1/2 -translate-y-1/2 grid-cols-1 gap-4 rounded-xl bg-sidebar p-4 text-sm text-ink ring-1 ring-foreground/10 duration-100 outline-none sm:max-w-sm data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
           className
         )}
+        // Keeps the X in its corner while a long one scrolls
+        onScroll={(e) => {
+          e.currentTarget.style.setProperty("--scrolled", `${e.currentTarget.scrollTop}px`)
+          onScroll?.(e)
+        }}
         {...props}
       >
         {children}
@@ -71,7 +77,7 @@ function DialogContent({
           <DialogPrimitive.Close data-slot="dialog-close" asChild>
             <Button
               variant="ghost"
-              className="sheet-close absolute top-2 right-2"
+              className="sheet-close absolute top-2 right-2 z-10 translate-y-[var(--scrolled,0px)] bg-sidebar hover:bg-raised"
               size="icon-sm"
             >
               <XIcon

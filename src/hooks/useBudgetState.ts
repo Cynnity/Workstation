@@ -6,6 +6,7 @@ import {
   getMonthMetrics,
   shiftMonthKey,
   toMonthKey,
+  togglePaid,
   withShiftIncome,
 } from "@/lib/budget";
 import { getTodayDateKey } from "@/config/widgets";
@@ -243,6 +244,15 @@ export function useBudgetState(onLogActivity?: () => void) {
     [persist],
   );
 
+  const toggleBillPaid = useCallback(
+    (billId: string, monthKey: MonthKey) =>
+      persist((prev) => ({
+        ...prev,
+        recurringBills: prev.recurringBills.map((b) => (b.id === billId ? togglePaid(b, monthKey) : b)),
+      })),
+    [persist],
+  );
+
   const deleteBill = useCallback(
     (billId: string) => {
       persist((prev) => {
@@ -326,6 +336,7 @@ export function useBudgetState(onLogActivity?: () => void) {
     addBill,
     updateBill,
     toggleBillActive,
+    toggleBillPaid,
     deleteBill,
     clearMonthExpenses,
     addGoal,

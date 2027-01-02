@@ -149,6 +149,8 @@ Each of these is defined once and used everywhere. Change it there, not in the s
 | Theme colors | the `--bg-*`, `--text-*` and accent variables at the top of `src/index.css`; shadcn's names point to them |
 | The main (accent) button | `variant="accent"` in `src/components/ui/button.tsx` |
 | How pop-ups look | `DialogContent` in `src/components/ui/dialog.tsx`; on phones also `[data-sheet]` in `src/index.css` |
+| The X on pop-ups | Comes with `DialogContent` and `PopoverContent`. On phones both are sheets at the bottom with the X (`.sheet-close`) below them, in reach of a thumb, so nothing around them may have a `transform` |
+| Ticking bills as paid | `paid` on a bill, a map of months, with `togglePaid`, `billsPaid` and `isLate` in `src/lib/budget.ts`. It never changes what’s safe to spend, because active bills already come off it |
 | Text fields and their labels | `FIELD` and `LABEL` in `src/components/formStyles.ts` |
 | The pill switcher in a section | `src/components/SectionTabs.tsx` |
 | How a section appears | `src/components/SectionPage.tsx` |

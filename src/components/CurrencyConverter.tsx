@@ -170,7 +170,7 @@ export function CurrencyConverterPopover({
               disabled={refreshing}
               title="Refresh live rates"
               aria-label="Refresh live exchange rates"
-              className="flex h-7 w-7 items-center justify-center rounded-lg border border-line/[0.08] bg-line/[0.03] text-ink-soft transition-colors hover:bg-line/[0.08] hover:text-ink disabled:opacity-50"
+              className="flex h-7 w-7 items-center justify-center rounded-lg border border-line/[0.08] bg-line/[0.03] text-ink-soft transition-colors hover:bg-line/[0.08] hover:text-ink disabled:opacity-50 sm:mr-7"
             >
               <RefreshCw
                 className={`h-3 w-3 ${refreshing ? "animate-spin" : ""}`}

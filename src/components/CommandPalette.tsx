@@ -17,6 +17,7 @@ import {
   Sparkles,
   Volume2,
   VolumeX,
+  X,
 } from "lucide-react";
 import {
   CommandDialog,
@@ -28,6 +29,7 @@ import {
   CommandSeparator,
   CommandShortcut,
 } from "@/components/ui/command";
+import { Button } from "@/components/ui/button";
 import { APP_VERSION } from "@/config/changelog";
 import { TABS } from "@/config/tabs";
 import { ACCENT_PRESETS } from "@/config/widgets";
@@ -154,11 +156,19 @@ export function CommandPalette({
       description="Find anything, add something, or go to a section."
       className="sm:max-w-lg border-line/[0.1] bg-sidebar text-ink shadow-[0_24px_64px_rgb(0_0_0/calc(0.65*var(--shadow-k)))]"
     >
-      <CommandInput
-        value={text}
-        onValueChange={setText}
-        placeholder="Search, or add “gym tomorrow 6pm”"
-      />
+      <div className="flex items-center">
+        <div className="min-w-0 flex-1">
+          <CommandInput
+            value={text}
+            onValueChange={setText}
+            placeholder="Search, or add “gym tomorrow 6pm”"
+          />
+        </div>
+        {/* Next to what you type, where the keyboard can't cover it */}
+        <Button variant="ghost" size="icon" aria-label="Close" onClick={() => onOpenChange(false)} className="mt-1 mr-0.5 text-ink-soft">
+          <X />
+        </Button>
+      </div>
       <CommandList className="max-h-[380px]">
         <CommandEmpty>Nothing found. Try another word.</CommandEmpty>
 

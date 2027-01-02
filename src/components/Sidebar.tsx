@@ -452,6 +452,15 @@ export function Sidebar({
                 onOpenSync={onOpenSync}
                 onOpenWhatsNew={onOpenWhatsNew}
               />
+              {/* Beside the menu, where your thumb just was */}
+              <button
+                type="button"
+                onClick={onCloseMobile}
+                aria-label="Close"
+                className="sheet-close sheet-close-beside hidden items-center justify-center max-sm:flex"
+              >
+                <X />
+              </button>
             </motion.aside>
           </div>
         )}

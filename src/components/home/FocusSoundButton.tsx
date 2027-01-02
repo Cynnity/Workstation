@@ -27,6 +27,7 @@ export function FocusSoundButton({
         </button>
       </PopoverTrigger>
       <PopoverContent align="end" className="w-44 gap-0.5 p-1.5">
+        <p className="flex h-9 items-center px-2.5 text-[13px] font-semibold text-ink">Background sound</p>
         {FOCUS_SOUNDS.map(({ id, label }) => (
           <button
             key={id}

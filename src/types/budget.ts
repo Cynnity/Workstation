@@ -15,6 +15,8 @@ export interface RecurringBill {
   dueDay: number;
   categoryId: string;
   active: boolean;
+  /** Months it was ticked as paid, such as "2030-02". A map, so two devices never overwrite each other. */
+  paid?: Record<string, true>;
 }
 
 export interface SavingsGoal {

@@ -15,6 +15,16 @@ export interface Release {
  */
 export const RELEASES: Release[] = [
   {
+    version: "1.15.0",
+    date: "2027-01-02",
+    title: "Tick off your bills",
+    changes: [
+      ["new", "Tick a subscription or bill once it’s paid, and see how much is still to go this month"],
+      ["better", "Search, the small menus, the side menu and the level-up message have an X too"],
+      ["better", "The X stays in its corner when you scroll in a long pop-up"],
+    ],
+  },
+  {
     version: "1.14.0",
     date: "2027-01-02",
     title: "Patterns",

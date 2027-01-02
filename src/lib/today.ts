@@ -1,6 +1,6 @@
 import { isDeadline } from "@/lib/dayPlan";
 import { getTodayDateKey } from "@/config/widgets";
-import { topCategoryId } from "@/lib/budget";
+import { isPaid, topCategoryId } from "@/lib/budget";
 import { schoolClock } from "@/lib/dueTime";
 import { dayInText, formatClock, shiftDateKey } from "@/lib/when";
 import type { ExpenseEntry, RecurringBill } from "@/types/budget";
@@ -62,7 +62,7 @@ export interface UpcomingBill {
   date: string;
 }
 
-/** Active bills due from today through the next `days` days. */
+/** Active bills due from today through the next `days` days, without those ticked as paid. */
 export function getUpcomingBills(
   bills: RecurringBill[],
   today: string,
@@ -81,7 +81,7 @@ export function getUpcomingBills(
         return { bill, date: `${key}-${day}` };
       }),
     )
-    .filter(({ date }) => date >= today && date <= end)
+    .filter(({ bill, date }) => date >= today && date <= end && !isPaid(bill, date.slice(0, 7)))
     .sort((a, b) => a.date.localeCompare(b.date));
 }
 
