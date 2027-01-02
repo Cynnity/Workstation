@@ -51,6 +51,8 @@ export interface MeProfile {
   /** Picture and stats of the player connected under Games */
   showPicture?: boolean;
   showDeadlock?: boolean;
+  /** The name in the short link */
+  slug?: string;
 }
 
 export interface WifiNetwork {

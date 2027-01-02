@@ -104,7 +104,6 @@ export class WorkstationDB extends Dexie {
 }
 
 export const PREF_KEYS = {
-  activeTab: "ui.activeTab",
   activeFocusMode: "ui.activeFocusMode",
   sidebarCollapsed: "ui.sidebarCollapsed",
   density: "ui.density",
@@ -129,7 +128,6 @@ export const db = new WorkstationDB();
 export async function ensureSeedData(): Promise<void> {
   const now = Date.now();
   const defaults: SettingRecord[] = [
-    { key: PREF_KEYS.activeTab, value: "homescreen", updatedAt: now },
     { key: PREF_KEYS.activeFocusMode, value: "default", updatedAt: now },
     { key: PREF_KEYS.sidebarCollapsed, value: false, updatedAt: now },
     { key: PREF_KEYS.density, value: "cozy", updatedAt: now },

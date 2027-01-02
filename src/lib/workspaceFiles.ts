@@ -21,7 +21,7 @@ export interface ActivityState {
   days: Record<string, Record<string, number>>;
 }
 
-export const LAYOUT_SEED_VERSION = 12;
+export const LAYOUT_SEED_VERSION = 13;
 
 /** Widgets each built-in layout gained in version 6 */
 const ADDED_IN_6: Record<string, WidgetType[]> = {
@@ -78,6 +78,11 @@ export function upgradeModes(
       from < 7 && LINKS_IN_7.includes(mode.id) && !before.some((w) => w.type === "links")
         ? [{ id: `${mode.id}-links`, type: "links" as const, size: "2x1" as const }]
         : [];
+    // Every built-in layout starts with what's coming up since version 13
+    const upcomingFirst =
+      from < 13 && MODE_ORDER.includes(mode.id) && !before.some((w) => w.type === "upcoming")
+        ? [{ id: `${mode.id}-upcoming`, type: "upcoming" as const, size: "2x1" as const }]
+        : [];
     const added = [
       ...(from < 6 ? (ADDED_IN_6[mode.id] ?? []) : []),
       ...(from < 8 && GAMES_IN_8.includes(mode.id) ? (["games"] as const) : []),
@@ -102,13 +107,13 @@ export function upgradeModes(
     if (from < 9 && FLASHCARDS_IN_9.includes(mode.id) && !tabs.includes("flashcards")) tabs.push("flashcards");
     if (from < 10 && everything && !tabs.includes("shelf")) tabs.push("shelf");
     if (from < 11 && MODE_ORDER.includes(mode.id) && !tabs.includes("rpg")) tabs.push("rpg");
-    if (NOTEBOOKS_IN_12.includes(mode.id) && !tabs.includes("notebooks")) tabs.push("notebooks");
+    if (from < 12 && NOTEBOOKS_IN_12.includes(mode.id) && !tabs.includes("notebooks")) tabs.push("notebooks");
     if (from < 7 && !tabs.includes("hub")) {
       tabs.splice(tabs.indexOf(tabs.includes("today") ? "today" : "homescreen") + 1, 0, "hub");
     }
     return {
       ...mode,
-      layout: [...linksFirst, ...before, ...added],
+      layout: [...upcomingFirst, ...linksFirst, ...before, ...added],
       visibleTabs: tabs,
     };
   });

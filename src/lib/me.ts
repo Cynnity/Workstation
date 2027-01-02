@@ -262,14 +262,45 @@ export async function decodePage(text: string): Promise<MePage | null> {
   }
 }
 
-const LIVE = "https://cynnity.github.io/Workstation/me/";
+const LIVE = "https://cynnity.github.io/Workstation/";
 
-/** The desktop app has no public address of its own. */
-export function pageUrl(code: string): string {
+/** Where the app is online. The desktop app has no public address of its own. */
+function site(): string {
   const { origin, hostname } = window.location;
   const own = !/tauri/.test(`${origin}${hostname}`) && /^https?:/.test(origin);
-  return `${own ? `${origin}${import.meta.env.BASE_URL}me/` : LIVE}#${code}`;
+  return own ? `${origin}${import.meta.env.BASE_URL}` : LIVE;
 }
+export const pageUrl = (code: string) => `${site()}me/#${code}`;
+
+// ---------- a short link ----------
+
+/** Short links are files in the app's repository: the build gives each its own address, see vite.config.ts. */
+const REPOSITORY = "https://github.com/Cynnity/Workstation";
+const fileOf = (slug: string) => `public/me/p/${slug}.json`;
+/** Folders of the site itself */
+const TAKEN = ["me", "assets", "p"];
+
+export const cleanSlug = (text: string) =>
+  text
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+
+/** Why a name can't be used; empty when it can. */
+export function slugProblem(slug: string): string {
+  if (slug.length < 2) return "Use at least 2 letters.";
+  if (slug.length > 30) return "Use at most 30 letters.";
+  if (!/^[a-z]/.test(slug)) return "Start with a letter.";
+  return TAKEN.includes(slug) ? "That one is taken." : "";
+}
+
+export const shortUrl = (slug: string) => `${site()}${slug}/`;
+export const pageFile = (code: string) => `${JSON.stringify({ page: code })}\n`;
+export const publishUrl = (slug: string, code: string) =>
+  `${REPOSITORY}/new/main?${new URLSearchParams({ filename: fileOf(slug), value: pageFile(code) })}`;
+export const editUrl = (slug: string) => `${REPOSITORY}/edit/main/${fileOf(slug)}`;
 
 // ---------- Wi-Fi ----------
 

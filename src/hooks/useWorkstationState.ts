@@ -74,6 +74,7 @@ export function useWorkstationState() {
   const activityMap = useMemo(() => totalActivity(activity), [activity]);
   const [activeFocusModeId, setActiveFocusModeId] =
     useState<FocusModeId>("default");
+  /** Always starts on Home */
   const [activeTab, setActiveTabState] = useState<TabId>("homescreen");
   const [sidebarCollapsed, setSidebarCollapsedState] = useState(false);
   const [customizing, setCustomizing] = useState(false);
@@ -95,7 +96,6 @@ export function useWorkstationState() {
         const today = getTodayDateKey();
         const [
           savedLayouts,
-          savedTab,
           savedMode,
           savedCollapsed,
           savedDensity,
@@ -105,7 +105,6 @@ export function useWorkstationState() {
           savedReflection,
         ] = await Promise.all([
           storage.readJson<LayoutsState>("layouts.json"),
-          getSetting<TabId>(PREF_KEYS.activeTab, "homescreen"),
           getSetting<FocusModeId>(PREF_KEYS.activeFocusMode, "default"),
           getSetting<boolean>(PREF_KEYS.sidebarCollapsed, false),
           getSetting<GridDensity>(PREF_KEYS.density, "cozy"),
@@ -120,14 +119,10 @@ export function useWorkstationState() {
         const modes = savedLayouts?.modes ?? DEFAULT_FOCUS_MODES;
         const mode = modes.find((m) => m.id === savedMode) ?? modes[0];
         setActiveFocusModeId(mode.id);
-        // Sections hidden in this Focus Mode can be opened, but not started on
-        setActiveTabState(
-          mode.visibleTabs.includes(savedTab) ? savedTab : "homescreen",
-        );
         setSidebarCollapsedState(Boolean(savedCollapsed));
         setDensityState(savedDensity === "compact" ? "compact" : "cozy");
         setSurfaceState(
-          (["obsidian", "light", "system"] as const).find(
+          (["obsidian", "violet", "light", "system"] as const).find(
             (s) => s === savedSurface,
           ) ?? "charcoal",
         );
@@ -181,7 +176,6 @@ export function useWorkstationState() {
     (tab: TabId) => {
       playUiTick(soundEnabled, 640);
       setActiveTabState(tab);
-      void setSetting(PREF_KEYS.activeTab, tab);
     },
     [soundEnabled],
   );
@@ -197,7 +191,6 @@ export function useWorkstationState() {
 
       if (!next.visibleTabs.includes(activeTab)) {
         setActiveTabState("homescreen");
-        void setSetting(PREF_KEYS.activeTab, "homescreen");
       }
     },
     [focusModes, activeTab, soundEnabled],

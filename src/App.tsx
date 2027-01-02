@@ -86,6 +86,7 @@ import { MobileBottomBar } from "@/components/MobileBottomBar";
 import { QuickLogExpenseDialog } from "@/components/QuickLogExpenseDialog";
 import { Sidebar } from "@/components/Sidebar";
 import { SyncSettingsDialog } from "@/components/SyncSettingsDialog";
+import type { UpcomingItem } from "@/lib/upcoming";
 import type { TabId } from "@/types/workstation";
 
 const FEED_MAX_AGE_MS = 30 * 60_000;
@@ -522,6 +523,12 @@ function Workstation() {
     setOpenRequest({ tab: "budget", id: "shifts" });
   }
 
+  function openUpcoming({ id, kind }: UpcomingItem) {
+    if (kind === "task") return openTask(id.slice("task-".length));
+    if (kind === "date") return setCountdownsOpen(true);
+    openShifts();
+  }
+
   function startStudying(minutes: number, course?: HubClass) {
     timer.start(minutes);
     const folder = course && flashcards.folders.find((f) => f.classId === course.id);
@@ -647,7 +654,9 @@ function Workstation() {
         : `${tabDef.label} · Workstation`;
   }, [activeTab, tabDef.label]);
 
-  const customPreset = ACCENT_PRESETS.find((p) => p.id === accentPreset);
+  // The purple theme is purple all over, unless another color was picked
+  const presetId = accentPreset === "auto" && surface === "violet" ? "violet" : accentPreset;
+  const customPreset = ACCENT_PRESETS.find((p) => p.id === presetId);
   const activeAccent =
     customPreset?.hex ??
     (activeTab === "homescreen" ? activeFocusMode.accent : tabDef.accent);
@@ -815,6 +824,9 @@ function Workstation() {
                       onEditHabit: editHabit,
                       countdowns: [...countdowns.items, ...tripCountdown],
                       onOpenCountdowns: () => setCountdownsOpen(true),
+                      shifts: shifts.state,
+                      onOpenShifts: openShifts,
+                      onOpenUpcoming: openUpcoming,
                       games,
                       onOpenGames: () => handleSelectTab("games"),
                       dueCards,

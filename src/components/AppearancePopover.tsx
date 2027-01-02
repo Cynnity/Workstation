@@ -18,6 +18,7 @@ const SURFACES: { id: SurfaceStyle; label: string; swatch: string }[] = [
   { id: "light", label: "Light", swatch: "#f5f5f4" },
   { id: "charcoal", label: "Charcoal", swatch: "#141414" },
   { id: "obsidian", label: "Obsidian", swatch: "#0b0b0d" },
+  { id: "violet", label: "Black & purple", swatch: "linear-gradient(135deg, #0a0710 50%, #a274ff 50%)" },
   {
     id: "system",
     label: "Match device",

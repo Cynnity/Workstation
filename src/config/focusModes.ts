@@ -9,6 +9,7 @@ export const DEFAULT_FOCUS_MODES: FocusModeConfig[] = [
     accent: "#d99b43",
     visibleTabs: [...TAB_ORDER],
     layout: [
+      { id: "default-upcoming", type: "upcoming", size: "2x1" },
       { id: "default-links", type: "links", size: "2x1" },
       { id: "def-budget", type: "budget-snapshot", size: "2x1" },
       { id: "def-timer", type: "focus-timer", size: "1x1" },
@@ -34,6 +35,7 @@ export const DEFAULT_FOCUS_MODES: FocusModeConfig[] = [
     accent: "#5fa8c9",
     visibleTabs: ["homescreen", "today", "hub", "planner", "journal", "flashcards", "notebooks", "rpg"],
     layout: [
+      { id: "school-upcoming", type: "upcoming", size: "2x1" },
       { id: "school-links", type: "links", size: "2x1" },
       { id: "sch-planner", type: "planner-queue", size: "2x2" },
       { id: "sch-timer", type: "focus-timer", size: "1x1" },
@@ -53,6 +55,7 @@ export const DEFAULT_FOCUS_MODES: FocusModeConfig[] = [
     accent: "#a98fd1",
     visibleTabs: ["homescreen", "today", "hub", "workouts", "journal", "japan", "cards", "shelf", "games", "rpg"],
     layout: [
+      { id: "chill-upcoming", type: "upcoming", size: "2x1" },
       { id: "chl-anime", type: "anime", size: "2x2" },
       { id: "chl-spotify", type: "spotify", size: "2x1" },
       { id: "chl-weather", type: "weather", size: "1x1" },

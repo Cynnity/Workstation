@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { artCode, artUrl, cleanHandle, decodePage, emptyProfile, encodePage, socialUrl, toPage, wifiCode } from "./me";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { artCode, artUrl, cleanHandle, cleanSlug, decodePage, emptyProfile, encodePage, publishUrl, shortUrl, slugProblem, socialUrl, toPage, wifiCode } from "./me";
 
 const links = [
   { id: "a", title: "Portfolio", url: "https://me.example.com/", group: "Me" },
@@ -82,4 +82,28 @@ describe("public page", () => {
 it("writes Wi-Fi codes phones can read", () => {
   expect(wifiCode('Home; "5G"', "pa:ss,w\\rd")).toBe('WIFI:T:WPA;S:Home\\; \\"5G\\";P:pa\\:ss\\,w\\\\rd;;');
   expect(wifiCode("Cafe", "")).toBe("WIFI:T:nopass;S:Cafe;;");
+});
+
+describe("a short link", () => {
+  afterEach(() => void vi.unstubAllGlobals());
+
+  it("makes a name out of what was typed", () => {
+    expect(cleanSlug("  Cyn Nity! ")).toBe("cyn-nity");
+    expect(cleanSlug("@cyn_nity")).toBe("cyn-nity");
+    expect(cleanSlug("-café--")).toBe("cafe");
+  });
+
+  it("refuses names the site uses itself, and codes of long links", () => {
+    expect(slugProblem("cyn")).toBe("");
+    for (const bad of ["", "c", "me", "assets", "1abc", "a".repeat(31)]) expect(slugProblem(bad)).not.toBe("");
+  });
+
+  it("fills in the file that puts it online", () => {
+    vi.stubGlobal("window", { location: { origin: "https://app.example", hostname: "app.example" } });
+    const url = new URL(publishUrl("cyn", "2abc_-"));
+    expect(url.hostname).toBe("github.com");
+    expect(url.searchParams.get("filename")).toBe("public/me/p/cyn.json");
+    expect(JSON.parse(url.searchParams.get("value")!)).toEqual({ page: "2abc_-" });
+    expect(shortUrl("cyn")).toMatch(/\/cyn\/$/);
+  });
 });

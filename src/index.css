@@ -131,6 +131,33 @@
   --popover: #131316;
 }
 
+/* Black with a purple glow */
+:root[data-surface="violet"] {
+  --bg-canvas: #09070f;
+  --bg-sidebar: #0f0b19;
+  --bg-card: #151024;
+  --bg-card-hover: #1c1530;
+  --bg-raised: #211939;
+  --popover: #120d1f;
+  --secondary: #1d1632;
+  --accent: #241b3f;
+  --sidebar-accent: #1d1632;
+  --text-primary: #efebf8;
+  --text-secondary: #aba2c2;
+  --text-muted: #988eb3;
+  --line-rgb: 205 184 255;
+  --border-hairline: rgba(205, 184, 255, 0.1);
+  --border-hairline-strong: rgba(205, 184, 255, 0.17);
+  --border: rgba(205, 184, 255, 0.1);
+  --input: rgba(205, 184, 255, 0.14);
+}
+:root[data-surface="violet"] .cover-art {
+  background-image:
+    radial-gradient(ellipse 85% 80% at 18% 18%, color-mix(in srgb, var(--ws-accent-base) 38%, transparent), transparent 62%),
+    radial-gradient(ellipse 72% 86% at 84% 16%, rgb(74 34 150 / 0.42), transparent 66%),
+    linear-gradient(135deg, #1b1033 0%, #120c20 50%, #09070f 100%) !important;
+}
+
 /* Light surfaces. The accents were picked for dark ones, so text and buttons
    use a deeper shade of the same color. */
 :root[data-surface="light"] {

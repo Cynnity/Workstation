@@ -180,6 +180,9 @@ function render(page: MePage): HTMLElement[] {
 async function findCode(): Promise<string> {
   const code = window.location.hash.slice(1);
   if (code) return code;
+  // Put there by the build, for a short link
+  const own = document.getElementById("page")?.dataset.page;
+  if (own) return own;
   try {
     const res = await fetch("./me.json");
     return res.ok ? ((await res.json()) as { page?: string }).page ?? "" : "";

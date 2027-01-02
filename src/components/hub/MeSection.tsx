@@ -3,25 +3,28 @@ import { ExternalLink, IdCard, QrCode, Share2 } from "lucide-react";
 import { useToast } from "@/components/ToastProvider";
 import { Button } from "@/components/ui/button";
 import type { Hub } from "@/hooks/useHub";
-import { encodePage, LOOKS, pageUrl, pictureUrl, toPage, type Idea, type MePage } from "@/lib/me";
+import { encodePage, LOOKS, pageUrl, pictureUrl, shortUrl, toPage, type Idea, type MePage } from "@/lib/me";
 import type { DeadlockPlayer } from "@/types/games";
 import { MeDialog } from "./MeDialog";
 import { Panel, QUIET_BUTTON } from "./parts";
 import { QrDialog } from "./QrDialog";
+import { ShortLink, usePublished } from "./ShortLink";
 
 export function MeSection({ hub, ideas, player }: { hub: Hub; ideas: Idea[]; player: DeadlockPlayer | null }) {
   const { show } = useToast();
   const { me, links } = hub;
   const [open, setOpen] = useState<"edit" | "qr" | null>(null);
-  const [url, setUrl] = useState("");
+  const [code, setCode] = useState("");
+  const { published, same } = usePublished(me?.slug, code);
+  const url = !code ? "" : me?.slug && published ? shortUrl(me.slug) : pageUrl(code);
 
   const page = me ? toPage(me, links, { ideas, player }) : null;
   const json = page && JSON.stringify(page);
   useEffect(() => {
     if (!json) return;
     let stale = false;
-    void encodePage(JSON.parse(json) as MePage).then((code) => {
-      if (!stale) setUrl(pageUrl(code));
+    void encodePage(JSON.parse(json) as MePage).then((next) => {
+      if (!stale) setCode(next);
     });
     return () => {
       stale = true;
@@ -92,9 +95,12 @@ export function MeSection({ hub, ideas, player }: { hub: Hub; ideas: Idea[]; pla
               </a>
             </Button>
           </div>
-          <p className="mt-2.5 text-[12px] text-ink-muted">
-            The page is stored in the link itself, so share it again after changing something.
-          </p>
+          <ShortLink slug={me.slug} code={code} published={published} same={same} onSave={(slug) => hub.saveMe({ ...me, slug })} />
+          {!published && (
+            <p className="mt-2.5 text-[12px] text-ink-muted">
+              Until then, your page is stored in the long link itself, so share it again after changing something.
+            </p>
+          )}
         </>
       ) : (
         <p className="text-[13px] text-ink-soft">

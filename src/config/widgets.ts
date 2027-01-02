@@ -7,6 +7,7 @@ export const ACCENT_PRESETS: AccentPreset[] = [
   { id: "emerald", label: "Emerald", hex: "#62b587" },
   { id: "terracotta", label: "Terracotta", hex: "#d4735a" },
   { id: "iris", label: "Iris", hex: "#a98fd1" },
+  { id: "violet", label: "Purple", hex: "#a274ff" },
   { id: "rose", label: "Dusty Rose", hex: "#d47c9b" },
   { id: "crimson", label: "Crimson", hex: "#e2686f" },
   { id: "coral", label: "Coral", hex: "#ee9068" },
@@ -42,6 +43,14 @@ export function getTodayPrompt(date = new Date()): string {
 }
 
 export const WIDGET_CATALOG: Record<WidgetType, WidgetDefinition> = {
+  upcoming: {
+    type: "upcoming",
+    title: "Coming up",
+    category: "Cross-Tab",
+    description: "Your next shifts, tasks, dates and payday.",
+    defaultSize: "2x1",
+    allowedSizes: ["1x1", "2x1", "2x2"],
+  },
   "focus-timer": {
     type: "focus-timer",
     title: "Focus Timer",

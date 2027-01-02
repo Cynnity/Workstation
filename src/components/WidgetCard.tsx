@@ -38,6 +38,9 @@ import type { Rpg } from "@/hooks/useRpg";
 import type { Games } from "@/hooks/useGames";
 import type { HubLink } from "@/types/hub";
 import { AnimatedNumber } from "@/components/AnimatedNumber";
+import { UpcomingWidget } from "@/components/home/UpcomingWidget";
+import type { UpcomingItem } from "@/lib/upcoming";
+import type { ShiftsState } from "@/types/shifts";
 import { CountdownWidget } from "@/components/countdowns/CountdownWidget";
 import { HabitList } from "@/components/habits/HabitList";
 import { CardsSummary } from "@/components/home/CardsSummary";
@@ -89,6 +92,9 @@ export interface LiveWidgetContext {
   onEditHabit: (habit: Habit | null) => void;
   countdowns: Countdown[];
   onOpenCountdowns: () => void;
+  shifts: ShiftsState;
+  onOpenShifts: () => void;
+  onOpenUpcoming: (item: UpcomingItem) => void;
   cardCollection: CardCollection;
   onOpenCards: () => void;
   games: Games;
@@ -145,6 +151,8 @@ function getSpanClass(size: WidgetSize, density: GridDensity): string {
 
 function getWidgetIcon(type: WidgetType) {
   switch (type) {
+    case "upcoming":
+      return CalendarClock;
     case "focus-timer":
       return Timer;
     case "streak-heatmap":
@@ -618,6 +626,18 @@ function WidgetPreviewBody({
           links={live.links}
           limit={size === "1x1" ? 4 : size === "2x1" ? 10 : 18}
           onOpen={live.onOpenHub}
+        />
+      );
+
+    case "upcoming":
+      return (
+        <UpcomingWidget
+          shifts={live.shifts}
+          tasks={live.plannerItems}
+          countdowns={live.countdowns}
+          limit={size === "2x2" ? 7 : size === "2x1" ? 4 : 3}
+          onOpen={live.onOpenUpcoming}
+          onSetUpShifts={live.onOpenShifts}
         />
       );
 

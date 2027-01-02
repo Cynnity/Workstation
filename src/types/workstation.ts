@@ -38,10 +38,11 @@ export type WidgetType =
   | "games"
   | "flashcards"
   | "rpg"
-  | "streak-heatmap";
+  | "streak-heatmap"
+  | "upcoming";
 
 export type GridDensity = "cozy" | "compact";
-export type SurfaceStyle = "charcoal" | "obsidian" | "light" | "system";
+export type SurfaceStyle = "charcoal" | "obsidian" | "violet" | "light" | "system";
 
 export type AccentPresetId =
   | "auto"
@@ -50,6 +51,7 @@ export type AccentPresetId =
   | "emerald"
   | "terracotta"
   | "iris"
+  | "violet"
   | "rose"
   | "crimson"
   | "coral"

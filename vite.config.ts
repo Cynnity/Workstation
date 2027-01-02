@@ -1,10 +1,12 @@
-import { defineConfig } from "vite";
+import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import { VitePWA } from "vite-plugin-pwa";
 import { fileURLToPath, URL } from "node:url";
 // @ts-expect-error type error without @types/node package
 import { execSync } from "node:child_process";
+// @ts-expect-error type error without @types/node package
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 // @ts-expect-error type error without @types/node package
 import process from "node:process";
 
@@ -18,6 +20,37 @@ function versionDate(): string {
     return "";
   }
 }
+
+/** Gives each `public/me/p/<name>.json` its own address: `/<name>/` is the public page with that content in it. */
+function shortLinks(): Plugin {
+  let out = "";
+  return {
+    name: "short-links",
+    apply: "build",
+    configResolved: (config) => void (out = `${config.root}/${config.build.outDir}`),
+    writeBundle() {
+      const folder = `${out}/me/p`;
+      if (!existsSync(folder)) return;
+      const html: string = readFileSync(`${out}/me/index.html`, "utf8");
+      for (const file of readdirSync(folder) as string[]) {
+        const name = /^([a-z][a-z0-9-]{1,29})\.json$/.exec(file)?.[1];
+        let code: unknown;
+        try {
+          code = JSON.parse(readFileSync(`${folder}/${file}`, "utf8")).page;
+        } catch {
+          // A typo in one page shouldn't keep the app from being updated
+        }
+        if (!name || existsSync(`${out}/${name}`) || typeof code !== "string" || !/^[12][\w-]+$/.test(code)) {
+          this.warn(`Skipped the short link in ${file}`);
+          continue;
+        }
+        mkdirSync(`${out}/${name}`);
+        writeFileSync(`${out}/${name}/index.html`, html.replace('id="page"', `id="page" data-page="${code}"`));
+      }
+    },
+  };
+}
+
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => {
   const isGitHubPages =
@@ -37,6 +70,7 @@ export default defineConfig(({ mode }) => {
     plugins: [
       react(),
       tailwindcss(),
+      shortLinks(),
       VitePWA({
         registerType: "autoUpdate",
         // main.tsx does it, so visitors of the public page don't download the app
@@ -75,8 +109,10 @@ export default defineConfig(({ mode }) => {
         workbox: {
           globPatterns: ["**/*.{js,mjs,css,html,svg,png,ico,woff2}"],
           // Only for those who open a PDF, see below
-          globIgnores: ["**/node_modules/**", "assets/PdfReader-*", "assets/pdfEngine-*", "assets/pdf.worker*"],
+          globIgnores: ["**/node_modules/**", "!(me)/index.html", "assets/PdfReader-*", "assets/pdfEngine-*", "assets/pdf.worker*"],
           navigateFallback: `${base}index.html`,
+          // Short links of public pages, also right after a new one went online
+          navigateFallbackDenylist: [new RegExp(`^${base}[a-z][a-z0-9-]*/?$`)],
           // Pictures seen once stay available offline
           runtimeCaching: [
             {
